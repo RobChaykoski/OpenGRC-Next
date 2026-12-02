@@ -2,16 +2,16 @@
 
 namespace Database\Factories;
 
-use App\Enums\PolicyExceptionStatus;
+use App\Enums\ExceptionStatus;
 use App\Models\Policy;
-use App\Models\PolicyException;
+use App\Models\ExceptionRecord;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<PolicyException>
+ * @extends Factory<ExceptionRecord>
  */
-class PolicyExceptionFactory extends Factory
+class ExceptionRecordFactory extends Factory
 {
     /**
      * Define the model's default state.
@@ -31,7 +31,7 @@ class PolicyExceptionFactory extends Factory
             'justification' => $this->faker->paragraph,
             'risk_assessment' => $this->faker->optional(0.8)->paragraph,
             'compensating_controls' => $this->faker->optional(0.6)->paragraph,
-            'status' => $this->faker->randomElement(PolicyExceptionStatus::cases()),
+            'status' => $this->faker->randomElement(ExceptionStatus::cases()),
             'requested_date' => $requestedDate,
             'effective_date' => $effectiveDate,
             'expiration_date' => $expirationDate,
@@ -44,7 +44,7 @@ class PolicyExceptionFactory extends Factory
     public function pending(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => PolicyExceptionStatus::Pending,
+            'status' => ExceptionStatus::Pending,
             'approved_by' => null,
         ]);
     }
@@ -55,7 +55,7 @@ class PolicyExceptionFactory extends Factory
     public function approved(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => PolicyExceptionStatus::Approved,
+            'status' => ExceptionStatus::Approved,
             'approved_by' => User::factory(),
         ]);
     }
@@ -66,7 +66,7 @@ class PolicyExceptionFactory extends Factory
     public function denied(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => PolicyExceptionStatus::Denied,
+            'status' => ExceptionStatus::Denied,
         ]);
     }
 
@@ -76,7 +76,7 @@ class PolicyExceptionFactory extends Factory
     public function expired(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => PolicyExceptionStatus::Expired,
+            'status' => ExceptionStatus::Expired,
             'expiration_date' => $this->faker->dateTimeBetween('-6 months', '-1 day'),
         ]);
     }
@@ -87,7 +87,7 @@ class PolicyExceptionFactory extends Factory
     public function revoked(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => PolicyExceptionStatus::Revoked,
+            'status' => ExceptionStatus::Revoked,
         ]);
     }
 }

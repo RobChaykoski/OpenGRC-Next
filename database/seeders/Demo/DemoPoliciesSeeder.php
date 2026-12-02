@@ -3,9 +3,9 @@
 namespace Database\Seeders\Demo;
 
 use App\Enums\DocumentType;
-use App\Enums\PolicyExceptionStatus;
+use App\Enums\ExceptionStatus;
+use App\Models\ExceptionRecord;
 use App\Models\Policy;
-use App\Models\PolicyException;
 use Illuminate\Database\Seeder;
 
 class DemoPoliciesSeeder extends Seeder
@@ -15,7 +15,7 @@ class DemoPoliciesSeeder extends Seeder
     public function run(): void
     {
         $this->seedPolicies();
-        $this->seedPolicyExceptions();
+        $this->seedExceptionRecords();
     }
 
     private function seedPolicies(): void
@@ -107,7 +107,7 @@ class DemoPoliciesSeeder extends Seeder
         }
     }
 
-    private function seedPolicyExceptions(): void
+    private function seedExceptionRecords(): void
     {
         $exceptionsData = [
             [
@@ -116,7 +116,7 @@ class DemoPoliciesSeeder extends Seeder
                 'justification' => 'System is EOL in 6 months. Vendor does not support MFA.',
                 'risk_assessment' => 'Medium risk. Compensating controls in place.',
                 'compensating_controls' => 'IP whitelisting, enhanced monitoring, dedicated service account.',
-                'status' => PolicyExceptionStatus::Approved,
+                'status' => ExceptionStatus::Approved,
             ],
             [
                 'name' => 'Contractor VPN Split-Tunnel',
@@ -124,7 +124,7 @@ class DemoPoliciesSeeder extends Seeder
                 'justification' => 'Required for contractors to access local resources.',
                 'risk_assessment' => 'Low risk with compensating controls.',
                 'compensating_controls' => 'Endpoint protection, DLP agent, limited access scope.',
-                'status' => PolicyExceptionStatus::Approved,
+                'status' => ExceptionStatus::Approved,
             ],
             [
                 'name' => 'Development Environment Encryption',
@@ -132,7 +132,7 @@ class DemoPoliciesSeeder extends Seeder
                 'justification' => 'Performance requirements for development testing.',
                 'risk_assessment' => 'Low risk - no production data allowed in dev.',
                 'compensating_controls' => 'Data masking, network isolation, access controls.',
-                'status' => PolicyExceptionStatus::Pending,
+                'status' => ExceptionStatus::Pending,
             ],
             [
                 'name' => 'USB Storage for Field Team',
@@ -140,12 +140,12 @@ class DemoPoliciesSeeder extends Seeder
                 'justification' => 'Required for transferring large files at customer sites.',
                 'risk_assessment' => 'Medium risk. Data loss potential.',
                 'compensating_controls' => 'Encrypted USB drives only, DLP scanning, device tracking.',
-                'status' => PolicyExceptionStatus::Denied,
+                'status' => ExceptionStatus::Denied,
             ],
         ];
 
         foreach ($exceptionsData as $index => $exceptionData) {
-            PolicyException::create([
+            ExceptionRecord::create([
                 'policy_id' => $this->context->policies[$index % count($this->context->policies)]->id,
                 'name' => $exceptionData['name'],
                 'description' => $exceptionData['description'],
@@ -154,14 +154,14 @@ class DemoPoliciesSeeder extends Seeder
                 'compensating_controls' => $exceptionData['compensating_controls'],
                 'status' => $exceptionData['status'],
                 'requested_date' => $this->context->faker->dateTimeBetween('-6 months', '-1 month'),
-                'effective_date' => $exceptionData['status'] === PolicyExceptionStatus::Approved
+                'effective_date' => $exceptionData['status'] === ExceptionStatus::Approved
                     ? $this->context->faker->dateTimeBetween('-1 month', 'now')
                     : null,
-                'expiration_date' => $exceptionData['status'] === PolicyExceptionStatus::Approved
+                'expiration_date' => $exceptionData['status'] === ExceptionStatus::Approved
                     ? $this->context->faker->dateTimeBetween('+3 months', '+12 months')
                     : null,
                 'requested_by' => $this->context->users[array_rand($this->context->users)]->id,
-                'approved_by' => $exceptionData['status'] !== PolicyExceptionStatus::Pending
+                'approved_by' => $exceptionData['status'] !== ExceptionStatus::Pending
                     ? $this->context->users[0]->id
                     : null,
                 'created_by' => $this->context->users[array_rand($this->context->users)]->id,

@@ -25,7 +25,7 @@ important controls and 2 for the rest.
 | Framework and control library | Yes: 20 registered standards, provenance register, NIST generated from OSCAL | 3 | `docs/grc/framework-catalog.md` |
 | Control implementation and ownership | Yes: status, effectiveness, owner, test procedure, last/next test dates | 4 | `Implementation` model |
 | Risk register | Yes: inherent + residual 1–5 scoring, owner, category, treatment, mitigations, dated acceptance with expiry | 4 | `docs/grc/risk-methodology.md`, `docs/grc/risk-acceptance.md` |
-| Policies and exceptions | Yes: lifecycle, versioned acknowledgements, scoped exceptions with expiry, global register and daily expiry enforcement | 4 | `Policy`, `PolicyException`, `docs/grc/policy-acknowledgements.md`, `docs/grc/exception-management.md` |
+| Policies and exceptions | Yes: lifecycle, versioned acknowledgements, scoped exceptions with expiry, global register and daily expiry enforcement | 4 | `Policy`, `ExceptionRecord`, `docs/grc/policy-acknowledgements.md`, `docs/grc/exception-management.md` |
 | Audits and testing | Yes: audits, items, effectiveness, notes, attachments, findings | 3 | `docs/grc/audit-playbook.md` |
 | Auditor portal | Yes: revocable read-only link scoped to one audit, expiry, rotation and access log; no files or bulk export | 3 | `docs/grc/audit-portal.md` |
 | Assurance and attestations | Yes: SOC/ISO/PCI/CMMC report register, outcome, period, expiry and review | 3 | `docs/grc/assurance-reports.md` |

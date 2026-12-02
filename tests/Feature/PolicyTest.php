@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Enums\DocumentType;
 use App\Models\Control;
+use App\Models\ExceptionRecord;
 use App\Models\Implementation;
 use App\Models\Policy;
-use App\Models\PolicyException;
 use App\Models\Risk;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -128,12 +128,12 @@ class PolicyTest extends TestCase
     {
         $policy = Policy::factory()->create();
 
-        $exception1 = PolicyException::factory()->create([
+        $exception1 = ExceptionRecord::factory()->create([
             'policy_id' => $policy->id,
             'name' => 'Exception 1',
         ]);
 
-        $exception2 = PolicyException::factory()->create([
+        $exception2 = ExceptionRecord::factory()->create([
             'policy_id' => $policy->id,
             'name' => 'Exception 2',
         ]);

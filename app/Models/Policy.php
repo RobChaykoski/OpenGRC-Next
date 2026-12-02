@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -179,11 +180,13 @@ class Policy extends Model implements EvidenceSubject
     }
 
     /**
-     * Get the exceptions for this policy.
+     * Get the exceptions raised against this policy.
+     *
+     * @return MorphMany<ExceptionRecord, $this>
      */
-    public function exceptions(): HasMany
+    public function exceptions(): MorphMany
     {
-        return $this->hasMany(PolicyException::class);
+        return $this->morphMany(ExceptionRecord::class, 'subject');
     }
 
     /**

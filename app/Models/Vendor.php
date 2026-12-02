@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -79,6 +80,16 @@ class Vendor extends Model
     {
         return $this->belongsToMany(Implementation::class)
             ->withTimestamps();
+    }
+
+    /**
+     * Exceptions that waive a requirement for this vendor.
+     *
+     * @return MorphMany<ExceptionRecord, $this>
+     */
+    public function exceptions(): MorphMany
+    {
+        return $this->morphMany(ExceptionRecord::class, 'subject');
     }
 
     public function getActivitylogOptions(): LogOptions

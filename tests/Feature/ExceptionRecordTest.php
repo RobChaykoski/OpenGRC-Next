@@ -2,56 +2,58 @@
 
 namespace Tests\Feature;
 
-use App\Enums\PolicyExceptionStatus;
+use App\Enums\ExceptionStatus;
+use App\Models\Control;
+use App\Models\ExceptionRecord;
 use App\Models\Policy;
-use App\Models\PolicyException;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Carbon;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-class PolicyExceptionTest extends TestCase
+class ExceptionRecordTest extends TestCase
 {
     use RefreshDatabase, WithFaker;
 
     #[Test]
-    public function policy_exception_can_be_created_with_required_fields(): void
+    public function exception_can_be_created_with_required_fields(): void
     {
         $policy = Policy::factory()->create();
 
-        $exception = PolicyException::create([
+        $exception = ExceptionRecord::create([
             'policy_id' => $policy->id,
             'name' => 'Test Exception',
-            'status' => PolicyExceptionStatus::Pending,
+            'status' => ExceptionStatus::Pending,
         ]);
 
-        $this->assertDatabaseHas('policy_exceptions', [
+        $this->assertDatabaseHas('exceptions', [
             'policy_id' => $policy->id,
             'name' => 'Test Exception',
             'status' => 'pending',
         ]);
 
         $this->assertEquals('Test Exception', $exception->name);
-        $this->assertEquals(PolicyExceptionStatus::Pending, $exception->status);
+        $this->assertEquals(ExceptionStatus::Pending, $exception->status);
     }
 
     #[Test]
-    public function policy_exception_can_be_created_with_all_fields(): void
+    public function exception_can_be_created_with_all_fields(): void
     {
         $policy = Policy::factory()->create();
         $requester = User::factory()->create();
         $approver = User::factory()->create();
 
-        $exception = PolicyException::create([
+        $exception = ExceptionRecord::create([
             'policy_id' => $policy->id,
             'name' => 'Full Exception',
             'description' => 'This is a detailed exception description.',
             'justification' => 'Business critical requirement.',
             'risk_assessment' => 'Low risk due to compensating controls.',
             'compensating_controls' => 'Additional monitoring in place.',
-            'status' => PolicyExceptionStatus::Approved,
+            'status' => ExceptionStatus::Approved,
             'requested_date' => '2024-01-15',
             'effective_date' => '2024-02-01',
             'expiration_date' => '2024-12-31',
@@ -59,7 +61,7 @@ class PolicyExceptionTest extends TestCase
             'approved_by' => $approver->id,
         ]);
 
-        $this->assertDatabaseHas('policy_exceptions', [
+        $this->assertDatabaseHas('exceptions', [
             'policy_id' => $policy->id,
             'name' => 'Full Exception',
             'status' => 'approved',
@@ -72,23 +74,23 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_belongs_to_policy(): void
+    public function exception_belongs_to_policy(): void
     {
         $policy = Policy::factory()->create(['name' => 'Test Policy']);
-        $exception = PolicyException::factory()->create([
+        $exception = ExceptionRecord::factory()->create([
             'policy_id' => $policy->id,
         ]);
 
-        $this->assertInstanceOf(Policy::class, $exception->policy);
-        $this->assertEquals('Test Policy', $exception->policy->name);
-        $this->assertEquals($policy->id, $exception->policy->id);
+        $this->assertInstanceOf(Policy::class, $exception->subject);
+        $this->assertEquals('Test Policy', $exception->subject->name);
+        $this->assertEquals($policy->id, $exception->subject->id);
     }
 
     #[Test]
-    public function policy_exception_belongs_to_requester(): void
+    public function exception_belongs_to_requester(): void
     {
         $requester = User::factory()->create(['name' => 'Requester User']);
-        $exception = PolicyException::factory()->create([
+        $exception = ExceptionRecord::factory()->create([
             'requested_by' => $requester->id,
         ]);
 
@@ -98,10 +100,10 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_belongs_to_approver(): void
+    public function exception_belongs_to_approver(): void
     {
         $approver = User::factory()->create(['name' => 'Approver User']);
-        $exception = PolicyException::factory()->approved()->create([
+        $exception = ExceptionRecord::factory()->approved()->create([
             'approved_by' => $approver->id,
         ]);
 
@@ -111,16 +113,16 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_belongs_to_creator(): void
+    public function exception_belongs_to_creator(): void
     {
         $user = User::factory()->create(['name' => 'Creator User']);
         $policy = Policy::factory()->create();
         $this->actingAs($user);
 
-        $exception = PolicyException::create([
+        $exception = ExceptionRecord::create([
             'policy_id' => $policy->id,
             'name' => 'Test Exception',
-            'status' => PolicyExceptionStatus::Pending,
+            'status' => ExceptionStatus::Pending,
         ]);
 
         $this->assertInstanceOf(User::class, $exception->creator);
@@ -129,17 +131,17 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_belongs_to_updater(): void
+    public function exception_belongs_to_updater(): void
     {
         $creator = User::factory()->create(['name' => 'Creator']);
         $updater = User::factory()->create(['name' => 'Updater']);
         $policy = Policy::factory()->create();
 
         $this->actingAs($creator);
-        $exception = PolicyException::create([
+        $exception = ExceptionRecord::create([
             'policy_id' => $policy->id,
             'name' => 'Test Exception',
-            'status' => PolicyExceptionStatus::Pending,
+            'status' => ExceptionStatus::Pending,
         ]);
 
         $this->actingAs($updater);
@@ -152,19 +154,19 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_status_enum_casting(): void
+    public function exception_status_enum_casting(): void
     {
-        $exception = PolicyException::factory()->pending()->create();
+        $exception = ExceptionRecord::factory()->pending()->create();
 
-        $this->assertInstanceOf(PolicyExceptionStatus::class, $exception->status);
-        $this->assertEquals(PolicyExceptionStatus::Pending, $exception->status);
+        $this->assertInstanceOf(ExceptionStatus::class, $exception->status);
+        $this->assertEquals(ExceptionStatus::Pending, $exception->status);
         $this->assertEquals('pending', $exception->status->value);
     }
 
     #[Test]
-    public function policy_exception_requested_date_casting(): void
+    public function exception_requested_date_casting(): void
     {
-        $exception = PolicyException::factory()->create([
+        $exception = ExceptionRecord::factory()->create([
             'requested_date' => '2024-03-15',
         ]);
 
@@ -173,9 +175,9 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_effective_date_casting(): void
+    public function exception_effective_date_casting(): void
     {
-        $exception = PolicyException::factory()->create([
+        $exception = ExceptionRecord::factory()->create([
             'effective_date' => '2024-04-01',
         ]);
 
@@ -184,9 +186,9 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_expiration_date_casting(): void
+    public function exception_expiration_date_casting(): void
     {
-        $exception = PolicyException::factory()->create([
+        $exception = ExceptionRecord::factory()->create([
             'expiration_date' => '2024-12-31',
         ]);
 
@@ -195,9 +197,9 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_is_active_when_approved_and_within_dates(): void
+    public function exception_is_active_when_approved_and_within_dates(): void
     {
-        $exception = PolicyException::factory()->approved()->create([
+        $exception = ExceptionRecord::factory()->approved()->create([
             'effective_date' => now()->subDays(10),
             'expiration_date' => now()->addDays(30),
         ]);
@@ -206,9 +208,9 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_is_not_active_when_pending(): void
+    public function exception_is_not_active_when_pending(): void
     {
-        $exception = PolicyException::factory()->pending()->create([
+        $exception = ExceptionRecord::factory()->pending()->create([
             'effective_date' => now()->subDays(10),
             'expiration_date' => now()->addDays(30),
         ]);
@@ -217,9 +219,9 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_is_not_active_when_denied(): void
+    public function exception_is_not_active_when_denied(): void
     {
-        $exception = PolicyException::factory()->denied()->create([
+        $exception = ExceptionRecord::factory()->denied()->create([
             'effective_date' => now()->subDays(10),
             'expiration_date' => now()->addDays(30),
         ]);
@@ -228,9 +230,9 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_is_not_active_before_effective_date(): void
+    public function exception_is_not_active_before_effective_date(): void
     {
-        $exception = PolicyException::factory()->approved()->create([
+        $exception = ExceptionRecord::factory()->approved()->create([
             'effective_date' => now()->addDays(5),
             'expiration_date' => now()->addDays(30),
         ]);
@@ -239,9 +241,9 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_is_not_active_after_expiration_date(): void
+    public function exception_is_not_active_after_expiration_date(): void
     {
-        $exception = PolicyException::factory()->approved()->create([
+        $exception = ExceptionRecord::factory()->approved()->create([
             'effective_date' => now()->subDays(30),
             'expiration_date' => now()->subDays(1),
         ]);
@@ -250,9 +252,9 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_is_active_with_no_expiration_date(): void
+    public function exception_is_active_with_no_expiration_date(): void
     {
-        $exception = PolicyException::factory()->approved()->create([
+        $exception = ExceptionRecord::factory()->approved()->create([
             'effective_date' => now()->subDays(10),
             'expiration_date' => null,
         ]);
@@ -261,9 +263,9 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_is_expired_after_expiration_date(): void
+    public function exception_is_expired_after_expiration_date(): void
     {
-        $exception = PolicyException::factory()->create([
+        $exception = ExceptionRecord::factory()->create([
             'expiration_date' => now()->subDays(5),
         ]);
 
@@ -271,9 +273,9 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_is_not_expired_before_expiration_date(): void
+    public function exception_is_not_expired_before_expiration_date(): void
     {
-        $exception = PolicyException::factory()->create([
+        $exception = ExceptionRecord::factory()->create([
             'expiration_date' => now()->addDays(5),
         ]);
 
@@ -281,9 +283,9 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_is_not_expired_with_no_expiration_date(): void
+    public function exception_is_not_expired_with_no_expiration_date(): void
     {
-        $exception = PolicyException::factory()->create([
+        $exception = ExceptionRecord::factory()->create([
             'expiration_date' => null,
         ]);
 
@@ -291,20 +293,20 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_scope_active(): void
+    public function exception_scope_active(): void
     {
-        $activeException = PolicyException::factory()->approved()->create([
+        $activeException = ExceptionRecord::factory()->approved()->create([
             'effective_date' => now()->subDays(10),
             'expiration_date' => now()->addDays(30),
         ]);
 
-        $pendingException = PolicyException::factory()->pending()->create();
+        $pendingException = ExceptionRecord::factory()->pending()->create();
 
-        $expiredException = PolicyException::factory()->approved()->create([
+        $expiredException = ExceptionRecord::factory()->approved()->create([
             'expiration_date' => now()->subDays(5),
         ]);
 
-        $activeExceptions = PolicyException::active()->get();
+        $activeExceptions = ExceptionRecord::active()->get();
 
         $this->assertTrue($activeExceptions->contains($activeException));
         $this->assertFalse($activeExceptions->contains($pendingException));
@@ -312,33 +314,33 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_scope_pending(): void
+    public function exception_scope_pending(): void
     {
-        $pendingException = PolicyException::factory()->pending()->create();
-        $approvedException = PolicyException::factory()->approved()->create();
+        $pendingException = ExceptionRecord::factory()->pending()->create();
+        $approvedException = ExceptionRecord::factory()->approved()->create();
 
-        $pendingExceptions = PolicyException::pending()->get();
+        $pendingExceptions = ExceptionRecord::pending()->get();
 
         $this->assertTrue($pendingExceptions->contains($pendingException));
         $this->assertFalse($pendingExceptions->contains($approvedException));
     }
 
     #[Test]
-    public function policy_exception_scope_expired(): void
+    public function exception_scope_expired(): void
     {
-        $expiredException = PolicyException::factory()->approved()->create([
+        $expiredException = ExceptionRecord::factory()->approved()->create([
             'expiration_date' => now()->subDays(5),
         ]);
 
-        $activeException = PolicyException::factory()->approved()->create([
+        $activeException = ExceptionRecord::factory()->approved()->create([
             'expiration_date' => now()->addDays(30),
         ]);
 
-        $pendingException = PolicyException::factory()->pending()->create([
+        $pendingException = ExceptionRecord::factory()->pending()->create([
             'expiration_date' => now()->subDays(5),
         ]);
 
-        $expiredExceptions = PolicyException::expired()->get();
+        $expiredExceptions = ExceptionRecord::expired()->get();
 
         $this->assertTrue($expiredExceptions->contains($expiredException));
         $this->assertFalse($expiredExceptions->contains($activeException));
@@ -346,96 +348,140 @@ class PolicyExceptionTest extends TestCase
     }
 
     #[Test]
-    public function policy_exception_can_be_soft_deleted(): void
+    public function exception_can_be_soft_deleted(): void
     {
-        $exception = PolicyException::factory()->create([
+        $exception = ExceptionRecord::factory()->create([
             'name' => 'Delete Me Exception',
         ]);
 
         $exceptionId = $exception->id;
         $exception->delete();
 
-        $this->assertSoftDeleted('policy_exceptions', ['id' => $exceptionId]);
-        $this->assertNull(PolicyException::find($exceptionId));
-        $this->assertNotNull(PolicyException::withTrashed()->find($exceptionId));
+        $this->assertSoftDeleted('exceptions', ['id' => $exceptionId]);
+        $this->assertNull(ExceptionRecord::find($exceptionId));
+        $this->assertNotNull(ExceptionRecord::withTrashed()->find($exceptionId));
     }
 
     #[Test]
-    public function policy_exception_can_be_restored_after_soft_delete(): void
+    public function exception_can_be_restored_after_soft_delete(): void
     {
-        $exception = PolicyException::factory()->create([
+        $exception = ExceptionRecord::factory()->create([
             'name' => 'Restore Test Exception',
         ]);
 
         $exceptionId = $exception->id;
         $exception->delete();
 
-        $this->assertSoftDeleted('policy_exceptions', ['id' => $exceptionId]);
+        $this->assertSoftDeleted('exceptions', ['id' => $exceptionId]);
 
-        $deletedException = PolicyException::withTrashed()->find($exceptionId);
+        $deletedException = ExceptionRecord::withTrashed()->find($exceptionId);
         $deletedException->restore();
 
-        $this->assertDatabaseHas('policy_exceptions', [
+        $this->assertDatabaseHas('exceptions', [
             'id' => $exceptionId,
             'name' => 'Restore Test Exception',
         ]);
-        $this->assertNotNull(PolicyException::find($exceptionId));
+        $this->assertNotNull(ExceptionRecord::find($exceptionId));
     }
 
     #[Test]
-    public function policy_exception_factory_creates_valid_exception(): void
+    public function exception_factory_creates_valid_exception(): void
     {
-        $exception = PolicyException::factory()->create();
+        $exception = ExceptionRecord::factory()->create();
 
-        $this->assertDatabaseHas('policy_exceptions', [
+        $this->assertDatabaseHas('exceptions', [
             'id' => $exception->id,
         ]);
 
         $this->assertNotNull($exception->name);
-        $this->assertNotNull($exception->policy_id);
-        $this->assertInstanceOf(PolicyExceptionStatus::class, $exception->status);
+        $this->assertNotNull($exception->subject_id);
+        $this->assertInstanceOf(ExceptionStatus::class, $exception->status);
     }
 
     #[Test]
-    public function policy_exception_factory_pending_state(): void
+    public function exception_factory_pending_state(): void
     {
-        $exception = PolicyException::factory()->pending()->create();
+        $exception = ExceptionRecord::factory()->pending()->create();
 
-        $this->assertEquals(PolicyExceptionStatus::Pending, $exception->status);
+        $this->assertEquals(ExceptionStatus::Pending, $exception->status);
         $this->assertNull($exception->approved_by);
     }
 
     #[Test]
-    public function policy_exception_factory_approved_state(): void
+    public function exception_factory_approved_state(): void
     {
-        $exception = PolicyException::factory()->approved()->create();
+        $exception = ExceptionRecord::factory()->approved()->create();
 
-        $this->assertEquals(PolicyExceptionStatus::Approved, $exception->status);
+        $this->assertEquals(ExceptionStatus::Approved, $exception->status);
         $this->assertNotNull($exception->approved_by);
     }
 
     #[Test]
-    public function policy_exception_factory_denied_state(): void
+    public function exception_factory_denied_state(): void
     {
-        $exception = PolicyException::factory()->denied()->create();
+        $exception = ExceptionRecord::factory()->denied()->create();
 
-        $this->assertEquals(PolicyExceptionStatus::Denied, $exception->status);
+        $this->assertEquals(ExceptionStatus::Denied, $exception->status);
     }
 
     #[Test]
-    public function policy_exception_factory_expired_state(): void
+    public function exception_factory_expired_state(): void
     {
-        $exception = PolicyException::factory()->expired()->create();
+        $exception = ExceptionRecord::factory()->expired()->create();
 
-        $this->assertEquals(PolicyExceptionStatus::Expired, $exception->status);
+        $this->assertEquals(ExceptionStatus::Expired, $exception->status);
         $this->assertTrue($exception->expiration_date->isPast());
     }
 
     #[Test]
-    public function policy_exception_factory_revoked_state(): void
+    public function exception_factory_revoked_state(): void
     {
-        $exception = PolicyException::factory()->revoked()->create();
+        $exception = ExceptionRecord::factory()->revoked()->create();
 
-        $this->assertEquals(PolicyExceptionStatus::Revoked, $exception->status);
+        $this->assertEquals(ExceptionStatus::Revoked, $exception->status);
+    }
+
+    #[Test]
+    public function exception_can_be_scoped_to_a_control(): void
+    {
+        $control = Control::factory()->create(['code' => 'AC-2', 'title' => 'Account management']);
+
+        $exception = ExceptionRecord::factory()->create([
+            'subject_type' => Control::class,
+            'subject_id' => $control->id,
+            'policy_id' => null,
+        ]);
+
+        $this->assertInstanceOf(Control::class, $exception->subject);
+        $this->assertSame('AC-2 Account management', $exception->subjectLabel());
+        $this->assertSame('Control', $exception->subjectTypeLabel());
+        $this->assertNull($exception->policy_id);
+        $this->assertTrue($control->exceptions()->whereKey($exception->id)->exists());
+    }
+
+    #[Test]
+    public function an_exception_must_be_scoped_to_a_subject(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ExceptionRecord::create([
+            'name' => 'Unattached exception',
+            'status' => ExceptionStatus::Pending,
+        ]);
+    }
+
+    #[Test]
+    public function an_unsupported_subject_is_rejected(): void
+    {
+        $user = User::factory()->create();
+
+        $this->expectException(InvalidArgumentException::class);
+
+        ExceptionRecord::create([
+            'subject_type' => User::class,
+            'subject_id' => $user->id,
+            'name' => 'Wrong subject',
+            'status' => ExceptionStatus::Pending,
+        ]);
     }
 }

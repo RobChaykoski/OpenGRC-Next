@@ -186,6 +186,16 @@ class Control extends Model
     }
 
     /**
+     * Exceptions that waive this control.
+     *
+     * @return MorphMany<ExceptionRecord, $this>
+     */
+    public function exceptions(): MorphMany
+    {
+        return $this->morphMany(ExceptionRecord::class, 'subject');
+    }
+
+    /**
      * Get the audit items for the control.
      */
     public function auditItems(): MorphMany

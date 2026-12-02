@@ -110,6 +110,16 @@ class Risk extends Model
         return $this->morphMany(Mitigation::class, 'mitigatable');
     }
 
+    /**
+     * Exceptions that waive a requirement related to this risk.
+     *
+     * @return MorphMany<ExceptionRecord, $this>
+     */
+    public function exceptions(): MorphMany
+    {
+        return $this->morphMany(ExceptionRecord::class, 'subject');
+    }
+
     public function latestMitigation(): ?Mitigation
     {
         return $this->mitigations()->latest('date_implemented')->first();

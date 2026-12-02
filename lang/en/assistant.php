@@ -88,6 +88,7 @@ return [
         'status' => 'Status',
         'due' => 'Due',
         'policy' => 'Policy',
+        'subject' => 'Applies to',
         'exception' => 'Exception',
         'expiration' => 'Expires',
         'days_left' => 'Days left',

@@ -4,16 +4,16 @@ namespace App\Filament\Widgets;
 
 use App\Enums\AccessReviewDecision as DecisionType;
 use App\Enums\AccessReviewStatus;
+use App\Enums\ExceptionStatus;
 use App\Enums\NonHumanIdentityStatus;
-use App\Enums\PolicyExceptionStatus;
 use App\Enums\PrivacyRequestStatus;
 use App\Filament\Pages\MyApprovals;
 use App\Filament\Pages\MyAttestations;
 use App\Filament\Pages\MyPolicies;
 use App\Filament\Resources\AccessReviewResource;
+use App\Filament\Resources\ExceptionResource;
 use App\Filament\Resources\ImplementationResource;
 use App\Filament\Resources\NonHumanIdentityResource;
-use App\Filament\Resources\PolicyExceptionResource;
 use App\Filament\Resources\PrivacyRequestResource;
 use App\Filament\Resources\RiskResource;
 use App\Filament\Resources\SbomDocumentResource;
@@ -21,11 +21,11 @@ use App\Models\AccessReview;
 use App\Models\AccessReviewDecision as AccessDecision;
 use App\Models\ApprovalRequestStep;
 use App\Models\ControlAttestation;
+use App\Models\ExceptionRecord;
 use App\Models\Implementation;
 use App\Models\NonHumanIdentity;
 use App\Models\Policy;
 use App\Models\PolicyAcknowledgement;
-use App\Models\PolicyException;
 use App\Models\PrivacyRequest;
 use App\Models\Risk;
 use App\Models\SoftwareVulnerability;
@@ -111,8 +111,8 @@ class ComplianceOperationsWidget extends BaseWidget
             ->count();
 
         $acceptanceExpiring = Risk::query()->acceptanceExpiring()->count();
-        $exceptionsExpiring = PolicyException::query()
-            ->where('status', PolicyExceptionStatus::Approved->value)
+        $exceptionsExpiring = ExceptionRecord::query()
+            ->where('status', ExceptionStatus::Approved->value)
             ->whereNotNull('expiration_date')
             ->whereDate('expiration_date', '>=', today())
             ->whereDate('expiration_date', '<=', today()->addDays(30))
@@ -177,7 +177,7 @@ class ComplianceOperationsWidget extends BaseWidget
                 ->description('Within 30 days')
                 ->descriptionIcon('heroicon-m-shield-exclamation')
                 ->color($exceptionsExpiring > 0 ? 'warning' : 'gray')
-                ->url(PolicyExceptionResource::getUrl()),
+                ->url(ExceptionResource::getUrl()),
 
             Stat::make('Privacy requests overdue', $privacyOverdue)
                 ->description('Past the statutory clock')

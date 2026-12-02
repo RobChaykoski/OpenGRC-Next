@@ -31,7 +31,7 @@ the themes, not the paragraph text.
 | B-13 theme | Paraphrased expectation | OpenGRC objects |
 |---|---|---|
 | Governance, accountability and strategy | Senior officers own technology and cyber risk; a documented, measurable strategy and risk appetite exist | `Program` scope, `Risk`, `Policy`, `Control`, `Implementation`, `ApprovalRequest` |
-| Risk management framework | A framework identifies, assesses, manages, monitors and reports technology and cyber risk, including exceptions | `Risk`, `Control`, `Implementation`, `PolicyException`, `Finding`, `RemediationTask` |
+| Risk management framework | A framework identifies, assesses, manages, monitors and reports technology and cyber risk, including exceptions | `Risk`, `Control`, `Implementation`, `ExceptionRecord`, `Finding`, `RemediationTask` |
 | Architecture and asset management | Technology assets are inventoried, classified, configured to a baseline, kept current and disposed of safely | `Asset`, `Application`, `SoftwareComponent`, `SbomDocument`, taxonomy, `EvidenceRecord` |
 | Projects and SDLC | Projects and system changes are governed; security requirements are embedded through the lifecycle; acquired systems are assessed | `Control`, `Implementation`, `AssessmentReport`, `Finding`, `EvidenceRecord` |
 | Change, release and patch management | Changes are documented, tested, approved and traceable; patches are applied on a risk-based timetable | `ControlValidation`, `EvidenceRecord`, `Finding`, `RemediationTask`; link the change ticket in notes |

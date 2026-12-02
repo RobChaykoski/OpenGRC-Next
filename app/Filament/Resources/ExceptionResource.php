@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources;
 
-use App\Enums\PolicyExceptionStatus;
-use App\Filament\Resources\PolicyExceptionResource\Pages\ListPolicyExceptions;
-use App\Filament\Resources\PolicyExceptionResource\Pages\ViewPolicyException;
-use App\Models\PolicyException;
+use App\Enums\ExceptionStatus;
+use App\Filament\Resources\ExceptionResource\Pages\ListExceptions;
+use App\Filament\Resources\ExceptionResource\Pages\ViewException;
+use App\Models\ExceptionRecord;
 use BackedEnum;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
@@ -21,14 +21,15 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Global exception register.
  *
- * Policy exceptions are created on the policy that owns the requirement. This
- * resource is the cross-policy view an approver, auditor or programme lead needs:
- * status, expiry and compensating controls in one place. It is deliberately
- * read-only; creating or editing an exception stays on the policy.
+ * Exceptions are requested on the requirement they waive: a policy, control,
+ * vendor, asset or risk. This resource is the cross-register view an approver,
+ * auditor or programme lead needs: subject, status, expiry and compensating
+ * controls in one place. It is deliberately read-only; creating or editing an
+ * exception stays on the subject.
  */
-class PolicyExceptionResource extends Resource
+class ExceptionResource extends Resource
 {
-    protected static ?string $model = PolicyException::class;
+    protected static ?string $model = ExceptionRecord::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-shield-exclamation';
 
@@ -68,7 +69,7 @@ class PolicyExceptionResource extends Resource
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
-                'policy',
+                'subject',
                 'requester',
                 'approver',
             ]))
@@ -81,9 +82,10 @@ class PolicyExceptionResource extends Resource
                     ->wrap()
                     ->limit(60),
 
-                TextColumn::make('policy.name')
-                    ->label('Policy')
-                    ->searchable()
+                TextColumn::make('subject_label')
+                    ->label('Applies to')
+                    ->state(fn (ExceptionRecord $record): string => $record->subjectLabel())
+                    ->description(fn (ExceptionRecord $record): string => $record->subjectTypeLabel())
                     ->wrap()
                     ->limit(50),
 
@@ -93,9 +95,9 @@ class PolicyExceptionResource extends Resource
 
                 TextColumn::make('expiry')
                     ->label('Expiry')
-                    ->getStateUsing(fn (PolicyException $record): string => self::expiryLabel($record))
+                    ->getStateUsing(fn (ExceptionRecord $record): string => self::expiryLabel($record))
                     ->badge()
-                    ->color(fn (PolicyException $record): string => self::expiryColor($record)),
+                    ->color(fn (ExceptionRecord $record): string => self::expiryColor($record)),
 
                 TextColumn::make('effective_date')
                     ->label('Effective')
@@ -111,12 +113,12 @@ class PolicyExceptionResource extends Resource
 
                 TextColumn::make('requester.name')
                     ->label('Requested by')
-                    ->formatStateUsing(fn (PolicyException $record): string => $record->requester?->displayName() ?? '—')
+                    ->formatStateUsing(fn (ExceptionRecord $record): string => $record->requester?->displayName() ?? '—')
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('approver.name')
                     ->label('Approved by')
-                    ->formatStateUsing(fn (PolicyException $record): string => $record->approver?->displayName() ?? '—')
+                    ->formatStateUsing(fn (ExceptionRecord $record): string => $record->approver?->displayName() ?? '—')
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('created_at')
@@ -127,13 +129,17 @@ class PolicyExceptionResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->options(PolicyExceptionStatus::class),
+                    ->options(ExceptionStatus::class),
 
-                SelectFilter::make('policy_id')
-                    ->label('Policy')
-                    ->relationship('policy', 'name')
-                    ->searchable()
-                    ->preload(),
+                SelectFilter::make('subject_type')
+                    ->label('Scope')
+                    ->options([
+                        'App\\Models\\Policy' => 'Policy',
+                        'App\\Models\\Control' => 'Control',
+                        'App\\Models\\Vendor' => 'Vendor',
+                        'App\\Models\\Asset' => 'Asset',
+                        'App\\Models\\Risk' => 'Risk',
+                    ]),
 
                 SelectFilter::make('expiry')
                     ->label('Expiry')
@@ -144,7 +150,7 @@ class PolicyExceptionResource extends Resource
                     ->query(function (Builder $query, array $data): Builder {
                         return match ($data['value'] ?? null) {
                             'expiring' => $query
-                                ->where('status', PolicyExceptionStatus::Approved)
+                                ->where('status', ExceptionStatus::Approved)
                                 ->whereBetween('expiration_date', [today(), today()->addDays(30)]),
                             'expired' => $query
                                 ->where('expiration_date', '<', today()),
@@ -155,7 +161,7 @@ class PolicyExceptionResource extends Resource
                 TrashedFilter::make(),
             ])
             ->emptyStateHeading('No exceptions')
-            ->emptyStateDescription('Policy exceptions appear here after they are requested on a policy.');
+            ->emptyStateDescription('Exceptions appear here after they are requested on a policy, control, vendor, asset or risk.');
     }
 
     public static function infolist(Schema $schema): Schema
@@ -169,17 +175,22 @@ class PolicyExceptionResource extends Resource
                             ->label('Exception')
                             ->columnSpanFull(),
 
-                        TextEntry::make('policy.name')
-                            ->label('Policy'),
+                        TextEntry::make('subject_label')
+                            ->label('Applies to')
+                            ->state(fn (ExceptionRecord $record): string => $record->subjectLabel()),
+
+                        TextEntry::make('subject_type_label')
+                            ->label('Scope')
+                            ->state(fn (ExceptionRecord $record): string => $record->subjectTypeLabel()),
 
                         TextEntry::make('status')
                             ->badge(),
 
                         TextEntry::make('expiry')
                             ->label('Expiry')
-                            ->state(fn (PolicyException $record): string => self::expiryLabel($record))
+                            ->state(fn (ExceptionRecord $record): string => self::expiryLabel($record))
                             ->badge()
-                            ->color(fn (PolicyException $record): string => self::expiryColor($record)),
+                            ->color(fn (ExceptionRecord $record): string => self::expiryColor($record)),
 
                         TextEntry::make('requested_date')
                             ->label('Requested')
@@ -198,11 +209,11 @@ class PolicyExceptionResource extends Resource
 
                         TextEntry::make('requester.name')
                             ->label('Requested by')
-                            ->state(fn (PolicyException $record): string => $record->requester?->displayName() ?? '—'),
+                            ->state(fn (ExceptionRecord $record): string => $record->requester?->displayName() ?? '—'),
 
                         TextEntry::make('approver.name')
                             ->label('Approved by')
-                            ->state(fn (PolicyException $record): string => $record->approver?->displayName() ?? '—'),
+                            ->state(fn (ExceptionRecord $record): string => $record->approver?->displayName() ?? '—'),
                     ]),
 
                 Section::make('Justification and risk')
@@ -255,12 +266,12 @@ class PolicyExceptionResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => ListPolicyExceptions::route('/'),
-            'view' => ViewPolicyException::route('/{record}'),
+            'index' => ListExceptions::route('/'),
+            'view' => ViewException::route('/{record}'),
         ];
     }
 
-    public static function expiryLabel(PolicyException $exception): string
+    public static function expiryLabel(ExceptionRecord $exception): string
     {
         if ($exception->expiration_date === null) {
             return 'No expiry';
@@ -275,7 +286,7 @@ class PolicyExceptionResource extends Resource
         return $days === 0 ? 'Expires today' : "Expires in {$days} day(s)";
     }
 
-    public static function expiryColor(PolicyException $exception): string
+    public static function expiryColor(ExceptionRecord $exception): string
     {
         if ($exception->expiration_date === null) {
             return 'gray';

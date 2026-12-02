@@ -11,6 +11,7 @@ use App\Filament\Resources\VendorResource\Pages\EditVendor;
 use App\Filament\Resources\VendorResource\Pages\ListVendors;
 use App\Filament\Resources\VendorResource\Pages\ViewVendor;
 use App\Filament\Resources\VendorResource\RelationManagers\ApplicationsRelationManager;
+use App\Filament\Resources\VendorResource\RelationManagers\ExceptionsRelationManager;
 use App\Filament\Resources\VendorResource\RelationManagers\ImplementationsRelationManager;
 use App\Filament\Resources\VendorResource\RelationManagers\SubcontractorsRelationManager;
 use App\Filament\Resources\VendorResource\RelationManagers\SurveysRelationManager;
@@ -396,6 +397,7 @@ class VendorResource extends Resource
             SurveysRelationManager::class,
             VendorUsersRelationManager::class,
             VendorDocumentsRelationManager::class,
+            ExceptionsRelationManager::class,
         ];
     }
 

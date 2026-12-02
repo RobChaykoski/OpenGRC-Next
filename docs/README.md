@@ -54,6 +54,7 @@ architecture, integrations, and the decisions behind them.
 | [decisions/0058-network-flow-telemetry-risk-graph.md](decisions/0058-network-flow-telemetry-risk-graph.md) | Flow telemetry feeds a risk graph; OpenGRC stays the GRC authority |
 | [decisions/0059-ai-model-artifact-register.md](decisions/0059-ai-model-artifact-register.md) | AI model artifacts are registered by format and provenance, not by weights |
 | [decisions/0060-ai-agent-runtime-evidence.md](decisions/0060-ai-agent-runtime-evidence.md) | Agent runtime and sensor evidence is imported, not mediated |
+| [decisions/0061-general-exceptions.md](decisions/0061-general-exceptions.md) | Exceptions share one register with a closed set of subjects |
 | [FUTURE-ROADMAP.md](FUTURE-ROADMAP.md) | Sequencing for the nine platform pillars |
 
 ## Integrations

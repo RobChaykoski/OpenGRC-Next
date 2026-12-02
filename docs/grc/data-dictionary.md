@@ -48,7 +48,7 @@ Applicability values: `Applicable`, `Not Applicable`, `Partially Applicable`,
 | Object | Key fields | Notes |
 |---|---|---|
 | `Policy` | `title`, `code`, document type, effective/retired dates, owner, revision history | Has acknowledgements; many `Control`, `Implementation`, `Risk` |
-| `PolicyException` | `policy_id`, `name`, `justification`, `risk_assessment`, `compensating_controls`, `status`, `requested_date`, `effective_date`, `expiration_date`, `requested_by`, `approved_by` | Expiry is the control that makes exceptions safe |
+| `ExceptionRecord` | `subject_type`, `subject_id`, `name`, `justification`, `risk_assessment`, `compensating_controls`, `status`, `requested_date`, `effective_date`, `expiration_date`, `requested_by`, `approved_by` | Scoped to a policy, control, vendor, asset or risk; expiry is the control that makes exceptions safe |
 
 ## Third parties
 
@@ -105,7 +105,7 @@ control chain.
 3. A `Risk` has an owner and a treatment, or it is not assessed.
 4. An `AuditItem` names one auditable target and one criterion.
 5. A failed `AuditItem` has a linked risk and a mitigation if remediation is expected.
-6. A `PolicyException` has an expiry date.
+6. An `ExceptionRecord` names its subject and has an expiry date.
 7. Evidence attaches to an audit item, data request, or response — not to a free-floating file.
 
 ## Known modelling gaps

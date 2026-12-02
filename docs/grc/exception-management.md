@@ -4,11 +4,13 @@ An exception is a formal, time-bound decision to accept a deviation from a
 requirement. It is not a note that says "we know". It has a named requirement, a
 reason, a risk assessment, compensating controls, a second person and an end date.
 
-Policy exceptions are the first implemented scope. Control, vendor, asset and risk
-exceptions are later, separate records with their own subject. Risk acceptance is
-not a policy exception; it is a treatment decision on a risk.
+An exception is always scoped to the requirement it waives: a policy, control,
+vendor, asset or risk. The same lifecycle and register apply to every subject;
+there is no unattached exception. Risk acceptance is not an exception; it is a
+treatment decision on a risk.
 
-See ADR 0024 for the decision and its alternatives.
+See ADR 0024 for the scoping and expiry decision and ADR 0061 for the shared
+register.
 
 ## Lifecycle
 
@@ -27,7 +29,7 @@ passed and the expiry has not. Everything else is a gap, not a pass.
 
 | Field | Why it exists |
 |---|---|
-| Policy | The requirement being waived |
+| Subject | The requirement being waived: policy, control, vendor, asset or risk |
 | Name | A short, searchable identifier |
 | Description | What the deviation is |
 | Business justification | Why the deviation is necessary |
@@ -49,17 +51,19 @@ programme decision that needs an explicit record.
   deleting.
 - Re-approval is a new decision with a new justification and a new date. Never
   roll a date forward silently.
-- If the requirement is a control, link the exception to the control or risk so
-  the assurance view shows the gap.
+- If the requirement is a control, record the exception on that control so the
+  assurance view shows the gap. A policy exception does not waive a control
+  requirement.
 
 ## The register
 
-**Entities → Exceptions** is the cross-policy register. It shows status, policy,
-expiry and compensating controls for every exception, including soft-deleted
-records via the filter. It is read-only: request and edit an exception on the
-policy that owns the requirement.
+**Entities → Exceptions** is the cross-subject register. It shows the subject and
+its type, status, expiry and compensating controls for every exception,
+including soft-deleted records via the filter. It is read-only: request and edit
+an exception on the policy, control, vendor, asset or risk that owns the
+requirement, through that record's **Exceptions** relation.
 
-Filters include status, policy, expiring in 30 days and expired. The list is the
+Filters include status, scope, expiring in 30 days and expired. The list is the
 review queue for an approver or auditor.
 
 ## Expiry enforcement
@@ -88,8 +92,8 @@ not only the register.
 ## Evidence and audit
 
 The exception record is evidence that a deviation was governed. It supports the
-policy and control it waives, and it is readable by an auditor without opening
-every policy.
+requirement it waives, and it is readable by an auditor without opening every
+policy, control, vendor, asset or risk.
 
 A complete package for an exception includes the request, the risk assessment,
 the compensating controls, the approval, the expiry, and the evidence that the
@@ -103,16 +107,17 @@ that someone typed a justification.
 | Permanent exceptions | Nobody owns the end date | Require an expiry; re-approve on a schedule |
 | Self-approval | Approval is a formality | Enforce a different approver |
 | "Compensating controls: monitoring" | No specific control or evidence | Name the control and link its evidence |
-| Exceptions hidden in email | No register | Record every exception; link it to the policy |
+| Exceptions hidden in email | No register | Record every exception on its subject; link it to the requirement |
 | Expired exceptions still approved | No scheduled enforcement | Run the expiry command and monitor it |
 | Exception used instead of a risk acceptance | The decision is in the wrong record | Create a risk acceptance with an owner and expiry |
 
 ## Current limits
 
-- Policy exceptions are implemented. Control, vendor, asset and application
-  exceptions are not yet first-class records.
-- There are no reminder notifications before expiry; the register and the
-  scheduled command are the current controls.
+- Every subject uses the same lifecycle, but reminders before expiry are not
+  sent; the register and the scheduled command are the current controls.
 - There is no multi-step approval chain; the approver is a single, named person.
 - The register does not attach evidence files; link the exception to an audit
   item or documentation until an exception evidence attachment exists.
+- A control exception is recorded against the control, not against one
+  implementation. Where two implementations differ, the exception must say which
+  practice is being waived in its description.

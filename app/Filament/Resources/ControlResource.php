@@ -18,6 +18,7 @@ use App\Filament\Resources\ControlResource\Pages\ViewControl;
 use App\Filament\Resources\ControlResource\RelationManagers\AuditItemRelationManager;
 use App\Filament\Resources\ControlResource\RelationManagers\ControlValidationsRelationManager;
 use App\Filament\Resources\ControlResource\RelationManagers\EvidenceRecordsRelationManager;
+use App\Filament\Resources\ControlResource\RelationManagers\ExceptionsRelationManager;
 use App\Filament\Resources\ControlResource\RelationManagers\ImplementationRelationManager;
 use App\Filament\Resources\ControlResource\RelationManagers\PoliciesRelationManager;
 use App\Models\CanonicalControl;
@@ -307,6 +308,7 @@ class ControlResource extends Resource
             PoliciesRelationManager::class,
             EvidenceRecordsRelationManager::class,
             ControlValidationsRelationManager::class,
+            ExceptionsRelationManager::class,
         ];
     }
 

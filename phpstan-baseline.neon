@@ -681,12 +681,6 @@ parameters:
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\Relation\<\*, \*, \*\>\:\:withTrashed\(\)\.$#'
 			identifier: method.notFound
-			count: 2
-			path: app/Filament/Resources/PolicyResource/RelationManagers/ExceptionsRelationManager.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\Relation\<\*, \*, \*\>\:\:withTrashed\(\)\.$#'
-			identifier: method.notFound
 			count: 1
 			path: app/Filament/Resources/PolicyResource/RelationManagers/ImplementationsRelationManager.php
 

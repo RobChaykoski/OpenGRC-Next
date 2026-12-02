@@ -15,6 +15,7 @@ use App\Filament\Resources\RiskResource\Pages\ListRiskActivities;
 use App\Filament\Resources\RiskResource\Pages\ListRisks;
 use App\Filament\Resources\RiskResource\Pages\ViewRisk;
 use App\Filament\Resources\RiskResource\RelationManagers\AssetsRelationManager;
+use App\Filament\Resources\RiskResource\RelationManagers\ExceptionsRelationManager;
 use App\Filament\Resources\RiskResource\RelationManagers\ImplementationsRelationManager;
 use App\Filament\Resources\RiskResource\RelationManagers\MitigationsRelationManager;
 use App\Filament\Resources\RiskResource\RelationManagers\PoliciesRelationManager;
@@ -334,6 +335,7 @@ class RiskResource extends Resource
             'policies' => PoliciesRelationManager::class,
             'assets' => AssetsRelationManager::class,
             'mitigations' => MitigationsRelationManager::class,
+            'exceptions' => ExceptionsRelationManager::class,
         ];
     }
 

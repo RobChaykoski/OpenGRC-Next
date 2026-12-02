@@ -8,6 +8,7 @@ use App\Filament\Resources\AssetResource\Pages\CreateAsset;
 use App\Filament\Resources\AssetResource\Pages\EditAsset;
 use App\Filament\Resources\AssetResource\Pages\ListAssets;
 use App\Filament\Resources\AssetResource\Pages\ViewAsset;
+use App\Filament\Resources\AssetResource\RelationManagers\ExceptionsRelationManager;
 use App\Filament\Resources\AssetResource\RelationManagers\ImplementationsRelationManager;
 use App\Filament\Resources\AssetResource\RelationManagers\RisksRelationManager;
 use App\Models\Asset;
@@ -1510,6 +1511,7 @@ class AssetResource extends Resource
         return [
             ImplementationsRelationManager::class,
             RisksRelationManager::class,
+            ExceptionsRelationManager::class,
         ];
     }
 

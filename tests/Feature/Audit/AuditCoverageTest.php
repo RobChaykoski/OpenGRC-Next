@@ -17,11 +17,11 @@ use App\Models\DlpPolicy;
 use App\Models\DlpSuppression;
 use App\Models\EvidenceSource;
 use App\Models\EvidenceStream;
+use App\Models\ExceptionRecord;
 use App\Models\Exercise;
 use App\Models\Finding;
 use App\Models\Policy;
 use App\Models\PolicyAcknowledgement;
-use App\Models\PolicyException;
 use App\Models\ProtectedResource;
 use App\Models\RemediationTask;
 use App\Models\VendorSubcontractor;
@@ -55,7 +55,7 @@ class AuditCoverageTest extends TestCase
         Finding::class,
         Policy::class,
         PolicyAcknowledgement::class,
-        PolicyException::class,
+        ExceptionRecord::class,
         ProtectedResource::class,
         RemediationTask::class,
         VendorSubcontractor::class,

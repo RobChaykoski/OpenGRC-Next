@@ -3,17 +3,17 @@
 namespace App\Services\Ai\Assistant;
 
 use App\Enums\AssistantIntent;
-use App\Enums\PolicyExceptionStatus;
+use App\Enums\ExceptionStatus;
 use App\Models\Audit;
 use App\Models\CanonicalControl;
 use App\Models\CanonicalFramework;
 use App\Models\ControlAttestation;
+use App\Models\ExceptionRecord;
 use App\Models\Finding;
 use App\Models\Implementation;
 use App\Models\NonHumanIdentity;
 use App\Models\Policy;
 use App\Models\PolicyAcknowledgement;
-use App\Models\PolicyException;
 use App\Models\Risk;
 use App\Models\User;
 use App\Services\Assurance\FrameworkGapReport;
@@ -234,22 +234,22 @@ final class AssistantQueryRunner
 
     private function expiringExceptions(): AssistantQueryResult
     {
-        if (! $this->allowed(PolicyException::class)) {
+        if (! $this->allowed(ExceptionRecord::class)) {
             return AssistantQueryResult::denied();
         }
 
-        $exceptions = PolicyException::query()
-            ->with('policy:id,code,name')
-            ->where('status', PolicyExceptionStatus::Approved->value)
+        $exceptions = ExceptionRecord::query()
+            ->with('subject')
+            ->where('status', ExceptionStatus::Approved->value)
             ->whereNotNull('expiration_date')
             ->whereDate('expiration_date', '<=', today()->addDays(30))
             ->orderBy('expiration_date')
             ->get();
 
-        $expired = $exceptions->filter(fn (PolicyException $exception): bool => $exception->expiration_date?->lt(today()) ?? false);
+        $expired = $exceptions->filter(fn (ExceptionRecord $exception): bool => $exception->expiration_date?->lt(today()) ?? false);
 
-        $rows = $exceptions->take(self::LIMIT)->map(fn (PolicyException $exception): array => [
-            'policy' => trim(($exception->policy?->code ?? '').' '.($exception->policy?->name ?? '')) ?: '—',
+        $rows = $exceptions->take(self::LIMIT)->map(fn (ExceptionRecord $exception): array => [
+            'subject' => $exception->subjectLabel(),
             'exception' => $exception->name,
             'expiration_date' => $exception->expiration_date?->toDateString() ?? '—',
             'days_left' => $exception->expiration_date?->lt(today())
@@ -261,7 +261,7 @@ final class AssistantQueryRunner
             permitted: true,
             rows: $rows,
             columns: [
-                'policy' => __('assistant.columns.policy'),
+                'subject' => __('assistant.columns.subject'),
                 'exception' => __('assistant.columns.exception'),
                 'expiration_date' => __('assistant.columns.expiration'),
                 'days_left' => __('assistant.columns.days_left'),

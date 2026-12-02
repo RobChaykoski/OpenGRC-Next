@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -356,6 +357,16 @@ class Asset extends Model
     public function evidenceRecords(): HasMany
     {
         return $this->hasMany(EvidenceRecord::class, 'asset_id');
+    }
+
+    /**
+     * Exceptions that waive a requirement for this asset.
+     *
+     * @return MorphMany<ExceptionRecord, $this>
+     */
+    public function exceptions(): MorphMany
+    {
+        return $this->morphMany(ExceptionRecord::class, 'subject');
     }
 
     /**

@@ -37,7 +37,7 @@ much evidence they produce for the learner, not by how easy they are to draw.
 | Feature | Current state | What to build |
 |---|---|---|
 | Control testing | Test dates, a due/overdue report, owner reminders and opt-in escalation are built; nothing verifies that the test happened | Stamp the dates from completed audit items or a reviewer check; keep the test a record, not a status field |
-| Exception management | Policy exceptions are implemented end to end (ADR 0024); control, vendor, asset and risk scopes are not | Add those scopes as separate records with their own subject, lifecycle and register |
+| Exception management | One register with a closed subject list — policy, control, vendor, asset and risk — is built (ADRs 0024, 0061) | Campaigns: renewal reminders, multi-step approval, evidence attachment and campaign reporting |
 | Risk treatment plans | Mitigations carry a strategy and an implementation date only; residual scoring lives on the risk | Explicit plan: treatment, actions, owner, due date, cost, acceptance, evidence, review |
 | Policy attestations | Versioned policy acknowledgements with current/stale derivation (ADR 0032) and per-implementation control attestations (ADR 0041) are built | Campaigns: batch launch, sampling, reminders and escalation across a population |
 | Regulatory mapping | Reviewed control-to-control crosswalks with confidence, rationale and approval (ADR 0042); coverage by canonical outcome in the matrix | Re-review crosswalks when either standard is re-imported; do not match controls by title or similarity |
