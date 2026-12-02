@@ -17,22 +17,20 @@ in. It is a plan, not a promise. Decisions with trade-offs belong in
 | Continuous control validation | Built | `control_validation_rules`, `control_validations` |
 | Automated findings from failed validation | Built | `findings` opened/updated/resolved with owners and due dates |
 | Framework scoping from an organisation profile | Built (CLI) | `opengrc:scope profile.json`, `FrameworkScopingService` |
-| Unified control catalogue | Built as data; links pending | `canonical_controls`, `canonical_frameworks`, `opengrc:catalog:sync` (ADR 0012) |
+| Unified control catalogue | Built: canonical tables, `opengrc:catalog:sync`, curated control and policy links (ADRs 0012–0014) | `canonical_controls`, `canonical_frameworks`, `opengrc:catalog:sync` |
 | Curated control-to-outcome links | Built | `control_canonical_outcome`, `opengrc:catalog:link` (ADR 0013) |
 | Policy and evidence coverage | Built | `policy_canonical_outcome`, `CanonicalOutcomeCoverage` (ADR 0014) |
 | Evidence confidence and assurance score | Built | `AssuranceScore`, `assurance_snapshots`, `opengrc:assurance:snapshot` (ADR 0015) |
 | Auditor portal | Built | `audit_portal_grants`, `audit_portal_views`, `/audit-portal/{token}` (ADR 0045) |
-| Read-only assistant | Built | `Assistant` page, fixed query catalogue, `ai_assistant_runs` (ADR 0046) |
 | Control matrix UI | Built | Foundations → Assurance matrix (`FrameworkMatrix`) |
-| Evidence confidence | Missing | — |
-| Assurance score and history | Missing | — |
 | Digital auditor (effectiveness judgement) | Missing | — |
-| Internal AI assistant over the graph | Missing | MCP was removed (ADR 0006) |
+| Assistant | Built: fixed read-only catalogue (ADR 0046), one approved-write producer (ADR 0055) | `Assistant` page, `ai_assistant_runs`, `AssistantProposal` |
+| Free-form assistant over the graph | Not built | MCP was removed (ADR 0006); returning to it needs a new decision |
 | Role model | Three roles | `docs/decisions/0007` |
 
-The important gap: the canonical catalogue exists as configuration, not as data.
-Nothing joins it to controls, implementations, evidence, risks, or documents. That
-join is the product.
+The join between the catalogue and controls, policies and evidence is built
+(Milestones A and B), and the matrix reports review state from it. It reports
+what needs review; it is not a compliance percentage.
 
 ## Order of work
 
@@ -105,10 +103,11 @@ next.
    `Assistant` page and `AssistantService`, with a fixed read-only query
    catalogue (ADR 0046). No third-party client receives the data model.
 2. ~~Read-only questions first ("which PHIPA controls lack evidence?"), then
-   suggestions with rationale, then human-approved writes.~~ Done for questions
-   and rationale: the narrative is labelled interpretation and always shown next
-   to the deterministic facts. Human-approved writes are **not** built; adding
-   them is a new decision with an approval object, actor, diff and rollback.
+   suggestions with rationale, then human-approved writes.~~ Done for questions,
+   rationale and the first approved-write producer: the overdue-tests answer
+   offers **Propose next test dates**, which creates a bounded `AssistantProposal`
+   applied through the approval chain (ADR 0055). Every further write operation
+   needs its own reviewed catalogue entry, not a prompt edit.
 3. ~~Prompt-injection controls: retrieved content is untrusted, tool output is not
    instructions, every action is logged with actor and arguments.~~ Done: the
    model never selects a query, `FACTS` is delimited as untrusted data,
@@ -116,8 +115,10 @@ next.
    is stored in `ai_assistant_runs` with actor, intent, arguments, counts, hash
    and model (ADR 0046).
 
-Milestone D is complete for read-only reasoning. Writes remain a separate
-decision.
+Milestone D is complete for read-only reasoning and one bounded approved-write
+producer. Each further write operation is a reviewed change to the catalogue, not
+a prompt. Digital effectiveness judgement is the remaining capability with no
+decision record; `docs/FUTURE-ROADMAP.md` carries the sequencing.
 
 ## What not to do
 
