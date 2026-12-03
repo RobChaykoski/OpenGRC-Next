@@ -133,7 +133,9 @@ class FrameworkMatrix extends Page implements HasTable
                     ->label(__('assurance.columns.code'))
                     ->searchable()
                     ->sortable()
-                    ->weight('bold'),
+                    ->weight('bold')
+                    ->url(fn (CanonicalControl $record): string => AssuranceOutcome::getUrl(['code' => $record->code]))
+                    ->color('primary'),
 
                 TextColumn::make('name')
                     ->label(__('assurance.columns.outcome'))
