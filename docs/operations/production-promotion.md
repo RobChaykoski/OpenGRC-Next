@@ -74,7 +74,11 @@ php artisan opengrc:evidence:verify
 php artisan opengrc:integrity:verify
 php artisan opengrc:framework-audit --strict
 php artisan opengrc:doctor --strict
+php artisan schedule:list
 ```
+
+Confirm the scheduled jobs you expect are registered, including the reminders and
+expiry sweeps, before declaring the release live.
 
 Expected on a clean install: migrations "0 pending, checksums verified", framework
 audit "0 warnings", doctor "0 fail, 0 warn". A doctor warning is a failure for this

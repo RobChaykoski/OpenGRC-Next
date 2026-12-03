@@ -133,6 +133,21 @@ $user->notify(new DropdownNotification(
 ));
 ```
 
+## Scheduled reminders
+
+Two scheduled commands use the database notification channel for recurring
+reminders. Both dedupe per item and date, so a daily run does not repeat the same
+message.
+
+| Command | Schedule | Recipients |
+|---|---|---|
+| `opengrc:controls:testing:notify` | daily 07:00 | Implementation owner; administrators when opt-in escalation is enabled |
+| `opengrc:exceptions:notify` | daily 07:05 | Exception requester and approver |
+
+Both accept `--days`, `--dry-run` and `--json`. Delivery is in-app only: there is
+no email, chat or ticket channel. See `docs/grc/control-testing.md` and
+`docs/grc/exception-management.md`.
+
 ## Available Icons
 
 Use any Heroicon from the [Heroicons library](https://heroicons.com/):

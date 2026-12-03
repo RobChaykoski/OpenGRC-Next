@@ -13,6 +13,7 @@ in. It is a plan, not a promise. Decisions with trade-offs belong in
 |---|---|---|
 | Evidence ledger (append-only, hashed, chained) | Built | `evidence_records`, `EvidenceIngestor`, `opengrc:evidence:verify`, daily `opengrc:integrity:verify` |
 | Evidence sources and collection jobs | Built | `evidence_sources`, `evidence_jobs`, `CollectEvidence` |
+| Awareness evidence (Gophish) | Built | `GophishConnector`, `awareness-training` evidence, source type `gophish` (ADR 0050) |
 | Discovery evidence ingestion API | Built | `POST /api/v1/evidence`, scoped client-bound token |
 | Continuous control validation | Built | `control_validation_rules`, `control_validations` |
 | Automated findings from failed validation | Built | `findings` opened/updated/resolved with owners and due dates |

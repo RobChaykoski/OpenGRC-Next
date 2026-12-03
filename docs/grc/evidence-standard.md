@@ -170,6 +170,19 @@ Failed; an empty catalog is Unknown; a truncated or unreachable catalog fails
 the collection. The runbook is `docs/integrations/openmetadata.md`, and the
 boundary is ADR 0020.
 
+### Gophish source
+
+The Gophish connector reads `GET /api/campaigns/`, then one summary per campaign
+from `GET /api/campaigns/{id}/summary`. It stores one aggregate measurement per
+campaign: counts, rates, dates and the campaign and group names. Target rows,
+event timelines, submitted values and template HTML are never requested. The
+status is always Unknown; a validation rule against the programme's agreed click
+and submission rates decides pass or fail. An instance with no campaigns stores
+one `no_campaigns` record rather than nothing, so "no programme" is visible. A
+campaign still running is measured at collection time; a completed campaign is
+measured at its completion date, so re-collecting it is a duplicate. See
+`docs/integrations/gophish-awareness.md` and ADR 0050.
+
 ### Detection coverage source
 
 YARA and Sigma are not connectors; they are formats executed by a detection

@@ -135,9 +135,9 @@ that someone typed a justification.
 
 ## Current limits
 
-- Every subject uses the same lifecycle, but reminders before expiry are not
-  sent; the register and the scheduled command are the current controls.
-- There is no multi-step approval chain; the approver is a single, named person.
+- Every subject uses the same lifecycle. Expiry reminders are sent to the
+  requester and approver, but there is no multi-step approval chain; the approver
+  is a single, named person.
 - The register does not attach evidence files; link the exception to an audit
   item or documentation until an exception evidence attachment exists.
 - A control exception is recorded against the control, not against one
