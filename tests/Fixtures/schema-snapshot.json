@@ -792,6 +792,43 @@
             "nullable": true
         }
     ],
+    "application_asset": [
+        {
+            "name": "application_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "asset_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "first_seen_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "last_seen_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
     "application_implementation": [
         {
             "name": "application_id",
@@ -836,9 +873,24 @@
             "nullable": true
         },
         {
+            "name": "discovered_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "external_key",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
             "name": "id",
             "type": "integer",
             "nullable": false
+        },
+        {
+            "name": "last_seen_at",
+            "type": "datetime",
+            "nullable": true
         },
         {
             "name": "logo",
@@ -858,7 +910,12 @@
         {
             "name": "owner_id",
             "type": "integer",
-            "nullable": false
+            "nullable": true
+        },
+        {
+            "name": "source",
+            "type": "varchar",
+            "nullable": true
         },
         {
             "name": "status",
@@ -883,7 +940,7 @@
         {
             "name": "vendor_id",
             "type": "integer",
-            "nullable": false
+            "nullable": true
         }
     ],
     "approval_request_steps": [
@@ -5520,6 +5577,11 @@
         {
             "name": "deleted_at",
             "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "external_key",
+            "type": "varchar",
             "nullable": true
         },
         {
