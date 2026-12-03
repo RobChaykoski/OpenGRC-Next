@@ -70,6 +70,61 @@ jobs:
           name: sbom
           path: sbom.json
 
+  tests-mysql:
+    name: Tests (MySQL 8)
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: opengrc_test
+          MYSQL_USER: opengrc
+          MYSQL_PASSWORD: secret
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, simplexml, xml, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # The bootstrap forces SQLite :memory: by default. This job opts out so the
+      # migration path that production actually runs is exercised: enum changes,
+      # nullable foreign keys and the quarantine tables all behave differently on
+      # MySQL than on SQLite.
+      - name: Run tests on MySQL
+        env:
+          OPENGRC_TEST_PRESET: '1'
+          APP_ENV: testing
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_DATABASE: opengrc_test
+          DB_USERNAME: opengrc
+          DB_PASSWORD: secret
+        run: php artisan test
+
   static-analysis:
     name: Style and static analysis
     runs-on: ubuntu-latest
