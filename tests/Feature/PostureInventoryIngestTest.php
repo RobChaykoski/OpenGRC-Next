@@ -7,6 +7,7 @@ use App\Enums\ModelArtifactStatus;
 use App\Models\Application;
 use App\Models\Asset;
 use App\Models\EvidenceRecord;
+use App\Models\EvidenceSource;
 use App\Models\ModelArtifact;
 use App\Models\User;
 use App\Services\Posture\PostureInventoryIngestor;
@@ -50,6 +51,8 @@ class PostureInventoryIngestTest extends TestCase
         $this->assertSame('posture-inventory', $record->evidence_type);
         $this->assertSame($asset->getKey(), $record->asset_id);
         $this->assertSame('opengrc.posture/v1', $record->payload['schema']);
+
+        $this->assertFalse(EvidenceSource::query()->where('name', 'Posture inventory')->sole()->enabled);
     }
 
     #[Test]

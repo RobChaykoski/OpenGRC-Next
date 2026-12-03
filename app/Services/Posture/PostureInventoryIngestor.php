@@ -332,10 +332,18 @@ final class PostureInventoryIngestor
             ['name' => self::SOURCE_NAME],
             [
                 'type' => EvidenceSourceType::Posture,
-                'enabled' => true,
+                // This is a push source: the inventory arrives through the
+                // ingest command, not through the scheduled collector. Keeping
+                // it disabled stops evidence:collect from looking for a
+                // connector that does not exist and keeps doctor honest.
+                'enabled' => false,
                 'configuration' => [],
             ],
         );
+
+        if ($source->enabled) {
+            $source->forceFill(['enabled' => false])->save();
+        }
 
         $job = EvidenceJob::query()->create([
             'source_id' => $source->getKey(),
