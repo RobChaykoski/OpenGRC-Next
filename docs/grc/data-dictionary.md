@@ -64,7 +64,9 @@ Applicability values: `Applicable`, `Not Applicable`, `Partially Applicable`,
 | Object | Key fields | Notes |
 |---|---|---|
 | `Asset` | name, owner, criticality, exposure, category, location, supplier | Many `Risk`, `Implementation`; taxonomy-driven classification |
-| `Application` | name, type, status, owner, vendor | Many `Implementation`; distinct from assets |
+| `Application` | name, type, status, source, external_key, owner, vendor, discovered_at, last_seen_at | Many `Implementation`; many `Asset` via `application_asset`; status includes `Discovered` for a posture-proposed row |
+| `application_asset` | application_id, asset_id, first_seen_at, last_seen_at | Which assets a discovered application was found on |
+| `ModelArtifact` | name, external_key, source, revision, format, runtime, runtime_version, content_hash, status, provenance_status, asset_id, application_id | Discovered rows are `Proposed` / `unverified`; approval is a dated decision |
 | `Program` | `name`, `description`, `program_manager_id`, `last_audit_date`, `scope_status` | Groups audits and risks; the programme container |
 | `Bundle` | name, code, version, authority, `filename`, `source_url` | Source-document metadata; documents are not shipped |
 | `Certification` | code, name, issuer | Used by the trust center |

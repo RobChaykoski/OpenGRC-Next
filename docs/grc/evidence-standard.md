@@ -235,6 +235,21 @@ only POST, through the read-query guard. A re-scan updates the same finding; a
 resolved finding reopens if the component is still vulnerable. See
 `docs/integrations/sbom-osv.md` and ADR 0028.
 
+### Posture inventory source
+
+The posture client (`tools/posture-client/`) is not a connector. It runs on the
+host, writes one `opengrc.posture/v1` document, and the operator ingests it with
+`php artisan opengrc:posture:ingest`. The command creates Applications as
+`Discovered`, AI models as `Proposed`, links them to the asset, and stores the
+whole document as a `posture-inventory` record under the disabled push source
+`Posture inventory`.
+
+Every collector reports `ok`, `unavailable`, `error` or `skipped` in the
+document's `collection` map. An unavailable collector is Unknown, not zero: an
+unreadable Docker socket or package database is a coverage gap. Read
+`collection` and `capturedAt` before treating an empty list or an old document
+as clean. See `docs/integrations/posture-client.md` and ADR 0062.
+
 ### Continuous verification
 
 A rule is data, not code. It names the evidence type it applies to and a list of

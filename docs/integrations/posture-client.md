@@ -53,6 +53,26 @@ and, while the model is still Proposed, its size and digest.
 Re-running never overwrites a reviewed application name, status or owner, and
 never approves a model.
 
+## Reading an inventory
+
+Every collector writes its own result to `collection`:
+
+```json
+"collection": {
+  "systemd":    {"status": "ok", "items": 14},
+  "docker":     {"status": "unavailable", "reason": "no docker socket"},
+  "ollama":     {"status": "ok"},
+  "modelFiles": {"status": "ok", "items": 8},
+  "packages":   {"status": "skipped", "reason": "--no-packages"}
+}
+```
+
+`ok` means the collector ran. `unavailable`, `error` and `skipped` mean the
+result is **unknown**, not empty. A host whose Docker socket is unreadable has
+no container inventory, not zero containers; a failed `dpkg-query` is a coverage
+gap, not a package count of zero. Read `collection` and `capturedAt` before
+treating an empty list or an old document as clean.
+
 ## Reviewing
 
 - **Applications**: open the Application, assign an owner and vendor, then move

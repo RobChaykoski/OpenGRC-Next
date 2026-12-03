@@ -32,6 +32,19 @@ measurement passed, the control is effective, or the framework is satisfied. A
 failed validation is reported on the control and in findings, not hidden by a
 green badge here.
 
+## Outcome card
+
+Click a control code in the matrix to open the common-control card for that
+outcome. It shows the imported requirements the outcome maps to, the evidence
+behind them, open findings, the owner from linked implementations, the linked
+risk count and the evidence freshness.
+
+The card applies the same rule as the matrix: evidence older than the outcome's
+expected interval is **Evidence stale**, not green, and it does not count towards
+coverage. An outcome with no linked control is a gap, not a zero. The expected
+interval comes from the outcome's frequency; there is no invented health
+percentage.
+
 ## Assurance score
 
 Above the table, the page shows a score for the selected framework. It is a

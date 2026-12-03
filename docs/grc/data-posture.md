@@ -21,6 +21,27 @@ dashboard for two related but different jobs:
 | DLP operations | What did policy block or flag in the last 7 days? |
 | Employer lens | The questions a hiring manager asks about data risk and evidence |
 
+## Host posture inventory
+
+The discovery mirror is not the only source. The posture client
+(`tools/posture-client/`) runs on a host, collects the applications it can see,
+the AI runtime and model metadata, the package list, and per-collector statuses,
+and writes one `opengrc.posture/v1` document.
+
+`php artisan opengrc:posture:ingest inventory.json` turns that document into
+**proposed** registers:
+
+- Applications are created as `Discovered`, with no owner or vendor, linked to
+  the asset through `application_asset`.
+- AI models are `ModelArtifact` rows with `Proposed` / `unverified`.
+- The whole document is stored as `posture-inventory` evidence.
+
+Every collector reports its own status (`ok`, `unavailable`, `error`,
+`skipped`) in `collection`. A missing Docker socket or an unreachable Ollama is
+**unknown**, not zero. Read `collection` and `capturedAt` before treating an
+empty list or an old record as clean. See
+[posture-client.md](../integrations/posture-client.md) and ADR 0062.
+
 ## Data sources
 
 - OpenDiscoveryEngine scan and finding mirror (`discovery_scans`,

@@ -1,7 +1,8 @@
 # AI model artifacts
 
-Status: **implemented register, CLI registration, an approval screen, and the
-serving-runtime baseline check**. This page covers the model artifact inventory
+Status: **implemented register, CLI registration, host discovery as proposed
+rows, an approval screen, and the serving-runtime baseline check**. This page
+covers the model artifact inventory
 described in [ADR 0059](../decisions/0059-ai-model-artifact-register.md). It
 records what a model file claims to be, the runtime that serves it, and which
 bytes were approved; it does not store weights, run inference, or act as a model
@@ -75,6 +76,18 @@ that does not identify the bytes means nothing.
 A pickle-format artifact can be registered so that it is visible, but it cannot
 be approved from the command or the screen. Convert it to safetensors, or record
 an isolated scan and the conversion first.
+
+## Discovered artifacts
+
+The posture client (`tools/posture-client/`) can propose models that exist on a
+host. `php artisan opengrc:posture:ingest` creates them with `status = Proposed`
+and `provenance_status = unverified`, plus the serving runtime, the asset and the
+content digest when one is available. Discovery does not read weights, hash files
+per-file, or approve anything.
+
+A proposed row is a prompt to register and review the artifact. Use the register
+command when the bytes need per-file hashes and provenance; use posture ingest
+when the goal is to make an unmanaged model visible.
 
 ## Serving runtime
 
