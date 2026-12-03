@@ -33,7 +33,11 @@ class SchemaInspector
                 'label' => $this->generateLabel($name),
                 'db_type' => $column['type_name'] ?? $column['type'] ?? 'string',
                 'field_type' => $this->mapColumnType($column['type_name'] ?? $column['type'] ?? 'string', $castType),
-                'required' => ! ($column['nullable'] ?? true),
+                // A non-nullable column with a database default does not need a
+                // value in the CSV: the default is a valid value the operator did
+                // not have to supply. Only a column with neither nullability nor a
+                // default is genuinely required.
+                'required' => ! ($column['nullable'] ?? true) && ($column['default'] ?? null) === null,
                 'is_primary' => $name === 'id',
                 'is_foreign_key' => str_ends_with($name, '_id') && $name !== 'id',
                 'is_timestamp' => in_array($name, ['created_at', 'updated_at', 'deleted_at']),
