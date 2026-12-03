@@ -14,6 +14,7 @@ use App\Models\Finding;
 use App\Models\Implementation;
 use App\Models\Risk;
 use App\Services\Scoping\CanonicalOutcomeCoverage;
+use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
 
@@ -95,7 +96,7 @@ class AssuranceOutcome extends Page
     {
         return match ($this->outcomeStatus) {
             'covered' => 'success',
-            'partial' => 'warning',
+            'partial', 'evidence_stale' => 'warning',
             'validation_failing' => 'danger',
             default => 'gray',
         };
@@ -131,7 +132,11 @@ class AssuranceOutcome extends Page
             ->unique('control_id')
             ->keyBy('control_id');
 
-        $this->controlRows = $controls->map(function ($control) use ($evidence, $validations): array {
+        $expectedDays = isset($this->coverage['expected_interval_days'])
+            ? (int) $this->coverage['expected_interval_days']
+            : null;
+
+        $this->controlRows = $controls->map(function ($control) use ($evidence, $validations, $expectedDays): array {
             $row = $evidence->get($control->getKey());
             $validation = $validations->get($control->getKey());
             $count = (int) ($row->total ?? 0);
@@ -142,6 +147,16 @@ class AssuranceOutcome extends Page
                 $count > 0 => 'covered',
                 default => 'no_evidence',
             };
+
+            // Freshness is part of the status. A record that exists but is older
+            // than the outcome's expected interval is not a green result.
+            if ($status === 'covered' && $expectedDays !== null && $latest !== null) {
+                $staleAt = CarbonImmutable::parse($latest)->addDays($expectedDays);
+
+                if ($staleAt->lt(CarbonImmutable::now())) {
+                    $status = 'evidence_stale';
+                }
+            }
 
             return [
                 'id' => $control->getKey(),
@@ -168,6 +183,7 @@ class AssuranceOutcome extends Page
         $this->outcomeStatus = match (true) {
             $this->totalControls === 0 => 'no_control',
             in_array('validation_failing', array_column($this->controlRows, 'status'), true) => 'validation_failing',
+            in_array('evidence_stale', array_column($this->controlRows, 'status'), true) => 'evidence_stale',
             $this->coveredControls === $this->totalControls => 'covered',
             $this->coveredControls === 0 => 'no_evidence',
             default => 'partial',

@@ -97,6 +97,65 @@ class AssuranceOutcomeCardTest extends TestCase
     }
 
     #[Test]
+    public function stale_evidence_is_not_green(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::Viewer]);
+
+        $outcome = CanonicalControl::create([
+            'code' => 'CTRL-LOG-001',
+            'name' => 'Logging and monitoring',
+            'category' => 'Monitoring',
+            'priority' => 1,
+            'frequency' => 'daily',
+        ]);
+
+        $standard = Standard::factory()->create([
+            'code' => 'NIST-800-53r5',
+            'name' => 'NIST SP 800-53 Rev. 5',
+        ]);
+
+        $control = Control::factory()->create([
+            'standard_id' => $standard->getKey(),
+            'code' => 'AU-2',
+            'title' => 'Event Logging',
+        ]);
+
+        $outcome->controls()->attach($control->getKey(), ['source' => 'config']);
+
+        $source = EvidenceSource::create([
+            'name' => 'Posture client',
+            'type' => EvidenceSourceType::Other,
+            'enabled' => true,
+            'configuration' => [],
+        ]);
+
+        $job = EvidenceJob::create([
+            'source_id' => $source->getKey(),
+            'status' => EvidenceJobStatus::Completed,
+        ]);
+
+        EvidenceRecord::create([
+            'source_id' => $source->getKey(),
+            'job_id' => $job->getKey(),
+            'external_id' => 'posture:web-02',
+            'control_id' => $control->getKey(),
+            'evidence_type' => 'posture-inventory',
+            'status' => ControlStatus::Effective,
+            'collected_at' => now()->subDays(10),
+            'payload' => ['host' => 'web-02'],
+            'payload_sha256' => hash('sha256', 'stale-payload'),
+            'idempotency_key' => hash('sha256', 'stale-idempotency'),
+            'ingested_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(AssuranceOutcome::getUrl(['code' => $outcome->code]))
+            ->assertOk()
+            ->assertSee('Evidence stale')
+            ->assertDontSee('Linked + evidenced');
+    }
+
+    #[Test]
     public function an_unknown_outcome_is_not_found(): void
     {
         $user = User::factory()->create(['role' => UserRole::Viewer]);

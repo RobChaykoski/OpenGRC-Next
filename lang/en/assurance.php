@@ -67,7 +67,7 @@ return [
     'outcome' => [
         'title' => 'Control outcome',
         'coverage' => 'Coverage',
-        'controls_covered' => ':covered of :total requirements have evidence',
+        'controls_covered' => ':covered of :total requirements have current evidence',
         'owner' => 'Owner',
         'unassigned' => 'Unassigned',
         'evidence' => 'Evidence',
