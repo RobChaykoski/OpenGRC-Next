@@ -93,7 +93,9 @@ class FindingManager
         return hash('sha256', implode('|', [
             'rule:'.$rule->getKey(),
             'source:'.$record->source_id,
-            'asset:'.($record->asset_id ?? $record->external_id),
+            // The external id is stable across asset linkage. Keying on asset_id
+            // would open a second finding the day an operator registers the host.
+            'asset:'.$record->external_id,
         ]));
     }
 

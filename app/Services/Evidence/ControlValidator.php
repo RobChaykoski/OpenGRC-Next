@@ -138,7 +138,12 @@ class ControlValidator
             ->orderByDesc('collected_at')
             ->orderByDesc('id')
             ->get()
-            ->unique(fn (EvidenceRecord $record) => $record->asset_id ?? $record->external_id)
+            // The external id is the connector's stable identity for the unit it
+            // measured (host, agent, service, campaign). It does not change when
+            // an operator later links the measurement to an Asset row, so using
+            // it here keeps a host's pre-register and post-register records from
+            // being validated as two different assets.
+            ->unique(fn (EvidenceRecord $record) => $record->external_id)
             ->values();
     }
 

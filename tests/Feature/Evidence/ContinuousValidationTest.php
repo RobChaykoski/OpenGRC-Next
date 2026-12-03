@@ -193,6 +193,48 @@ class ContinuousValidationTest extends TestCase
     }
 
     #[Test]
+    public function a_host_is_one_asset_across_the_register_link(): void
+    {
+        $control = $this->control('SI-2');
+        [$source, $job] = $this->sourceAndJob();
+        $asset = $this->asset('web-01');
+        $rule = $this->rule($control, $source);
+
+        // The host reported before an Asset row existed, then reported again
+        // after it was registered. Same connector identity, so it is one host.
+        $this->ingestUnmapped($source, $job, $control, 'patchmon:web-01', $this->failingPayload(), '2026-11-17T09:00:00Z');
+        $this->ingestForAsset($source, $job, $control, $asset, 'patchmon:web-01', $this->passingPayload(), '2026-11-18T09:00:00Z');
+
+        $run = app(ControlValidator::class)->validateRule($rule);
+
+        $this->assertSame(1, $run->validations);
+        $this->assertSame(1, $run->effective);
+        $this->assertSame($asset->getKey(), ControlValidation::query()->sole()->asset_id);
+    }
+
+    #[Test]
+    public function linking_an_asset_does_not_open_a_second_finding(): void
+    {
+        $control = $this->control('SI-2');
+        [$source, $job] = $this->sourceAndJob();
+        $asset = $this->asset('web-01');
+        $rule = $this->rule($control, $source);
+
+        $this->ingestUnmapped($source, $job, $control, 'patchmon:web-01', $this->failingPayload(), '2026-11-17T09:00:00Z');
+        app(ControlValidator::class)->validateRule($rule);
+
+        $this->assertSame(1, Finding::query()->count());
+
+        $this->ingestForAsset($source, $job, $control, $asset, 'patchmon:web-01', $this->failingPayload(), '2026-11-18T09:00:00Z');
+        $run = app(ControlValidator::class)->validateRule($rule);
+
+        $this->assertSame(0, $run->findingsOpened);
+        $this->assertSame(1, $run->findingsUpdated);
+        $this->assertSame(1, Finding::query()->count());
+        $this->assertSame(2, Finding::query()->sole()->occurrences);
+    }
+
+    #[Test]
     public function a_status_change_is_recorded_as_drift(): void
     {
         $control = $this->control('SI-2');
@@ -364,6 +406,29 @@ class ContinuousValidationTest extends TestCase
             collectedAt: CarbonImmutable::parse($collectedAt),
             payload: $payload,
             assetIdentifier: null,
+            controlIdentifier: $control->code,
+        ));
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    protected function ingestForAsset(
+        EvidenceSource $source,
+        EvidenceJob $job,
+        Control $control,
+        Asset $asset,
+        string $externalId,
+        array $payload,
+        string $collectedAt = '2026-11-17T09:00:00Z',
+    ): EvidenceRecord {
+        return app(EvidenceIngestor::class)->ingest($source, $job, new NormalisedEvidence(
+            externalId: $externalId,
+            evidenceType: 'patch-compliance',
+            status: ControlStatus::Unknown,
+            collectedAt: CarbonImmutable::parse($collectedAt),
+            payload: $payload,
+            assetIdentifier: $asset->name,
             controlIdentifier: $control->code,
         ));
     }
