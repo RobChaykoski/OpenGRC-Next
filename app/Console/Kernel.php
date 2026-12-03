@@ -50,6 +50,11 @@ class Kernel extends ConsoleKernel
         // reminder dedupes per stage and test date, so a daily run stays quiet.
         $schedule->command('opengrc:controls:testing:notify')->dailyAt('07:00')->withoutOverlapping();
 
+        // An exception that lapses unnoticed is a gap discovered at audit time.
+        // Remind the requester and approver inside the window; the reminder
+        // dedupes per exception and expiration date, and never extends the date.
+        $schedule->command('opengrc:exceptions:notify')->dailyAt('07:05')->withoutOverlapping();
+
         // Just-in-time grants are minute-scale. Revocation is event-driven; this
         // is the fail-safe when the event never arrives (ADR 0049).
         $schedule->command('opengrc:access:expire-grants')->everyFiveMinutes();

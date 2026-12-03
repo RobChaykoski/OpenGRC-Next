@@ -49,9 +49,10 @@ maintained four times.
 - The table rename is append-only and keeps existing rows. Rolling back discards
   exceptions created for the new subjects after this migration rather than
   converting them into policy exceptions.
-- The UI still offers no reminder before expiry, no multi-step approval chain and
-  no evidence attachment on the exception itself. Those are separate changes,
-  not blocked by this one.
+- A reminder before expiry was added as a separate change
+  (`opengrc:exceptions:notify`, daily at 07:05). Multi-step approval and evidence
+  attachment on the exception itself are still separate changes, not blocked by
+  this one.
 
 ## Alternatives considered
 

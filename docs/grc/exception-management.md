@@ -80,6 +80,28 @@ If the scheduler stops, an expired exception can still read as Approved. That is
 an operational gap: check the scheduler in `opengrc:doctor` or your monitoring,
 not only the register.
 
+## Expiry reminders
+
+```bash
+php artisan opengrc:exceptions:notify --dry-run
+php artisan opengrc:exceptions:notify --days=7
+```
+
+The command notifies the requester and the approver in the notification bell when
+an approved exception enters the reminder window (`EXCEPTION_REMINDER_DAYS`,
+default 14 days, including the expiration day itself). It sends the exception
+name, the subject and its type, and the date. Justification, risk assessment and
+compensating controls stay on the record, so the reminder is not a second copy of
+the evidence.
+
+Each exception is reminded at most once per expiration date; changing the date
+makes it eligible again. An exception with no requester or approver is counted as
+unrouted and reported by the command rather than sent to a guessed recipient. The
+scheduler runs the command daily at 07:05, after the 00:10 expiry sweep.
+
+A reminder is not an extension. The expiry command still marks the record Expired
+on the date, and re-approval is a new decision with a new justification and date.
+
 ## Review cadence
 
 | Frequency | Activity |
