@@ -1,0 +1,11 @@
+[Unit]
+Description=Collect the OpenGRC posture inventory daily
+
+[Timer]
+OnBootSec=10min
+OnCalendar=daily
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
