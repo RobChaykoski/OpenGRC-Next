@@ -65,3 +65,6 @@ record.
   a defensible model.
 - No automatic volume estimation. A range or an average would hide the
   difference between measured and guessed.
+- Deleting an endpoint does not yet delete or archive its flows. The map skips a
+  flow whose source or target is missing, but the register still holds the row.
+  A cleanup command or delete observer is the next step.
