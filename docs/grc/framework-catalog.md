@@ -131,6 +131,9 @@ in the database.
 | `CMMC-2-L1` | US DoD | Derived from FAR 52.204-21 | Fifteen practices; already present in the CMMC Level 2 CSV |
 | `CMMC-2-L3` | US DoD | Derived from NIST SP 800-172 | Selected enhanced requirements; the assessment guide is DoD material |
 | `SOC2-Type2` | AICPA | AICPA copyright | The report is client-confidential; the criteria are not redistributable |
+| `COBIT-2019` | ISACA | Commercial, purchase required | Buy COBIT 2019; import a licensed local copy; do not bundle the text |
+| `OCTAVE` | CMU/SEI | Free to download, redistribution restricted | OCTAVE Allegro is an eight-step risk method, not a control set; use it for assessment and record the risks in the register |
+| `SCF` | Secure Controls Framework Council | CC BY-ND 4.0 (attribution, no derivatives) | Import the published CSV/OSCAL verbatim; do not modify, merge or generate derivative control text |
 
 Some bundle keys (`CSCv8`, `800-171`, `800-53-Low`, `HIPAA-Security`) also exist
 as importable standards. They remain in the bundle register so a programme can

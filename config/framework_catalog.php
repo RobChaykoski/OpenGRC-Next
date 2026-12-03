@@ -374,6 +374,27 @@ return [
             'provenance' => 'https://www.cisecurity.org/controls/v8',
             'note' => 'Already shipped as CSCv8. The CIS terms restrict redistribution.',
         ],
+        'COBIT-2019' => [
+            'authority' => 'ISACA',
+            'licence' => 'Commercial - purchase required',
+            'redistributable' => 'no',
+            'provenance' => 'https://www.isaca.org/resources/cobit',
+            'note' => 'COBIT 2019: 40 governance and management objectives across five domains (EDM, APO, BAI, DSS, MEA). Purchase from ISACA; import a licensed local copy. Do not bundle the text.',
+        ],
+        'OCTAVE' => [
+            'authority' => 'Carnegie Mellon University / SEI',
+            'licence' => 'Free to download; redistribution restricted',
+            'redistributable' => 'conditional',
+            'provenance' => 'https://www.sei.cmu.edu/library/introducing-octave-allegro-improving-the-information-security-risk-assessment-process',
+            'note' => 'OCTAVE Allegro is an eight-step risk assessment method with worksheets, not a control catalogue. Use it to structure an assessment and record the output in the risk register; do not model the worksheets as controls or bundle the guide.',
+        ],
+        'SCF' => [
+            'authority' => 'Secure Controls Framework Council',
+            'licence' => 'CC BY-ND 4.0 (attribution, no derivatives)',
+            'redistributable' => 'conditional',
+            'provenance' => 'https://securecontrolsframework.com/',
+            'note' => 'SCF: 34 domains, 1,500+ controls, quarterly releases. Free to share verbatim with attribution; do not modify, merge or generate derivative control text, including with AI. Import the published CSV/OSCAL unmodified and review before bundling.',
+        ],
     ],
 
 ];
