@@ -1,0 +1,63 @@
+<?php
+
+return [
+    'navigation' => [
+        'label' => 'Data map',
+    ],
+    'title' => 'Data map',
+    'intro' => 'Follow a dataset to the systems that host it, the people and vendors that reach it, the controls that protect it, the risks that affect it and the frameworks those controls satisfy.',
+    'demo' => [
+        'title' => 'Demo estate',
+        'body' => 'No data asset is registered yet, so this is a fixed teaching map. It is not your estate and nothing here is read from or written to the register.',
+        'flows' => 'The flow volumes below are demo data. OpenGRC does not collect flow telemetry yet.',
+    ],
+    'select' => 'Data asset',
+    'empty' => 'Create a data asset to build a map from your own register.',
+    'graph' => [
+        'heading' => 'Relationship graph',
+        'description' => 'Click a node to see what it is and how it connects. Drag to pan, scroll to zoom.',
+        'placeholder' => 'Select a node to see its details.',
+        'truncated' => 'This view is truncated at :limit relationships per type. It is not the whole graph.',
+        'table_heading' => 'Nodes and edges (table alternative)',
+        'nodes' => 'Nodes',
+        'edges' => 'Edges',
+        'node' => 'Node',
+        'type' => 'Type',
+        'relation' => 'Relation',
+        'source' => 'Source',
+        'target' => 'Target',
+        'provenance' => 'Provenance',
+        'risk' => 'Risk',
+        'risk_label' => 'Risk',
+    ],
+    'types' => [
+        'data_asset' => 'Data asset',
+        'application' => 'Application',
+        'asset' => 'System',
+        'device' => 'Device',
+        'user' => 'Person',
+        'vendor' => 'Vendor',
+        'control' => 'Control',
+        'implementation' => 'Implementation',
+        'risk' => 'Risk',
+        'framework' => 'Framework',
+        'classification' => 'Classification',
+    ],
+    'analytics' => [
+        'heading' => 'Flow analytics',
+        'description' => 'A Sankey of demo connection volumes. Thicker links carry more records per day.',
+        'no_source' => 'Flow analytics need a data-flow source. None is recorded for this estate yet, so no flow chart is shown.',
+        'unknown_volume' => 'A flow with no measured volume is listed as Unknown, not drawn as zero.',
+        'volume_tooltip' => ':value records/day',
+    ],
+    'risk' => [
+        'unknown' => 'Unknown',
+        'band' => [
+            'low' => 'Low',
+            'moderate' => 'Moderate',
+            'elevated' => 'Elevated',
+            'critical' => 'Critical',
+            'unknown' => 'Unknown',
+        ],
+    ],
+];

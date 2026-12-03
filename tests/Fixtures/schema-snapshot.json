@@ -3196,6 +3196,199 @@
             "nullable": true
         }
     ],
+    "data_asset_implementation": [
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "data_asset_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "implementation_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
+    "data_asset_risk": [
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "data_asset_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "risk_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
+    "data_asset_vendor": [
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "data_asset_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "purpose",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "vendor_id",
+            "type": "integer",
+            "nullable": false
+        }
+    ],
+    "data_assets": [
+        {
+            "name": "application_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "asset_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "business_criticality",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "classification_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "code",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "created_by",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "data_types",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "deleted_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "description",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "exposure",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "is_active",
+            "type": "tinyint",
+            "nullable": false
+        },
+        {
+            "name": "jurisdictions",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "last_reviewed_at",
+            "type": "date",
+            "nullable": true
+        },
+        {
+            "name": "name",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "owner_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "record_count",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "regulatory_regimes",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "sensitivity",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
     "data_classifications": [
         {
             "name": "code",

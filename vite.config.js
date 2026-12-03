@@ -8,6 +8,7 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/js/app.js',
+                'resources/js/data-map.js',
                 'resources/css/trust-center.css',
                 'resources/js/trust-center.js',
                 'resources/css/audit-portal.css',

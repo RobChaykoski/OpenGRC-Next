@@ -700,6 +700,10 @@
         {
             "name": "2026_12_03_190000_add_posture_inventory_fields",
             "sha256": "a2f04ae9ce0ad4cc9956130e8f5ae0a560f09dc3f4d10d7d2cec8d1de763077d"
+        },
+        {
+            "name": "2026_12_03_210000_create_data_assets_table",
+            "sha256": "1ddc0ca72b4549ec62f893820e36e28a189bad2df297e340a331bd02b6720869"
         }
     ]
 }

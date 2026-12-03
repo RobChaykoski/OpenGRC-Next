@@ -42,6 +42,8 @@ important controls and 2 for the rest.
 | Policy readiness | Yes: readiness register with separate design/operating/evidence status | 3 | `docs/grc/policy-readiness.md` |
 | Vendor risk (TPRM) | Yes: inventory, questionnaires, scoring, documents, subcontractor register; no nth-party graph | 3 | `Vendor`, `docs/grc/vendor-subcontractors.md` |
 | Asset and application inventory | Yes: assets, applications, taxonomy, risk links | 3 | `Asset`, `Application` |
+| Data asset register and risk index | Yes: dataset register, anchored factors, unknown propagation, evidence coverage over linked controls; no usage metrics, trends or loss model | 3 | `docs/grc/data-risk.md` |
+| Data map | Partial: ego graph over the register with a labelled demo estate and a table alternative; no live flows, overlays or path queries | 2 | `docs/grc/data-map.md` |
 | Findings and remediation | Yes: triage queue, severity, owner, due date, status, risk link and linked remediation tasks; automated from validation | 3 | `docs/grc/findings-and-remediation.md`, `docs/grc/remediation-tasks.md` |
 | Scanner assessment import | Yes: SARIF 2.1, report hash, deduplicated findings, application/asset link | 3 | `docs/integrations/assessment-sarif.md` |
 | CSET assessment import | Yes: PCII-scrubbed JSON, counts, observations as findings; no CSET score or question bank | 3 | `docs/integrations/cset.md` |

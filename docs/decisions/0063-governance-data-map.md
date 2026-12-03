@@ -57,9 +57,11 @@ path.
 
 ### 3. Authorization is applied before serialisation
 
-Every node is checked against the viewer's policy. An edge is returned only when
-both endpoints are visible. The browser never receives a node it may not open,
-even as a hidden element or an edge label.
+The page uses the app panel's access rule, and every node type in the first view
+is covered by the panel policy. Before a node type with record-level restrictions
+(for example audit-portal or vendor-portal records) is added, the projector must
+apply the per-record policy and drop the node and its edges. The browser never
+receives a node it may not open, even as a hidden element or an edge label.
 
 ### 4. Every edge carries provenance and a relation
 
