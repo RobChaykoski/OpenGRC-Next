@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Services\Posture\PostureCoverageReport;
 use Filament\Pages\Page;
 
 /**
@@ -34,5 +35,12 @@ class DataPosture extends Page
     public function getTitle(): string
     {
         return __('dspm.title');
+    }
+
+    protected function getViewData(): array
+    {
+        return [
+            'postureHosts' => app(PostureCoverageReport::class)->hosts(),
+        ];
     }
 }

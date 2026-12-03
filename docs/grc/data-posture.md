@@ -13,6 +13,7 @@ dashboard for two related but different jobs:
 
 | Section | Question it answers |
 |---|---|
+| Host posture | Which hosts reported, which collectors could not be read, and which discovered records are still unreviewed? |
 | Posture cards | How many sensitive findings are open, how much of the estate is classified, and how fresh is the mirror? |
 | Catalog governance | Are the datasets in the catalog owned and classified? (OpenMetadata evidence) |
 | Category chart | Where sensitive data is concentrated: PII, PHI, cardholder data, secrets, credentials |
@@ -41,6 +42,15 @@ Every collector reports its own status (`ok`, `unavailable`, `error`,
 **unknown**, not zero. Read `collection` and `capturedAt` before treating an
 empty list or an old record as clean. See
 [posture-client.md](../integrations/posture-client.md) and ADR 0062.
+
+The **Host posture** section on the page is derived from the latest inventory per
+asset. It shows inventory freshness, how many known hosts reported within 48
+hours, which collectors could not be read, and how many discovered applications
+and proposed models still await review. A second table lists each host with its
+capture age, readable collector count, unreadable collector names, applications
+and models, linked to the asset. It never shows a health percentage. A host that
+stopped reporting makes its controls **unknown, not effective**, and a collector
+that could not run is named rather than counted as zero.
 
 ## Data sources
 

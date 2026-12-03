@@ -81,6 +81,10 @@ treating an empty list or an old document as clean.
   the existing approval action. A pickle artifact still cannot be approved.
 - **Evidence**: the inventory record is in the evidence browser under the
   `Posture inventory` source.
+- **Coverage**: the **Host posture** section on the Data posture page shows the
+  latest capture per asset, hosts that stopped reporting, unreadable collectors
+  and records still awaiting review. It derives these counts; it does not score
+  the host.
 
 ## Limits
 
