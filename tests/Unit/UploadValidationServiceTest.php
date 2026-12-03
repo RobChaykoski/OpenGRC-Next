@@ -76,11 +76,48 @@ class UploadValidationServiceTest extends TestCase
     }
 
     #[Test]
+    public function it_accepts_a_docx_package_even_when_the_host_detects_zip(): void
+    {
+        $file = $this->officeFile('policy.docx', 'word/document.xml');
+
+        (new UploadValidationService)->validate($file, UploadRules::DOCUMENT);
+
+        $this->assertTrue(true);
+    }
+
+    #[Test]
+    public function it_rejects_a_plain_zip_renamed_to_docx(): void
+    {
+        $file = $this->officeFile('policy.docx', 'notes.txt');
+
+        $this->expectException(ValidationException::class);
+
+        (new UploadValidationService)->validate($file, UploadRules::DOCUMENT);
+    }
+
+    #[Test]
     public function the_evidence_group_does_not_allow_active_content(): void
     {
         $this->assertNotContains('svg', UploadRules::extensions(UploadRules::EVIDENCE));
         $this->assertNotContains('html', UploadRules::extensions(UploadRules::EVIDENCE));
         $this->assertNotContains('js', UploadRules::extensions(UploadRules::EVIDENCE));
+    }
+
+    /**
+     * A minimal Office Open XML package; `$part` decides whether the package
+     * looks like the extension it claims (word/ for docx, xl/ for xlsx).
+     */
+    protected function officeFile(string $name, string $part): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'opengrc-upload-');
+
+        $zip = new \ZipArchive;
+        $zip->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types" />');
+        $zip->addFromString($part, '<?xml version="1.0"?><root />');
+        $zip->close();
+
+        return new UploadedFile($path, $name, null, null, true);
     }
 
     /**

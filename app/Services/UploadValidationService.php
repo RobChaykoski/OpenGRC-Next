@@ -71,6 +71,18 @@ class UploadValidationService
 
         $detected = (string) $file->getMimeType();
 
+        // A .docx or .xlsx is a ZIP package. libmagic reports application/zip on
+        // some hosts (including ours), so normalise it by checking the package
+        // shape. A plain ZIP renamed to .docx does not pass this check.
+        if (in_array($extension, ['docx', 'xlsx'], true)
+            && in_array($detected, ['application/zip', 'application/x-zip-compressed'], true)) {
+            $detected = $this->officeOpenXmlMime($file, $extension);
+
+            if ($detected === null) {
+                $this->fail('The file content does not match its extension.');
+            }
+        }
+
         if (! in_array($detected, $rules['mimes'], true)) {
             $this->fail('The file content does not match an allowed type (detected: '.$detected.').');
         }
@@ -89,6 +101,44 @@ class UploadValidationService
         } catch (DlpBlockedException $exception) {
             $this->fail($exception->getMessage());
         }
+    }
+
+    /**
+     * The OOXML MIME type for a valid package, or null when the ZIP is not one.
+     *
+     * Only the directory listing is read; nothing is extracted.
+     */
+    protected function officeOpenXmlMime(UploadedFile $file, string $extension): ?string
+    {
+        $zip = new \ZipArchive;
+
+        if ($zip->open((string) $file->getRealPath()) !== true) {
+            return null;
+        }
+
+        $part = $extension === 'docx' ? 'word/' : 'xl/';
+        $hasContentTypes = $zip->locateName('[Content_Types].xml') !== false;
+        $hasPart = false;
+
+        for ($index = 0; $index < $zip->numFiles; $index++) {
+            $name = $zip->getNameIndex($index);
+
+            if (is_string($name) && str_starts_with($name, $part)) {
+                $hasPart = true;
+
+                break;
+            }
+        }
+
+        $zip->close();
+
+        if (! $hasContentTypes || ! $hasPart) {
+            return null;
+        }
+
+        return $extension === 'docx'
+            ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     }
 
     /**

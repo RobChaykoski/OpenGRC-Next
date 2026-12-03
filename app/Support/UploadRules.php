@@ -64,6 +64,8 @@ final class UploadRules
                     'application/msword',
                     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'application/zip',
+                    'application/x-zip-compressed',
                     'text/csv',
                     'text/plain',
                     'application/csv',
