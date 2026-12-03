@@ -48,13 +48,17 @@ class ParseTests(unittest.TestCase):
         self.assertEqual("Debian GNU/Linux 13", values["PRETTY_NAME"])
         self.assertEqual("debian", values["ID"])
 
+    def test_a_command_that_does_not_run_is_unknown_not_empty(self):
+        self.assertIsNone(posture_client._run(["opengrc-command-that-does-not-exist"]))
+
     def test_model_extension_is_not_a_generic_text_file(self):
         with tempfile.TemporaryDirectory() as directory:
             (Path(directory) / "notes.txt").write_text("hello", encoding="utf-8")
             (Path(directory) / "model.gguf").write_bytes(b"x" * 32)
 
-            found = posture_client.model_files([directory])
+            found, status = posture_client.model_files([directory])
 
+        self.assertEqual('ok', status['status'])
         self.assertEqual(1, len(found))
         self.assertEqual("gguf", found[0]["format"])
         self.assertGreater(found[0]["sizeBytes"], 0)

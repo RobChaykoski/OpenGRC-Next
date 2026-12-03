@@ -62,8 +62,13 @@ PATH_SIGNATURES: tuple[tuple[str, str, str, int], ...] = (
 MODEL_EXTENSIONS = {".gguf", ".safetensors", ".onnx", ".pt", ".pth", ".ckpt"}
 
 
-def _run(command: list[str], timeout: int = 5) -> str:
-    """Run a read-only command; return stdout or an empty string on failure."""
+def _run(command: list[str], timeout: int = 5) -> str | None:
+    """Run a read-only command; return stdout, or None when it did not run.
+
+    None is deliberately distinct from "". An empty successful result means the
+    collector ran and found nothing; None means the caller must record Unknown,
+    not a clean zero.
+    """
     try:
         result = subprocess.run(
             command,
@@ -73,9 +78,9 @@ def _run(command: list[str], timeout: int = 5) -> str:
             check=False,
         )
     except (OSError, subprocess.SubprocessError):
-        return ""
+        return None
 
-    return result.stdout.strip() if result.returncode == 0 else ""
+    return result.stdout.strip() if result.returncode == 0 else None
 
 
 def _http_json(url: str, timeout: float = 3.0) -> Any:
@@ -148,13 +153,18 @@ def parse_systemd_services(output: str) -> list[dict[str, Any]]:
     return services
 
 
-def systemd_services() -> list[dict[str, Any]]:
+def systemd_services() -> tuple[list[dict[str, Any]], dict[str, Any]]:
     output = _run([
         "systemctl", "list-units", "--type=service", "--state=running",
         "--no-legend", "--plain", "--no-pager",
     ])
 
-    return parse_systemd_services(output)
+    if output is None:
+        return [], {"status": "error", "reason": "systemctl did not return a list"}
+
+    services = parse_systemd_services(output)
+
+    return services, {"status": "ok", "items": len(services)}
 
 
 def parse_docker_containers(output: str) -> list[dict[str, Any]]:
@@ -188,13 +198,18 @@ def parse_docker_containers(output: str) -> list[dict[str, Any]]:
     return containers
 
 
-def docker_containers() -> list[dict[str, Any]]:
+def docker_containers() -> tuple[list[dict[str, Any]], dict[str, Any]]:
     if not Path("/var/run/docker.sock").exists():
-        return []
+        return [], {"status": "unavailable", "reason": "no docker socket"}
 
     output = _run(["docker", "ps", "--no-trunc", "--format", "{{json .}}"], timeout=8)
 
-    return parse_docker_containers(output)
+    if output is None:
+        return [], {"status": "error", "reason": "docker ps failed"}
+
+    containers = parse_docker_containers(output)
+
+    return containers, {"status": "ok", "items": len(containers)}
 
 
 def listening_ports() -> list[int]:
@@ -221,10 +236,13 @@ def listening_ports() -> list[int]:
     return sorted(ports)
 
 
-def dpkg_packages(limit: int = 500) -> list[dict[str, str]]:
+def dpkg_packages(limit: int = 500) -> tuple[list[dict[str, str]], dict[str, Any]]:
     output = _run([
         "dpkg-query", "-W", "-f=${Package}\\t${Version}\\t${Architecture}\\n",
     ], timeout=10)
+
+    if output is None:
+        return [], {"status": "unavailable", "reason": "dpkg-query failed or is not present"}
 
     packages: list[dict[str, str]] = []
 
@@ -243,15 +261,15 @@ def dpkg_packages(limit: int = 500) -> list[dict[str, str]]:
         if len(packages) >= limit:
             break
 
-    return packages
+    return packages, {"status": "ok", "items": len(packages)}
 
 
-def ollama_runtime() -> dict[str, Any] | None:
+def ollama_runtime() -> tuple[dict[str, Any] | None, dict[str, Any]]:
     version = _http_json("http://127.0.0.1:11434/api/version")
     tags = _http_json("http://127.0.0.1:11434/api/tags")
 
     if version is None and tags is None:
-        return None
+        return None, {"status": "unavailable", "reason": "no response on 127.0.0.1:11434"}
 
     models: list[dict[str, Any]] = []
 
@@ -276,7 +294,7 @@ def ollama_runtime() -> dict[str, Any] | None:
             "quantization": details.get("quantization_level"),
         })
 
-    return {
+    runtime = {
         "key": "ai-runtime:ollama",
         "name": "Ollama",
         "port": 11434,
@@ -285,16 +303,21 @@ def ollama_runtime() -> dict[str, Any] | None:
         "models": models,
     }
 
+    return runtime, {"status": "ok", "items": len(models)}
+
 
 def model_files(roots: list[str], limit: int = 50) -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = []
     seen: set[str] = set()
+    roots_present = 0
 
     for root in roots:
         path = Path(root)
 
         if not path.exists():
             continue
+
+        roots_present += 1
 
         try:
             candidates = path.rglob("*") if path.is_dir() else [path]
@@ -303,7 +326,7 @@ def model_files(roots: list[str], limit: int = 50) -> list[dict[str, Any]]:
 
         for item in candidates:
             if len(found) >= limit:
-                return found
+                return found, {"status": "ok", "items": len(found)}
 
             try:
                 if not item.is_file() or item.suffix.lower() not in MODEL_EXTENSIONS:
@@ -328,7 +351,10 @@ def model_files(roots: list[str], limit: int = 50) -> list[dict[str, Any]]:
                 "modifiedAt": datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).isoformat(),
             })
 
-    return found
+    if roots_present == 0:
+        return found, {"status": "unavailable", "reason": "no model roots present"}
+
+    return found, {"status": "ok", "items": len(found)}
 
 
 def path_applications() -> list[dict[str, Any]]:
@@ -392,10 +418,13 @@ def _merge_application(
         existing["status"] = candidate["status"]
 
 
-def build_applications() -> list[dict[str, Any]]:
+def build_applications(
+    services: list[dict[str, Any]],
+    containers: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
     applications: dict[str, dict[str, Any]] = {}
 
-    for service in systemd_services():
+    for service in services:
         unit = service["unit"]
         key = "systemd:" + unit
         name = service.get("description") or unit.removesuffix(".service")
@@ -408,7 +437,7 @@ def build_applications() -> list[dict[str, Any]]:
             "evidence": {"unit": unit, "description": service.get("description")},
         }
 
-    for container in docker_containers():
+    for container in containers:
         key = "docker:" + container["name"]
         applications[key] = {
             "key": key,
@@ -445,31 +474,35 @@ def build_applications() -> list[dict[str, Any]]:
     return sorted(applications.values(), key=lambda item: item["key"])
 
 
-def build_ai_runtimes() -> list[dict[str, Any]]:
-    runtimes: list[dict[str, Any]] = []
-    ollama = ollama_runtime()
-
-    if ollama is not None:
-        runtimes.append(ollama)
-
-    return runtimes
-
-
 def build_inventory(args: argparse.Namespace) -> dict[str, Any]:
     host = host_facts()
-    runtimes = build_ai_runtimes()
+
+    services, systemd_status = systemd_services()
+    containers, docker_status = docker_containers()
+    ports = listening_ports()
+    ports_status = (
+        {"status": "ok", "items": len(ports)}
+        if Path("/proc/net/tcp").exists()
+        else {"status": "unavailable", "reason": "no /proc/net/tcp"}
+    )
+
+    ollama, ollama_status = ollama_runtime()
+    runtimes = [ollama] if ollama is not None else []
     models: list[dict[str, Any]] = []
 
     for runtime in runtimes:
         models.extend(runtime.pop("models", []))
 
-    models.extend(model_files(args.model_root, limit=args.max_model_files))
+    model_items, model_status = model_files(args.model_root, limit=args.max_model_files)
+    models.extend(model_items)
 
-    software: dict[str, Any] = {"packageCount": 0, "packages": []}
+    if args.no_packages:
+        packages: list[dict[str, str]] = []
+        package_status = {"status": "skipped", "reason": "--no-packages"}
+    else:
+        packages, package_status = dpkg_packages(limit=args.max_packages)
 
-    if not args.no_packages:
-        packages = dpkg_packages(limit=args.max_packages)
-        software = {"packageCount": len(packages), "packages": packages}
+    software = {"packageCount": len(packages), "packages": packages}
 
     return {
         "schema": SCHEMA,
@@ -480,7 +513,15 @@ def build_inventory(args: argparse.Namespace) -> dict[str, Any]:
             "hostname": host["hostname"],
         },
         "host": host,
-        "applications": build_applications(),
+        "collection": {
+            "systemd": systemd_status,
+            "docker": docker_status,
+            "ports": ports_status,
+            "packages": package_status,
+            "ollama": ollama_status,
+            "modelFiles": model_status,
+        },
+        "applications": build_applications(services, containers),
         "aiRuntimes": runtimes,
         "aiModels": sorted(models, key=lambda item: item["key"]),
         "software": software,

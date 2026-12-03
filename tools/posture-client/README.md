@@ -18,6 +18,25 @@ stable; fields are added, not renamed.
 | `aiModels` | Ollama tags and model files under the configured roots | `ModelArtifact` (proposed, unverified) |
 | `software` | `dpkg-query` (Debian/Ubuntu), capped | Software inventory / SBOM cross-check |
 
+## Unknown is not zero
+
+Every collector reports its own state in `collection`:
+
+```json
+"collection": {
+  "systemd": {"status": "ok", "items": 14},
+  "docker": {"status": "unavailable", "reason": "no docker socket"},
+  "packages": {"status": "error", "reason": "dpkg-query failed"}
+}
+```
+
+`ok` means the collector ran. `unavailable`, `error` and `skipped` mean the
+result is **unknown**, not empty: a host with an unreadable package database has
+no package inventory, not zero packages; a Docker socket the client cannot open
+is a coverage gap, not "no containers". Consumers must read this map before
+treating an empty list as clean, and must read `capturedAt` before treating old
+data as current.
+
 ## What it never collects
 
 - file contents, environment variables, command lines, credentials or tokens
