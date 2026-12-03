@@ -696,6 +696,10 @@
         {
             "name": "2026_12_01_000000_generalise_exceptions",
             "sha256": "4fe3f4eb5bd6e238b5aa65414baab44bd5d04b9e94038319f2a58ad5a3c78d88"
+        },
+        {
+            "name": "2026_12_03_190000_add_posture_inventory_fields",
+            "sha256": "a2f04ae9ce0ad4cc9956130e8f5ae0a560f09dc3f4d10d7d2cec8d1de763077d"
         }
     ]
 }

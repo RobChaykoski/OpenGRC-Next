@@ -11,6 +11,7 @@ enum ApplicationStatus: string implements HasColor, HasLabel
     case REJECTED = 'Rejected';
     case LIMITED = 'Limited';
     case EXPIRED = 'Expired';
+    case DISCOVERED = 'Discovered';
 
     public function getLabel(): ?string
     {
@@ -19,6 +20,7 @@ enum ApplicationStatus: string implements HasColor, HasLabel
             self::REJECTED => 'Rejected',
             self::LIMITED => 'Limited',
             self::EXPIRED => 'Expired',
+            self::DISCOVERED => 'Discovered',
         };
     }
 
@@ -29,6 +31,7 @@ enum ApplicationStatus: string implements HasColor, HasLabel
             self::REJECTED => 'danger',
             self::LIMITED => 'warning',
             self::EXPIRED => 'gray',
+            self::DISCOVERED => 'info',
         };
     }
 }

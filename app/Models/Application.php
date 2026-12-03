@@ -25,12 +25,18 @@ class Application extends Model
         'url',
         'notes',
         'vendor_id',
+        'source',
+        'external_key',
+        'discovered_at',
+        'last_seen_at',
     ];
 
     protected $casts = [
         'type' => ApplicationType::class,
         'status' => ApplicationStatus::class,
         'logo' => 'array',
+        'discovered_at' => 'datetime',
+        'last_seen_at' => 'datetime',
     ];
 
     public function owner(): BelongsTo
@@ -46,6 +52,18 @@ class Application extends Model
     public function implementations(): BelongsToMany
     {
         return $this->belongsToMany(Implementation::class)
+            ->withTimestamps();
+    }
+
+    /**
+     * Assets on which discovery found this application.
+     *
+     * @return BelongsToMany<Asset, $this>
+     */
+    public function assets(): BelongsToMany
+    {
+        return $this->belongsToMany(Asset::class, 'application_asset')
+            ->withPivot(['first_seen_at', 'last_seen_at'])
             ->withTimestamps();
     }
 

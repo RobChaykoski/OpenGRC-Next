@@ -25,6 +25,7 @@ class ModelArtifact extends Model
 
     protected $fillable = [
         'name',
+        'external_key',
         'source',
         'revision',
         'format',

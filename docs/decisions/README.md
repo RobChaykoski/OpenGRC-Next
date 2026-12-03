@@ -83,3 +83,4 @@ What gets easier, what gets harder, and what we accept as debt.
 | [0059](0059-ai-model-artifact-register.md) | AI model artifacts are registered by format and provenance, not by weights | accepted |
 | [0060](0060-ai-agent-runtime-evidence.md) | Agent runtime and sensor evidence is imported, not mediated | accepted |
 | [0061](0061-general-exceptions.md) | Exceptions share one register with a closed set of subjects | accepted |
+| [0062](0062-posture-inventory-ingestion.md) | Posture inventory creates proposed registers, never approved ones | accepted |

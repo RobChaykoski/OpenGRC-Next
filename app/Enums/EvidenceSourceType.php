@@ -22,6 +22,7 @@ enum EvidenceSourceType: string implements HasLabel
     case CrowdStrike = 'crowdstrike';
     case Prismor = 'prismor';
     case Pipelock = 'pipelock';
+    case Posture = 'posture';
     case Sensor = 'sensor';
     case Other = 'other';
 
@@ -38,6 +39,7 @@ enum EvidenceSourceType: string implements HasLabel
             self::CrowdStrike => 'CrowdStrike',
             self::Prismor => 'Prismor',
             self::Pipelock => 'Pipelock',
+            self::Posture => 'Posture inventory',
             self::Sensor => 'Sensor summary',
             self::Other => 'Other',
         };

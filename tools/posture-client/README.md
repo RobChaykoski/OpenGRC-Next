@@ -73,8 +73,9 @@ systemctl daemon-reload
 systemctl enable --now opengrc-posture.timer
 ```
 
-The timer writes `/var/lib/opengrc-posture/inventory.json`. Uploading that file
-to OpenGRC is a separate, reviewed step; this client does not POST anything yet.
+The timer writes `/var/lib/opengrc-posture/inventory.json`. Ingest it with
+`php artisan opengrc:posture:ingest path/to/inventory.json` (see
+`docs/integrations/posture-client.md`). The client does not POST anything yet.
 
 ## Tests
 

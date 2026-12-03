@@ -78,6 +78,7 @@ architecture, integrations, and the decisions behind them.
 | [integrations/cset.md](integrations/cset.md) | Import a PCII-scrubbed CSET JSON assessment as findings |
 | [integrations/forensic-collectors.md](integrations/forensic-collectors.md) | Linux/Windows native forensic collection matrix |
 | [integrations/gophish-awareness.md](integrations/gophish-awareness.md) | Aggregate phishing-simulation evidence for awareness controls |
+| [integrations/posture-client.md](integrations/posture-client.md) | Host posture inventory: applications and AI models proposed, with evidence |
 | [integrations/digital-forensics-lab.md](integrations/digital-forensics-lab.md) | External forensics curriculum: provenance, licence limits, scenario mapping |
 | [integrations/streaming-evidence.md](integrations/streaming-evidence.md) | Signed push for time-sensitive evidence: stream, cursor, HMAC, responses |
 | [integrations/network-flow-telemetry.md](integrations/network-flow-telemetry.md) | OpenCompliance flow export, OpenMetadata enrichment, and the risk-graph projection |
