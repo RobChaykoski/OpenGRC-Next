@@ -62,7 +62,7 @@ class DataMap extends Page
                 'assets' => $assets,
                 'selected' => $selected,
                 'graph' => $graph,
-                'flows' => null,
+                'flows' => $projector->flowsForAsset($selected),
                 'labels' => $labels,
             ];
         }

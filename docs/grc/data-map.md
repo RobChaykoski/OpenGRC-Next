@@ -39,9 +39,15 @@ inventory; OpenGRC has no device register yet.
 ## Edges
 
 `OWNS`, `HOSTS`, `PROCESSES`, `CLASSIFIED_AS`, `SHARED_WITH`, `PROTECTED_BY`,
-`IMPLEMENTS`, `SATISFIES`, `AFFECTED_BY`, and `GOVERNED_BY` (demo). Every edge
-carries a relation, a provenance (`declared`, `observed`, `inferred`, or `demo`)
-and a stable id. An edge with no source is not rendered.
+`IMPLEMENTS`, `SATISFIES`, `AFFECTED_BY`, `FLOWS_TO`, and `GOVERNED_BY` (demo).
+Every edge carries a relation, a provenance (`declared`, `observed`, `inferred`,
+or `demo`) and a stable id. An edge with no source is not rendered.
+
+A `FLOWS_TO` edge is a **data flow object** (see
+[data-flows.md](data-flows.md)), not an inferred line: it carries the measured
+volume when one exists, the encryption state, the method and the frequency. Two
+flows between the same endpoints remain two edges because each has its own id,
+owner and verification date.
 
 The register view only asserts relationships a person saved. It does not infer an
 edge from a shared word in a name.
@@ -60,16 +66,19 @@ edge from a shared word in a name.
   record-level restrictions (for example audit-portal or vendor-portal records),
   the projector must apply the per-record policy and drop the node and its edges.
   That is a prerequisite, not a follow-up.
-- **No live telemetry.** There is no flow collector in OpenGRC. Flow volumes are
-  demo-only and labelled. ADR 0058 describes the optional telemetry pipeline and
-  keeps it outside the GRC database.
+- **No live telemetry.** There is no flow collector in OpenGRC. A flow is
+  recorded by a person or an importer, or comes from the labelled demo estate.
+  ADR 0058 describes the optional telemetry pipeline and keeps it outside the
+  GRC database.
 
 ## Rendering
 
 - **Cytoscape.js** (MIT) for the ego graph. `fcose` layout for the neighbourhood;
   `dagre` is available for directed flow work.
 - **Apache ECharts** (Apache-2.0) for the Sankey. It is imported from
-  `echarts/core` with only the Sankey, tooltip and canvas modules.
+  `echarts/core` with only the Sankey, tooltip and canvas modules. The Sankey uses
+  the selected dataset's measured flows, or the labelled demo volumes when no
+  dataset exists. Unmeasured flows are listed, not drawn.
 - ApexCharts remains the library for the simple charts already in the product;
   ECharts is not used to rebuild them.
 - Both are lazy-loaded through Vite. The data map chunk is about 1 MB minified
@@ -85,6 +94,6 @@ edge from a shared word in a name.
   reload with another asset.
 - Overlay toggles for risk, sensitivity, controls and frameworks. The data is in
   the node payload; the filter UI is next.
-- Data flows as first-class objects, path exploration, scenarios, and timeline
-  replay. Those need the flow contract and a real source.
+- Data flows as first-class objects are built. Path exploration, scenarios and
+  timeline replay are not; those need the flow contract and a real source.
 - Neo4j or another graph store. The revisit triggers are in ADR 0063.

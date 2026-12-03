@@ -1,0 +1,66 @@
+<?php
+
+return [
+    'navigation' => [
+        'label' => 'Data flows',
+    ],
+    'model' => [
+        'label' => 'data flow',
+        'plural_label' => 'data flows',
+    ],
+    'sections' => [
+        'identity' => 'Flow',
+        'endpoints' => 'Endpoints',
+        'movement' => 'Movement',
+        'governance' => 'Governance',
+    ],
+    'fields' => [
+        'code' => 'Code',
+        'name' => 'Name',
+        'data_asset' => 'Data asset',
+        'source_type' => 'Source type',
+        'source_id' => 'Source',
+        'target_type' => 'Target type',
+        'target_id' => 'Target',
+        'direction' => 'Direction',
+        'method' => 'Method',
+        'frequency' => 'Frequency',
+        'records_per_month' => 'Records per month',
+        'encrypted' => 'Encrypted',
+        'encryption_protocol' => 'Protocol',
+        'purpose' => 'Purpose',
+        'provenance' => 'Provenance',
+        'last_verified_at' => 'Last verified',
+        'owner' => 'Owner',
+        'is_active' => 'Active',
+        'notes' => 'Notes',
+    ],
+    'helpers' => [
+        'code' => 'Stable identifier used by the data map.',
+        'records_per_month' => 'Leave empty when the volume is not measured. Unknown is not zero.',
+        'encrypted' => 'Leave as Unknown when the transport has not been checked.',
+        'provenance' => 'Declared by a person, observed by a collector, or inferred and awaiting review.',
+        'source' => 'Where the data leaves. A vendor is a valid source for an inbound feed.',
+        'target' => 'Where the data arrives.',
+    ],
+    'options' => [
+        'encrypted' => [
+            'yes' => 'Yes',
+            'no' => 'No',
+        ],
+        'unknown' => 'Unknown',
+        'active' => 'Active',
+        'inactive' => 'Inactive',
+    ],
+    'table' => [
+        'code' => 'Code',
+        'name' => 'Name',
+        'asset' => 'Data asset',
+        'route' => 'Route',
+        'direction' => 'Direction',
+        'method' => 'Method',
+        'records' => 'Records/month',
+        'encrypted' => 'Encrypted',
+        'active' => 'Active',
+    ],
+];

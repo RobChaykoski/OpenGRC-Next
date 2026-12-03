@@ -3,6 +3,7 @@
 namespace App\Services\Data;
 
 use App\Models\DataAsset;
+use App\Models\DataFlow;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
@@ -36,6 +37,7 @@ final class DataMapProjector
             'implementations.controls.standard',
             'risks',
             'risks.owner',
+            'flows' => fn ($query) => $query->active()->with(['source', 'target']),
         ]);
 
         $risk = app(DataAssetRisk::class)->evaluate($asset);
@@ -123,6 +125,40 @@ final class DataMapProjector
         }
 
         if ($asset->risks->count() > self::RELATION_LIMIT) {
+            $truncated = true;
+        }
+
+        foreach ($asset->flows->take(self::RELATION_LIMIT) as $flow) {
+            $source = $flow->source;
+            $target = $flow->target;
+
+            if ($source === null || $target === null) {
+                continue;
+            }
+
+            $sourceId = DataFlow::nodeTypeKey($flow->source_type).':'.$flow->source_id;
+            $targetId = DataFlow::nodeTypeKey($flow->target_type).':'.$flow->target_id;
+
+            $this->addNode($nodes, $sourceId, $flow->sourceLabel(), DataFlow::nodeTypeKey($flow->source_type));
+            $this->addNode($nodes, $targetId, $flow->targetLabel(), DataFlow::nodeTypeKey($flow->target_type));
+
+            $this->addEdge(
+                $edges,
+                $sourceId,
+                $targetId,
+                'FLOWS_TO',
+                $flow->provenance?->value ?? 'declared',
+                [
+                    'records' => $flow->records_per_month,
+                    'encrypted' => $flow->encrypted,
+                    'frequency' => $flow->frequency?->value,
+                    'method' => $flow->method?->value,
+                ],
+                'flow:'.$flow->getKey(),
+            );
+        }
+
+        if ($asset->flows->count() > self::RELATION_LIMIT) {
             $truncated = true;
         }
 
@@ -224,10 +260,68 @@ final class DataMapProjector
     }
 
     /**
+     * Sankey data for the flows attached to one dataset. A flow without a
+     * measured volume is returned in `unknown`, never drawn as a zero link.
+     *
+     * @return array{
+     *     nodes: list<array{name: string}>,
+     *     links: list<array{source: string, target: string, value: int}>,
+     *     unknown: list<array{name: string, source: string, target: string}>
+     * }
+     */
+    public function flowsForAsset(DataAsset $asset): array
+    {
+        $flows = DataFlow::query()
+            ->where('data_asset_id', $asset->getKey())
+            ->active()
+            ->with(['source', 'target'])
+            ->orderBy('name')
+            ->get();
+
+        $nodes = [];
+        $links = [];
+        $unknown = [];
+
+        foreach ($flows as $flow) {
+            $source = $flow->sourceLabel();
+            $target = $flow->targetLabel();
+
+            if ($source === 'Unknown' || $target === 'Unknown') {
+                $unknown[] = ['name' => $flow->name, 'source' => $source, 'target' => $target];
+
+                continue;
+            }
+
+            if ($flow->records_per_month === null) {
+                $unknown[] = ['name' => $flow->name, 'source' => $source, 'target' => $target];
+
+                continue;
+            }
+
+            $sourceName = $source.' ('.DataFlow::nodeTypeLabel($flow->source_type).')';
+            $targetName = $target.' ('.DataFlow::nodeTypeLabel($flow->target_type).')';
+
+            $nodes[$sourceName] = ['name' => $sourceName];
+            $nodes[$targetName] = ['name' => $targetName];
+            $links[] = [
+                'source' => $sourceName,
+                'target' => $targetName,
+                'value' => $flow->records_per_month,
+            ];
+        }
+
+        return [
+            'nodes' => array_values($nodes),
+            'links' => $links,
+            'unknown' => $unknown,
+        ];
+    }
+
+    /**
      * Demo-only flow volumes for the Sankey. There is no flow source in OpenGRC
      * yet, so this is never shown as the organisation's own telemetry.
      *
-     * @return array{nodes: list<array{name: string}>, links: list<array{source: string, target: string, value: int}>}
+     * @return array{nodes: list<array{name: string}>, links: list<array{source: string, target: string, value: int}>, unknown: list<array{name: string, source: string, target: string}>}
      */
     public function demoFlows(): array
     {
@@ -247,6 +341,7 @@ final class DataMapProjector
                 ['source' => 'Customer database', 'target' => 'Mailchimp', 'value' => 7_500],
                 ['source' => 'Customer database', 'target' => 'Backup appliance', 'value' => 225_000],
             ],
+            'unknown' => [],
         ];
     }
 
@@ -281,7 +376,8 @@ final class DataMapProjector
     }
 
     /**
-     * @param  array<string, array{id: string, source: string, target: string, relation: string, provenance: string, label: string}>  $edges
+     * @param  array<string, array{id: string, source: string, target: string, relation: string, provenance: string, label: string, records?: int|null, encrypted?: bool|null, frequency?: string|null, method?: string|null}>  $edges
+     * @param  array{records?: int|null, encrypted?: bool|null, frequency?: string|null, method?: string|null}  $extra
      */
     private function addEdge(
         array &$edges,
@@ -289,8 +385,10 @@ final class DataMapProjector
         string $target,
         string $relation,
         string $provenance,
+        array $extra = [],
+        ?string $edgeId = null,
     ): void {
-        $id = $source.'->'.$target.':'.$relation;
+        $id = $edgeId ?? $source.'->'.$target.':'.$relation;
 
         $edges[$id] = [
             'id' => $id,
@@ -299,6 +397,7 @@ final class DataMapProjector
             'relation' => $relation,
             'provenance' => $provenance,
             'label' => $relation,
+            ...$extra,
         ];
     }
 }

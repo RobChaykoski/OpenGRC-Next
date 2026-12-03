@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -119,6 +120,14 @@ class DataAsset extends Model
     {
         return $this->belongsToMany(Risk::class, 'data_asset_risk')
             ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<DataFlow, $this>
+     */
+    public function flows(): HasMany
+    {
+        return $this->hasMany(DataFlow::class);
     }
 
     public function scopeActive(Builder $query): Builder

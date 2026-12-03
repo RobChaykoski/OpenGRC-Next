@@ -45,8 +45,8 @@ return [
     ],
     'analytics' => [
         'heading' => 'Flow analytics',
-        'description' => 'A Sankey of demo connection volumes. Thicker links carry more records per day.',
-        'no_source' => 'Flow analytics need a data-flow source. None is recorded for this estate yet, so no flow chart is shown.',
+        'description' => 'A Sankey of measured connection volumes. A flow with no measured volume is listed, not drawn.',
+        'no_source' => 'No active flow with a measured volume is recorded for this asset. Add a data flow to chart it.',
         'unknown_volume' => 'A flow with no measured volume is listed as Unknown, not drawn as zero.',
         'volume_tooltip' => ':value records/day',
     ],

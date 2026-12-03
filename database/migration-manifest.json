@@ -704,6 +704,10 @@
         {
             "name": "2026_12_03_210000_create_data_assets_table",
             "sha256": "1ddc0ca72b4549ec62f893820e36e28a189bad2df297e340a331bd02b6720869"
+        },
+        {
+            "name": "2026_12_03_220000_create_data_flows_table",
+            "sha256": "d6ed7997915bdd60240994c17ca9e60c3af1490c682834c52c7d5ccc9574dfb3"
         }
     ]
 }

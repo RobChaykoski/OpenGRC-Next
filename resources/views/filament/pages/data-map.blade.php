@@ -147,11 +147,13 @@
         </x-filament::section>
 
         <x-filament::section :heading="__('data_map.analytics.heading')" :description="__('data_map.analytics.description')">
-            @if ($flows !== null)
+            @if ($graph['demo'])
                 <div class="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800 dark:border-warning-700 dark:bg-warning-950 dark:text-warning-200">
                     {{ __('data_map.demo.flows') }}
                 </div>
+            @endif
 
+            @if ($flows['links'] !== [])
                 <div id="data-map-sankey" class="mt-4 h-80 w-full"></div>
                 <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
                     {{ __('data_map.analytics.unknown_volume') }}
@@ -159,9 +161,35 @@
 
                 <script type="application/json" id="data-map-sankey-data">@json($flows)</script>
             @else
-                <p class="text-sm text-gray-600 dark:text-gray-300">
+                <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">
                     {{ __('data_map.analytics.no_source') }}
                 </p>
+            @endif
+
+            @if ($flows['unknown'] !== [])
+                <div class="mt-6 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-gray-200 text-xs font-medium uppercase tracking-wide text-gray-500 dark:border-white/10 dark:text-gray-400">
+                                <th class="py-2 pr-4">{{ __('data_map.graph.relation') }}</th>
+                                <th class="py-2 pr-4">{{ __('data_map.graph.source') }}</th>
+                                <th class="py-2">{{ __('data_map.graph.target') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                            @foreach ($flows['unknown'] as $flow)
+                                <tr>
+                                    <td class="py-2 pr-4 text-gray-950 dark:text-white">{{ $flow['name'] }}</td>
+                                    <td class="py-2 pr-4 text-gray-600 dark:text-gray-300">{{ $flow['source'] }}</td>
+                                    <td class="py-2 text-gray-600 dark:text-gray-300">{{ $flow['target'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                        {{ __('data_map.analytics.unknown_volume') }}
+                    </p>
+                </div>
             @endif
         </x-filament::section>
     </div>

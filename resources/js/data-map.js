@@ -183,9 +183,13 @@ function initGraph() {
             {
                 selector: 'edge',
                 style: {
-                    width: 1.5,
-                    'line-color': edgeColor(),
-                    'target-arrow-color': edgeColor(),
+                    width: (edge) => {
+                        const records = edge.data('records')
+
+                        return records ? Math.min(6, 1 + Math.log10(records + 1)) : 1.5
+                    },
+                    'line-color': (edge) => (edge.data('encrypted') === false ? '#dc2626' : (edge.data('encrypted') === true ? '#2563eb' : edgeColor())),
+                    'target-arrow-color': (edge) => (edge.data('encrypted') === false ? '#dc2626' : (edge.data('encrypted') === true ? '#2563eb' : edgeColor())),
                     'target-arrow-shape': 'triangle',
                     'curve-style': 'bezier',
                     label: 'data(label)',
