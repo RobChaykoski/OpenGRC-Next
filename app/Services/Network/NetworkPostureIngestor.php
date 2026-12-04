@@ -274,10 +274,54 @@ final class NetworkPostureIngestor
      */
     private function payload(array $inventory, array $device): array
     {
-        return array_merge($device, [
+        $payload = array_merge($device, [
             'schema' => self::SCHEMA,
             'collector' => $inventory['collector'] ?? null,
         ]);
+
+        return $this->enrichFirmware($payload);
+    }
+
+    /**
+     * Fill firmware lifecycle facts from the reviewed catalogue. A fact the
+     * collector supplied wins; an unknown vendor or series adds nothing and the
+     * check stays Unknown.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function enrichFirmware(array $payload): array
+    {
+        $facts = is_array($payload['facts'] ?? null) ? $payload['facts'] : null;
+        $firmware = is_array($facts['firmware'] ?? null) ? $facts['firmware'] : null;
+
+        if ($facts === null || $firmware === null) {
+            return $payload;
+        }
+
+        $vendor = $this->string(data_get($payload, 'identity.vendor'));
+        $version = $this->string($firmware['version'] ?? null);
+
+        if ($vendor === null || $version === null) {
+            return $payload;
+        }
+
+        $derived = app(FirmwareCatalogue::class)->facts(
+            $vendor,
+            $version,
+            $this->string($firmware['series'] ?? null),
+        );
+
+        foreach ($derived as $key => $value) {
+            if (! array_key_exists($key, $firmware)) {
+                $firmware[$key] = $value;
+            }
+        }
+
+        $facts['firmware'] = $firmware;
+        $payload['facts'] = $facts;
+
+        return $payload;
     }
 
     private function deviceTime(array $device, CarbonImmutable $fallback): CarbonImmutable

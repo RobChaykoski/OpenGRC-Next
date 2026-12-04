@@ -83,6 +83,15 @@ worker.
    source. Firmware lifecycle is the network equivalent: the firmware checks map
    through `SI-2` to `CTRL-VULN-001`, alongside host patch evidence.
 
+10. **Firmware lifecycle is a reviewed catalogue, not a per-run flag.**
+    `config/network_firmware.php` maps vendor and series to `latest`,
+    `supported`, `eol`, `checked_at` and a source. The ingest fills only the
+    firmware facts the document did not carry; a collector-supplied fact wins.
+    A vendor or series absent from the catalogue stays `Unknown`, and an elapsed
+    `eol` makes the series unsupported even if `supported` was left true.
+    `opengrc:network:firmware:check` lists current, outdated, unsupported and
+    unknown devices plus the series missing from the catalogue.
+
 ## Consequences
 
 - A failing device becomes a failed validation and a finding with the control
@@ -92,6 +101,8 @@ worker.
 - A network device is no longer reported as missing a Wazuh or PatchMon agent.
   It is reported as missing a fresh network-posture capture, and the host-agent
   percentages are computed over agent-capable assets only.
+- Firmware checks work fleet-wide from one reviewed catalogue. A stale or
+  incomplete catalogue produces visible failures or `Unknown`, never a pass.
 - The collector is the coverage boundary. A device it never reads is invisible,
   not compliant. The absence of a device is a scope question for NetBox/Ralph,
   not a pass.
@@ -126,6 +137,7 @@ worker.
 ## References
 
 - `config/network_posture.php` - the OPNsense pack and its provenance
+- `config/network_firmware.php` - the reviewed firmware lifecycle catalogue
 - `tools/network-posture-client/` - the local `config.xml` collector
 - `docs/integrations/network-posture.md` - contract, ingest and rule runbook
 - `app/Services/Network/NetworkPostureIngestor.php` - ingest

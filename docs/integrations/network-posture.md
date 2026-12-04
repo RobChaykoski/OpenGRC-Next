@@ -209,6 +209,45 @@ Behaviour:
 - The source `Network posture` is created disabled. It is a push source; there
   is no connector for the scheduler to pull from.
 
+## Firmware catalogue
+
+The collector can supply `firmware.current` and `firmware.endOfSupport` with
+`--latest-version` and `--supported-series`. For a fleet, use the reviewed
+catalogue in `config/network_firmware.php` instead:
+
+```php
+'opnsense' => [
+    'source' => 'https://docs.opnsense.org/releases.html',
+    'series' => [
+        '24.7' => [
+            'latest' => '24.7.11',
+            'supported' => true,
+            'eol' => null,
+            'checked_at' => '2026-12-04',
+        ],
+    ],
+],
+```
+
+At ingest, the catalogue fills only the firmware facts the document did not
+carry. A fact the collector supplied wins. A vendor or series missing from the
+catalogue adds nothing, so the check is `Unknown`; it is never assumed
+supported. An elapsed `eol` makes a series unsupported even if `supported` was
+left true.
+
+Review the catalogue like any other compliance source: record `checked_at` and
+`source`, and update it when the vendor publishes an advisory. The catalogue is
+configuration; changing it does not rewrite old evidence records.
+
+```bash
+php artisan opengrc:network:firmware:check
+php artisan opengrc:network:firmware:check --json
+```
+
+The command compares the latest capture per device with the catalogue and lists
+current, outdated, unsupported and unknown devices, plus the series missing from
+the catalogue. It writes nothing.
+
 ## Import rules
 
 The pack targets an imported standard. Import the framework first:

@@ -56,6 +56,7 @@
         },
         "firmware": {
           "version": "24.7.11",
+          "series": "24.7",
           "latestVersion": "24.7.11",
           "current": true,
           "endOfSupport": false
@@ -111,6 +112,7 @@
         },
         "firmware": {
           "version": "23.1.1",
+          "series": "23.1",
           "latestVersion": "24.7.11",
           "current": false,
           "endOfSupport": true

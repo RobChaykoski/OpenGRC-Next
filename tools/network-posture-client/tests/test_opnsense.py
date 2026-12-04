@@ -58,6 +58,7 @@ class OpnsenseCollectorTest(unittest.TestCase):
         self.assertEqual(1, facts["policy"]["anyAnyPassRules"])
         self.assertEqual(4, facts["policy"]["ruleCount"])
         self.assertEqual("24.7.11", facts["firmware"]["version"])
+        self.assertEqual("24.7", facts["firmware"]["series"])
         self.assertFalse(facts["firmware"]["endOfSupport"])
         self.assertTrue(facts["firmware"]["current"])
         self.assertEqual("24.7.11", facts["firmware"]["latestVersion"])

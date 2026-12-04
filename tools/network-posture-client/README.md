@@ -32,6 +32,10 @@ supports. `--latest-version` is the approved version for that series. Without
 them, the firmware support and currency facts are omitted and the checks are
 `Unknown`, not a pass. Separator is a comma.
 
+Both flags are optional when OpenGRC holds the reviewed catalogue in
+`config/network_firmware.php`: the ingest fills the missing facts from it. A
+collector-supplied fact wins over the catalogue.
+
 Python 3.9+ standard library only. No packages.
 
 ## Field mapping
@@ -52,6 +56,7 @@ Python 3.9+ standard library only. No packages.
 | `policy.anyAnyPassRules` | enabled `filter/rule` of type `pass` with source any and destination any | NET-POL-001 |
 | `policy.ruleCount` | `filter/rule` count | NET-POL-002 |
 | `firmware.version` | `OPNsense/firmware/version` | information |
+| `firmware.series` | `OPNsense/firmware/series`, or the first two version parts | catalogue lookup |
 | `firmware.current` | `version` matches `--latest-version` | NET-FW-002 |
 | `firmware.endOfSupport` | firmware series not in `--supported-series` | NET-FW-001 |
 

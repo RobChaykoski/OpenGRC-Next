@@ -230,6 +230,9 @@ def build_document(
     if version is not None:
         facts["firmware"]["version"] = version
 
+        if series is not None:
+            facts["firmware"]["series"] = series
+
         if latest_version:
             facts["firmware"]["latestVersion"] = latest_version
             facts["firmware"]["current"] = version == latest_version
