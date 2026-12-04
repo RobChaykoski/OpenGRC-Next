@@ -60,6 +60,13 @@ class Kernel extends ConsoleKernel
         $schedule->command('opengrc:access:expire-grants')->everyFiveMinutes();
         $schedule->command('opengrc:dlp:expire-suppressions')->dailyAt('00:40');
 
+        // Network posture documents arrive in the private drop folder. Ingest
+        // what is waiting on a short cadence; the command locks and moves each
+        // file so a rerun cannot process it twice.
+        $schedule->command('opengrc:network:ingest:dir')
+            ->everyFifteenMinutes()
+            ->withoutOverlapping();
+
         // Machine evidence is only useful if it is current. Collect every
         // enabled read-only source once a day, before the assurance snapshot
         // reads the latest measurements. A deployment with no sources is a

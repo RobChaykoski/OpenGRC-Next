@@ -136,6 +136,39 @@ map to `SI-2`, which links to `CTRL-VULN-001`, so host patch evidence and device
 firmware evidence support the same outcome as two separate implementations.
 PatchMon keeps covering servers and endpoints.
 
+## Scheduled directory ingest
+
+A collector on the device writes one JSON document. Copy it into the private
+drop folder and the scheduler ingests it, or run the command yourself:
+
+```bash
+php artisan opengrc:network:ingest:dir --dry-run
+php artisan opengrc:network:ingest:dir
+php artisan opengrc:network:ingest:dir --path=/srv/drop --limit=50 --json
+```
+
+Defaults in `config/network_posture.php`:
+
+| Path | Default |
+|---|---|
+| Incoming | `storage/app/network-posture/incoming` (`NETWORK_POSTURE_INCOMING_PATH`) |
+| Processed | `storage/app/network-posture/processed` (`NETWORK_POSTURE_PROCESSED_PATH`) |
+| Failed | `storage/app/network-posture/failed` (`NETWORK_POSTURE_FAILED_PATH`) |
+
+Behaviour:
+
+- Only regular `*.json` files are read. A symlink is skipped, and a file over
+  the 10 MB cap is rejected without being parsed.
+- A successful file is moved to `processed`; a bad file is moved to `failed`
+  with a `.error.txt` sidecar. The command exits non-zero if any file failed.
+- A lock stops two runs from processing the same file. A missing incoming
+  directory is a no-op, so the schedule can ship before the first device.
+- `--dry-run` reads and validates but does not write or move.
+- There is no push endpoint. The transport stays the operator's (a mounted
+  folder, `scp`, or a collector-host timer).
+
+The scheduler runs it every 15 minutes in `app/Console/Kernel.php`.
+
 ## Page
 
 Open **Discovery → Network posture**. It shows one row per device from its latest

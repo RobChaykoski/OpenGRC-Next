@@ -25,6 +25,25 @@ return [
 
     'evidence_type' => 'network-posture',
 
+    /*
+    |--------------------------------------------------------------------------
+    | Scheduled directory ingest
+    |--------------------------------------------------------------------------
+    |
+    | A collector on the device writes one JSON document; the operator drops it
+    | in `incoming`. The scheduled command ingests it, then moves the file to
+    | `processed` or `failed`. The directory is under the private storage disk,
+    | not the public one, and the command refuses symlinks and oversized files.
+    |
+    */
+    'ingest' => [
+        'incoming_path' => env('NETWORK_POSTURE_INCOMING_PATH', storage_path('app/network-posture/incoming')),
+        'processed_path' => env('NETWORK_POSTURE_PROCESSED_PATH', storage_path('app/network-posture/processed')),
+        'failed_path' => env('NETWORK_POSTURE_FAILED_PATH', storage_path('app/network-posture/failed')),
+        'limit' => 100,
+        'max_bytes' => 10 * 1024 * 1024,
+    ],
+
     'packs' => [
 
         'stig-opnsense' => [

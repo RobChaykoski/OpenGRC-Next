@@ -98,8 +98,9 @@ worker.
 - Config compliance is not runtime proof. "Syslog configured" does not prove
   logs arrive; that is detection evidence (ADR 0021). "Default deny" does not
   prove the path is closed; that is flow telemetry (ADR 0058).
-- The network posture page is read-only and device-focused. Scheduled
-  collection, a push endpoint and a second vendor pack are later slices.
+- The network posture page is read-only and device-focused. Documents arrive
+  through a scheduled private-directory ingest; a push endpoint and a second
+  vendor pack are later slices.
 - A rule pack is a piece of software. Pin its version, test it against a fixture
   device, and expect a vendor OS upgrade to require a new pack version.
 
@@ -128,6 +129,7 @@ worker.
 - `tools/network-posture-client/` - the local `config.xml` collector
 - `docs/integrations/network-posture.md` - contract, ingest and rule runbook
 - `app/Services/Network/NetworkPostureIngestor.php` - ingest
+- `app/Services/Network/NetworkPostureDirectoryIngestor.php` - scheduled directory ingest
 - `app/Services/Network/NetworkPostureReport.php` - device and failing-check view
 - `app/Filament/Pages/NetworkPosture.php` - the read-only page
 - `app/Services/Assets/AgentCoverageReport.php` - agentless device scoping and posture coverage
