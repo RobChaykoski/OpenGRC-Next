@@ -2,13 +2,19 @@
 
 namespace Tests\Feature\Assets;
 
+use Aliziodev\LaravelTaxonomy\Models\Taxonomy;
+use App\Enums\ControlStatus;
+use App\Enums\EvidenceSourceType;
 use App\Enums\UserRole;
 use App\Filament\Pages\MissedAssets;
 use App\Http\Middleware\RequireTwoFactorAuthentication;
 use App\Models\Asset;
+use App\Models\EvidenceRecord;
+use App\Models\EvidenceSource;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -68,5 +74,60 @@ class MissedAssetsPageTest extends TestCase
             ->assertOk()
             ->assertSee(__('coverage.filters.gap'))
             ->assertSee(__('coverage.filters.search'));
+    }
+
+    #[Test]
+    public function a_network_device_shows_network_posture_instead_of_agent_gaps(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $owner = User::factory()->create(['role' => UserRole::Admin]);
+        $type = Taxonomy::query()->firstOrCreate(
+            ['slug' => 'network-equipment', 'type' => 'asset'],
+            ['name' => 'Network Equipment'],
+        );
+
+        foreach (['edge-fw-01', 'edge-fw-02'] as $index => $name) {
+            Asset::factory()->create([
+                'name' => $name,
+                'hostname' => $name,
+                'asset_tag' => 'AT-FW-0'.($index + 1),
+                'assigned_to_user_id' => $owner->getKey(),
+                'asset_type_id' => $type->getKey(),
+            ]);
+        }
+
+        $source = EvidenceSource::create([
+            'name' => 'Network posture',
+            'type' => EvidenceSourceType::NetworkPosture,
+            'enabled' => false,
+            'configuration' => [],
+        ]);
+
+        EvidenceRecord::create([
+            'source_id' => $source->getKey(),
+            'external_id' => 'network:edge-fw-01',
+            'evidence_type' => 'network-posture',
+            'status' => ControlStatus::Unknown,
+            'collected_at' => now(),
+            'payload' => [
+                'identity' => ['hostname' => 'edge-fw-01'],
+                'collection' => ['configXml' => ['status' => 'ok']],
+                'facts' => ['firmware' => ['version' => '24.7.11']],
+            ],
+            'payload_sha256' => hash('sha256', 'edge-fw-01'),
+            'idempotency_key' => Str::uuid()->toString(),
+            'ingested_at' => now(),
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(MissedAssets::getUrl())
+            ->assertOk()
+            ->assertSee('edge-fw-01')
+            ->assertSee('edge-fw-02')
+            ->assertSee(__('coverage.sources.network_posture'))
+            ->assertSee(__('coverage.summary.network_posture'))
+            ->assertSee(__('coverage.gaps.missing_network_posture'))
+            ->assertDontSee('coverage.gaps.missing_network_posture');
     }
 }

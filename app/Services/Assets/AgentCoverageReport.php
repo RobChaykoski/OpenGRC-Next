@@ -25,6 +25,8 @@ class AgentCoverageReport
 
     public const PATCHMON_EVIDENCE = 'patch-compliance';
 
+    public const NETWORK_POSTURE_EVIDENCE = 'network-posture';
+
     private const WAZUH_STALE_DAYS = 2;
 
     private const PATCHMON_STALE_DAYS = 2;
@@ -40,7 +42,7 @@ class AgentCoverageReport
      */
     public function build(): array
     {
-        $assets = Asset::query()->with('assetCriticality')->get();
+        $assets = Asset::query()->with(['assetCriticality', 'assetType'])->get();
         $assetLookup = $this->assetLookup($assets->all());
         $rows = [];
 
@@ -50,6 +52,7 @@ class AgentCoverageReport
 
         $this->applyWazuh($rows, $assetLookup);
         $this->applyPatchMon($rows, $assetLookup);
+        $this->applyNetworkPosture($rows, $assetLookup);
         $this->applyDiscovery($rows, $assetLookup);
         $this->applyFindings($rows);
 
@@ -91,8 +94,10 @@ class AgentCoverageReport
             'documented' => true,
             'owner' => $asset->assigned_to_user_id !== null,
             'criticality' => $asset->assetCriticality?->name,
+            'agentless' => $this->isAgentless($asset),
             'wazuh' => null,
             'patchmon' => null,
+            'network_posture' => null,
             'discovery' => null,
             'open_findings' => 0,
             'critical_high' => 0,
@@ -112,8 +117,10 @@ class AgentCoverageReport
             'documented' => false,
             'owner' => false,
             'criticality' => null,
+            'agentless' => false,
             'wazuh' => null,
             'patchmon' => null,
+            'network_posture' => null,
             'discovery' => null,
             'open_findings' => 0,
             'critical_high' => 0,
@@ -208,6 +215,60 @@ class AgentCoverageReport
      * @param  array<string, mixed>  $rows
      * @param  array<string, int>  $assetLookup
      */
+    private function applyNetworkPosture(array &$rows, array $assetLookup): void
+    {
+        $staleDays = (int) config('agent_deployment.coverage.network_posture_stale_days', 7);
+
+        foreach ($this->latestEvidence(self::NETWORK_POSTURE_EVIDENCE) as $record) {
+            $payload = is_array($record->payload) ? $record->payload : [];
+            $identity = is_array($payload['identity'] ?? null) ? $payload['identity'] : [];
+            $hostname = is_string($identity['hostname'] ?? null) ? $identity['hostname'] : null;
+            $collection = is_array($payload['collection'] ?? null) ? $payload['collection'] : [];
+            $unreadable = [];
+
+            foreach ($collection as $name => $entry) {
+                if (is_array($entry) && ($entry['status'] ?? 'ok') !== 'ok') {
+                    $unreadable[] = (string) $name;
+                }
+            }
+
+            $keys = $this->recordKeys([
+                $hostname,
+                $identity['managementAddress'] ?? null,
+                $hostname ? 'network:'.$hostname : null,
+                $record->external_id,
+            ]);
+
+            $rowKey = $this->resolveRowKey($record->asset_id, $keys, $assetLookup, $rows);
+            $rowKey ??= $this->ensureObserved($rows, $keys[0] ?? $record->external_id, $hostname);
+
+            // Evidence of this type is device evidence. An observed device that
+            // is not in the register yet must not also be reported as a missing
+            // host agent; the real gap is that it is undocumented.
+            if (! $rows[$rowKey]['documented']) {
+                $rows[$rowKey]['agentless'] = true;
+            }
+
+            $collected = $record->collected_at;
+            $version = data_get($payload, 'facts.firmware.version');
+
+            if ($this->isNewer($rows[$rowKey]['network_posture'], $collected)) {
+                $rows[$rowKey]['network_posture'] = [
+                    'collected_at' => $collected,
+                    'stale' => $this->isStale($collected, $staleDays),
+                    'unreadable' => $unreadable,
+                    'version' => is_string($version) ? $version : null,
+                ];
+            }
+
+            $this->touch($rows[$rowKey], $collected);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $rows
+     * @param  array<string, int>  $assetLookup
+     */
     private function applyDiscovery(array &$rows, array $assetLookup): void
     {
         foreach ($this->latestScans() as $scan) {
@@ -277,6 +338,7 @@ class AgentCoverageReport
     {
         foreach ($rows as &$row) {
             $gaps = [];
+            $agentless = (bool) ($row['agentless'] ?? false);
 
             if (! $row['documented']) {
                 $gaps[] = 'undocumented';
@@ -286,24 +348,32 @@ class AgentCoverageReport
                 $gaps[] = 'unowned';
             }
 
-            if ($row['documented'] && $row['wazuh'] === null) {
+            if ($row['documented'] && ! $agentless && $row['wazuh'] === null) {
                 $gaps[] = 'missing_wazuh';
             }
 
-            if ($row['documented'] && $row['patchmon'] === null) {
+            if ($row['documented'] && ! $agentless && $row['patchmon'] === null) {
                 $gaps[] = 'missing_patchmon';
+            }
+
+            if ($row['documented'] && $agentless && $row['network_posture'] === null) {
+                $gaps[] = 'missing_network_posture';
             }
 
             if ($row['discovery'] === null) {
                 $gaps[] = 'unscanned';
             }
 
-            if (($row['wazuh']['stale'] ?? false) === true) {
+            if (! $agentless && ($row['wazuh']['stale'] ?? false) === true) {
                 $gaps[] = 'stale_wazuh';
             }
 
-            if (($row['patchmon']['stale'] ?? false) === true) {
+            if (! $agentless && ($row['patchmon']['stale'] ?? false) === true) {
                 $gaps[] = 'stale_patchmon';
+            }
+
+            if ($row['documented'] && $agentless && ($row['network_posture']['stale'] ?? false) === true) {
+                $gaps[] = 'stale_network_posture';
             }
 
             if (($row['discovery']['stale'] ?? false) === true) {
@@ -337,8 +407,10 @@ class AgentCoverageReport
             in_array('unowned', $gaps, true) => 'Assign an owner and criticality, then confirm agent coverage.',
             in_array('missing_wazuh', $gaps, true) => 'Deploy the Wazuh agent and verify it appears in the agent inventory.',
             in_array('missing_patchmon', $gaps, true) => 'Deploy the PatchMon agent and verify a package report arrives.',
+            in_array('missing_network_posture', $gaps, true) => 'Run the network posture collector for this device and ingest the capture.',
             in_array('stale_wazuh', $gaps, true) => 'Check Wazuh agent connectivity; the last measurement is stale.',
             in_array('stale_patchmon', $gaps, true) => 'Check PatchMon reporting; the last package report is stale.',
+            in_array('stale_network_posture', $gaps, true) => 'Re-run the network posture collector; the last capture is stale.',
             in_array('unscanned', $gaps, true) => 'Run a discovery scan or deploy the collector on this host.',
             in_array('stale_discovery', $gaps, true) => 'Refresh the discovery mirror; the last scan is stale.',
             default => 'Covered; keep the evidence fresh.',
@@ -360,13 +432,16 @@ class AgentCoverageReport
             return 'critical';
         }
 
-        if (in_array('missing_wazuh', $gaps, true) || in_array('missing_patchmon', $gaps, true)) {
+        if (in_array('missing_wazuh', $gaps, true)
+            || in_array('missing_patchmon', $gaps, true)
+            || in_array('missing_network_posture', $gaps, true)) {
             return 'high';
         }
 
         if ($row['critical_high'] > 0
             || in_array('stale_wazuh', $gaps, true)
-            || in_array('stale_patchmon', $gaps, true)) {
+            || in_array('stale_patchmon', $gaps, true)
+            || in_array('stale_network_posture', $gaps, true)) {
             return 'high';
         }
 
@@ -447,6 +522,28 @@ class AgentCoverageReport
             $asset->endpoint_agent_id,
             $asset->ip_address,
         ]);
+    }
+
+    /**
+     * Network equipment and similar device classes do not take a host agent.
+     * The type is a taxonomy slug so an installation can extend the list in
+     * config/agent_deployment.php without a schema change.
+     */
+    private function isAgentless(Asset $asset): bool
+    {
+        $type = $asset->assetType;
+
+        if ($type === null) {
+            return false;
+        }
+
+        $configured = config('agent_deployment.coverage.agentless_asset_types', []);
+        $slugs = array_map(
+            fn (mixed $slug): string => strtolower((string) $slug),
+            is_array($configured) ? $configured : [],
+        );
+
+        return in_array(strtolower((string) $type->slug), $slugs, true);
     }
 
     private function normalise(mixed $value): ?string
@@ -538,11 +635,15 @@ class AgentCoverageReport
         $documented = count(array_filter($rows, fn (array $row): bool => $row['documented']));
         $undocumented = count($rows) - $documented;
         $unowned = count(array_filter($rows, fn (array $row): bool => $row['documented'] && ! $row['owner']));
-        $wazuh = count(array_filter($rows, fn (array $row): bool => $row['documented'] && $row['wazuh'] !== null && ! $row['wazuh']['stale']));
-        $patchmon = count(array_filter($rows, fn (array $row): bool => $row['documented'] && $row['patchmon'] !== null && ! $row['patchmon']['stale']));
+        $agentless = count(array_filter($rows, fn (array $row): bool => $row['documented'] && $row['agentless']));
+        $agentCapable = $documented - $agentless;
+        $wazuh = count(array_filter($rows, fn (array $row): bool => $row['documented'] && ! $row['agentless'] && $row['wazuh'] !== null && ! $row['wazuh']['stale']));
+        $patchmon = count(array_filter($rows, fn (array $row): bool => $row['documented'] && ! $row['agentless'] && $row['patchmon'] !== null && ! $row['patchmon']['stale']));
+        $networkPosture = count(array_filter($rows, fn (array $row): bool => $row['documented'] && $row['agentless'] && $row['network_posture'] !== null && ! $row['network_posture']['stale']));
         $discovery = count(array_filter($rows, fn (array $row): bool => $row['documented'] && $row['discovery'] !== null && ! $row['discovery']['stale']));
         $stale = count(array_filter($rows, fn (array $row): bool => in_array('stale_wazuh', $row['gaps'], true)
             || in_array('stale_patchmon', $row['gaps'], true)
+            || in_array('stale_network_posture', $row['gaps'], true)
             || in_array('stale_discovery', $row['gaps'], true)));
         $critical = count(array_filter($rows, fn (array $row): bool => in_array($row['priority'], ['critical', 'high'], true)));
 
@@ -551,13 +652,16 @@ class AgentCoverageReport
             'documented' => $documented,
             'undocumented' => $undocumented,
             'unowned' => $unowned,
+            'agentless' => $agentless,
             'wazuh_covered' => $wazuh,
             'patchmon_covered' => $patchmon,
+            'network_posture_covered' => $networkPosture,
             'discovery_covered' => $discovery,
             'stale' => $stale,
             'critical_gaps' => $critical,
-            'wazuh_percent' => $totalAssets > 0 ? round($wazuh / $totalAssets * 100, 1) : null,
-            'patchmon_percent' => $totalAssets > 0 ? round($patchmon / $totalAssets * 100, 1) : null,
+            'wazuh_percent' => $agentCapable > 0 ? round($wazuh / $agentCapable * 100, 1) : null,
+            'patchmon_percent' => $agentCapable > 0 ? round($patchmon / $agentCapable * 100, 1) : null,
+            'network_posture_percent' => $agentless > 0 ? round($networkPosture / $agentless * 100, 1) : null,
             'discovery_percent' => $totalAssets > 0 ? round($discovery / $totalAssets * 100, 1) : null,
         ];
     }
@@ -572,6 +676,8 @@ class AgentCoverageReport
                 || EvidenceSource::query()->where('type', EvidenceSourceType::Wazuh)->exists(),
             'patchmon' => EvidenceRecord::query()->where('evidence_type', self::PATCHMON_EVIDENCE)->exists()
                 || EvidenceSource::query()->where('type', EvidenceSourceType::Patchmon)->exists(),
+            'network_posture' => EvidenceRecord::query()->where('evidence_type', self::NETWORK_POSTURE_EVIDENCE)->exists()
+                || EvidenceSource::query()->where('type', EvidenceSourceType::NetworkPosture)->exists(),
             'discovery' => DiscoveryScan::query()->exists() || filled(config('services.discovery.base_url')),
             'netbox' => false,
             'ralph' => false,

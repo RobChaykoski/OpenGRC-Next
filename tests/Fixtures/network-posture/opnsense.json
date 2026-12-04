@@ -1,0 +1,121 @@
+{
+  "schema": "opengrc.network-posture/v1",
+  "capturedAt": "2026-12-03T10:00:00Z",
+  "collector": {
+    "name": "opengrc-network-posture",
+    "version": "0.1.0",
+    "rulePack": "stig-opnsense@1.0.0"
+  },
+  "devices": [
+    {
+      "identity": {
+        "hostname": "edge-fw-01",
+        "managementAddress": "10.0.10.1",
+        "vendor": "opnsense",
+        "model": "OPNsense",
+        "os": "OPNsense",
+        "osVersion": "24.7.11",
+        "serial": "OPN-0001"
+      },
+      "reachable": true,
+      "lastSeenAt": "2026-12-03T09:58:00Z",
+      "config": {
+        "hash": "sha256:6f1c2a9d0b7e4c3a1f8d5e2b9c7a4f6d3e1b8c5a2f9d6e3b0c7a4f1d8e5b2c9a",
+        "capturedAt": "2026-12-03T09:57:00Z",
+        "lastChangedAt": "2026-11-28T14:12:00Z",
+        "generation": 41
+      },
+      "collection": {
+        "api": {"status": "ok"},
+        "ssh": {"status": "ok"},
+        "snmp": {"status": "ok"}
+      },
+      "facts": {
+        "management": {
+          "telnetEnabled": false,
+          "webGuiHttps": true,
+          "sshEnabled": true,
+          "sshVersion": 2
+        },
+        "aaa": {
+          "rootPasswordSet": true,
+          "mfaEnabled": true,
+          "localUsers": 2
+        },
+        "hardening": {
+          "idleTimeoutMinutes": 10
+        },
+        "logging": {
+          "remoteSyslog": true,
+          "ntpEnabled": true,
+          "ntpServerCount": 2
+        },
+        "policy": {
+          "anyAnyPassRules": 0,
+          "ruleCount": 12
+        },
+        "firmware": {
+          "version": "24.7.11",
+          "latestVersion": "24.7.11",
+          "current": true,
+          "endOfSupport": false
+        }
+      }
+    },
+    {
+      "identity": {
+        "hostname": "edge-fw-02",
+        "managementAddress": "10.0.10.2",
+        "vendor": "opnsense",
+        "model": "OPNsense",
+        "os": "OPNsense",
+        "osVersion": "23.1.1",
+        "serial": "OPN-0002"
+      },
+      "reachable": true,
+      "lastSeenAt": "2026-12-03T09:56:00Z",
+      "config": {
+        "hash": "sha256:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b",
+        "capturedAt": "2026-12-03T09:55:00Z",
+        "lastChangedAt": "2026-06-01T08:00:00Z",
+        "generation": 12
+      },
+      "collection": {
+        "api": {"status": "ok"},
+        "ssh": {"status": "unavailable", "reason": "ssh disabled on the device"},
+        "snmp": {"status": "ok"}
+      },
+      "facts": {
+        "management": {
+          "telnetEnabled": true,
+          "webGuiHttps": false,
+          "sshEnabled": false,
+          "sshVersion": 1
+        },
+        "aaa": {
+          "rootPasswordSet": false,
+          "mfaEnabled": false,
+          "localUsers": 5
+        },
+        "hardening": {
+          "idleTimeoutMinutes": 30
+        },
+        "logging": {
+          "remoteSyslog": false,
+          "ntpEnabled": false,
+          "ntpServerCount": 0
+        },
+        "policy": {
+          "anyAnyPassRules": 3,
+          "ruleCount": 0
+        },
+        "firmware": {
+          "version": "23.1.1",
+          "latestVersion": "24.7.11",
+          "current": false,
+          "endOfSupport": true
+        }
+      }
+    }
+  ]
+}

@@ -39,6 +39,21 @@ return [
         'CSC-18' => ['CTRL-VULN-001'],
     ],
 
+    'NIST-800-53r5' => [
+        // Network device hardening and boundary checks. Each link points at the
+        // clause a reviewer can read, not at a guessed title match.
+        'AC-17' => ['CTRL-NET-004'],
+        'AU-2' => ['CTRL-LOG-001', 'CTRL-NET-004'],
+        'AU-8' => ['CTRL-NET-004'],
+        'CM-6' => ['CTRL-NET-002'],
+        'CM-7' => ['CTRL-NET-002'],
+        'IA-2' => ['CTRL-NET-004'],
+        'IA-5' => ['CTRL-NET-002'],
+        'SC-7' => ['CTRL-NET-001', 'CTRL-NET-003'],
+        'SC-8' => ['CTRL-CRYPTO-001', 'CTRL-NET-004'],
+        'SI-2' => ['CTRL-VULN-001', 'CTRL-NET-002'],
+    ],
+
     'NIST-CSF-2.0' => [
         'GV.OC-03' => ['CTRL-GOV-001'],
         'GV.PO-01' => ['CTRL-GOV-001'],
@@ -71,13 +86,15 @@ return [
         'PR.AT-01' => ['CTRL-TRAIN-001'],
         'PR.AT-02' => ['CTRL-TRAIN-001'],
         'PR.DS-01' => ['CTRL-CRYPTO-001'],
-        'PR.DS-02' => ['CTRL-CRYPTO-001'],
+        'PR.DS-02' => ['CTRL-CRYPTO-001', 'CTRL-NET-004'],
         'PR.DS-11' => ['CTRL-BCP-001'],
         'PR.IR-03' => ['CTRL-BCP-001'],
+        'PR.IR-01' => ['CTRL-NET-001', 'CTRL-NET-003'],
+        'PR.PS-01' => ['CTRL-NET-002'],
         'PR.PS-04' => ['CTRL-LOG-001'],
         'PR.PS-06' => ['CTRL-SDLC-001'],
         'DE.AE-08' => ['CTRL-IR-001'],
-        'DE.CM-01' => ['CTRL-LOG-001'],
+        'DE.CM-01' => ['CTRL-LOG-001', 'CTRL-NET-004'],
         'DE.CM-09' => ['CTRL-LOG-001'],
         'RS.AN-03' => ['CTRL-IR-001'],
         'RS.AN-07' => ['CTRL-IR-001'],

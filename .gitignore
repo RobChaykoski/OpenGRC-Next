@@ -41,3 +41,7 @@ CLAUDE.md
 .DS_Store
 app-spec.docker.yaml
 .env.dusk.local
+
+# Python caches
+__pycache__/
+*.pyc

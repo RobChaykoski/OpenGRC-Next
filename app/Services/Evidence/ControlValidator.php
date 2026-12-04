@@ -158,7 +158,10 @@ class ControlValidator
         ValidationRun $run,
     ): void {
         $assetId = $record?->asset_id;
-        $assetIdentifier = $record !== null && $assetId === null ? $record->external_id : null;
+        // The connector's external id is the stable unit identity. Keep it even
+        // when the record is linked to an Asset, so a later register link does
+        // not look like a different device in coverage summaries.
+        $assetIdentifier = $record?->external_id;
 
         $previous = ControlValidation::query()
             ->where('rule_id', $rule->getKey())

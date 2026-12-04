@@ -49,6 +49,15 @@
             ],
         ];
 
+        if (($summary['network_posture_percent'] ?? null) !== null) {
+            $cards[] = [
+                'label' => __('coverage.summary.network_posture'),
+                'value' => ($summary['network_posture_covered'] ?? 0).' · '.__('coverage.summary.percent', ['percent' => $summary['network_posture_percent'] ?? 0]),
+                'detail' => __('coverage.summary.network_posture_detail'),
+                'tone' => ($summary['network_posture_percent'] ?? 0) >= 90 ? 'success' : 'warning',
+            ];
+        }
+
         $toneClass = fn (string $tone): string => match ($tone) {
             'success' => 'text-emerald-600 dark:text-emerald-400',
             'warning' => 'text-amber-600 dark:text-amber-400',
@@ -181,12 +190,19 @@
                                         <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ $badge($row['documented']) }}">
                                             {{ __('coverage.sources.opengrc') }}
                                         </span>
-                                        <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ $badge($row['wazuh'] !== null, $row['wazuh']['stale'] ?? false) }}">
-                                            {{ __('coverage.sources.wazuh') }}
-                                        </span>
-                                        <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ $badge($row['patchmon'] !== null, $row['patchmon']['stale'] ?? false) }}">
-                                            {{ __('coverage.sources.patchmon') }}
-                                        </span>
+                                        @if (! $row['agentless'])
+                                            <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ $badge($row['wazuh'] !== null, $row['wazuh']['stale'] ?? false) }}">
+                                                {{ __('coverage.sources.wazuh') }}
+                                            </span>
+                                            <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ $badge($row['patchmon'] !== null, $row['patchmon']['stale'] ?? false) }}">
+                                                {{ __('coverage.sources.patchmon') }}
+                                            </span>
+                                        @endif
+                                        @if ($row['agentless'] || $row['network_posture'] !== null)
+                                            <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ $badge($row['network_posture'] !== null, $row['network_posture']['stale'] ?? false) }}">
+                                                {{ __('coverage.sources.network_posture') }}
+                                            </span>
+                                        @endif
                                         <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ $badge($row['discovery'] !== null, $row['discovery']['stale'] ?? false) }}">
                                             {{ __('coverage.sources.discovery') }}
                                         </span>
@@ -298,7 +314,7 @@
                 {{ __('coverage.source_status.body') }}
             </p>
             <div class="mt-4 flex flex-wrap gap-2">
-                @foreach (['wazuh', 'patchmon', 'discovery', 'netbox', 'ralph', 'fleet'] as $source)
+                @foreach (['wazuh', 'patchmon', 'network_posture', 'discovery', 'netbox', 'ralph', 'fleet'] as $source)
                     @php
                         $configured = (bool) ($sources[$source] ?? false);
                         $label = __('coverage.sources.'.$source);

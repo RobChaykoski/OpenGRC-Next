@@ -194,6 +194,150 @@ class CanonicalOutcomeCoverageTest extends TestCase
         $this->assertSame(400, $annualRow['expected_interval_days']);
     }
 
+    #[Test]
+    public function a_failing_device_is_not_hidden_by_a_passing_device(): void
+    {
+        $outcome = $this->outcome('CTRL-NET-002');
+        $control = Control::factory()->create(['code' => 'CM-6']);
+        $control->canonicalOutcomes()->attach($outcome->getKey());
+        $rule = $this->rule($control);
+
+        $this->validation($control, $rule, 'network:fw-01', ControlStatus::Failed, '2026-12-03T09:00:00Z');
+        $this->validation($control, $rule, 'network:fw-02', ControlStatus::Effective, '2026-12-03T09:01:00Z');
+
+        $row = $this->rowFor($outcome);
+
+        $this->assertSame('failed', $row['latest_validation_status']);
+        $this->assertSame(2, $row['validations']);
+    }
+
+    #[Test]
+    public function a_fixed_device_clears_its_own_earlier_failure(): void
+    {
+        $outcome = $this->outcome('CTRL-NET-002');
+        $control = Control::factory()->create(['code' => 'CM-6']);
+        $control->canonicalOutcomes()->attach($outcome->getKey());
+        $rule = $this->rule($control);
+
+        $this->validation($control, $rule, 'network:fw-01', ControlStatus::Failed, '2026-12-03T09:00:00Z');
+        $this->validation($control, $rule, 'network:fw-01', ControlStatus::Effective, '2026-12-04T09:00:00Z');
+
+        $row = $this->rowFor($outcome);
+
+        $this->assertSame('effective', $row['latest_validation_status']);
+        $this->assertSame(1, $row['validations']);
+    }
+
+    #[Test]
+    public function a_replaced_rule_version_does_not_drive_the_outcome(): void
+    {
+        $outcome = $this->outcome('CTRL-NET-002');
+        $control = Control::factory()->create(['code' => 'CM-6']);
+        $control->canonicalOutcomes()->attach($outcome->getKey());
+
+        $old = ControlValidationRule::create([
+            'control_id' => $control->getKey(),
+            'definition' => ['match' => ['evidence_type' => 'network-posture']],
+            'enabled' => false,
+            'version' => 1,
+        ]);
+
+        $current = ControlValidationRule::create([
+            'control_id' => $control->getKey(),
+            'definition' => ['match' => ['evidence_type' => 'network-posture']],
+            'enabled' => true,
+            'version' => 2,
+        ]);
+
+        $this->validation($control, $old, 'network:fw-01', ControlStatus::Failed, '2026-12-03T09:00:00Z');
+        $this->validation($control, $current, 'network:fw-01', ControlStatus::Effective, '2026-12-04T09:00:00Z');
+
+        $this->assertSame('effective', $this->rowFor($outcome)['latest_validation_status']);
+    }
+
+    #[Test]
+    public function a_no_evidence_placeholder_is_superseded_by_device_results(): void
+    {
+        $outcome = $this->outcome('CTRL-NET-002');
+        $control = Control::factory()->create(['code' => 'CM-6']);
+        $control->canonicalOutcomes()->attach($outcome->getKey());
+        $rule = $this->rule($control);
+
+        $this->validation($control, $rule, null, ControlStatus::Unknown, '2026-12-03T08:00:00Z');
+        $this->validation($control, $rule, 'network:fw-01', ControlStatus::Effective, '2026-12-03T09:00:00Z');
+
+        $row = $this->rowFor($outcome);
+
+        $this->assertSame('effective', $row['latest_validation_status']);
+        $this->assertSame(1, $row['validations']);
+    }
+
+    #[Test]
+    public function a_rule_with_no_device_results_still_counts_as_unknown(): void
+    {
+        $outcome = $this->outcome('CTRL-NET-002');
+        $control = Control::factory()->create(['code' => 'CM-6']);
+        $control->canonicalOutcomes()->attach($outcome->getKey());
+
+        $reported = $this->rule($control);
+        $blind = $this->rule($control, 2);
+
+        $this->validation($control, $reported, 'network:fw-01', ControlStatus::Effective, '2026-12-03T09:00:00Z');
+        $this->validation($control, $blind, null, ControlStatus::Unknown, '2026-12-03T09:01:00Z');
+
+        $row = $this->rowFor($outcome);
+
+        $this->assertSame('unknown', $row['latest_validation_status']);
+        $this->assertSame(2, $row['validations']);
+    }
+
+    #[Test]
+    public function an_unknown_validation_is_not_evidence_that_the_control_operates(): void
+    {
+        $outcome = $this->outcome('CTRL-NET-002');
+        $control = Control::factory()->create(['code' => 'CM-6']);
+        $control->canonicalOutcomes()->attach($outcome->getKey());
+        $rule = $this->rule($control);
+
+        $this->validation($control, $rule, null, ControlStatus::Unknown, '2026-12-03T09:00:00Z');
+
+        $row = $this->rowFor($outcome);
+
+        $this->assertFalse($row['has_evidence']);
+        $this->assertSame('none', $row['confidence_basis']);
+        $this->assertSame(0, $row['best_confidence']);
+        $this->assertSame('unknown', $row['latest_validation_status']);
+        $this->assertSame(1, $row['validations']);
+    }
+
+    private function rule(Control $control, int $version = 1): ControlValidationRule
+    {
+        return ControlValidationRule::create([
+            'control_id' => $control->getKey(),
+            'definition' => ['match' => ['evidence_type' => 'network-posture']],
+            'enabled' => true,
+            'version' => $version,
+        ]);
+    }
+
+    private function validation(
+        Control $control,
+        ControlValidationRule $rule,
+        ?string $externalId,
+        ControlStatus $status,
+        string $evaluatedAt,
+    ): ControlValidation {
+        return ControlValidation::create([
+            'control_id' => $control->getKey(),
+            'rule_id' => $rule->getKey(),
+            'rule_version' => $rule->version,
+            'asset_id' => null,
+            'asset_identifier' => $externalId,
+            'status' => $status,
+            'evaluated_at' => CarbonImmutable::parse($evaluatedAt),
+        ]);
+    }
+
     private function outcome(string $code): CanonicalControl
     {
         return CanonicalControl::create([

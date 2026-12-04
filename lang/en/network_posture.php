@@ -1,0 +1,71 @@
+<?php
+
+return [
+    'navigation' => 'Network posture',
+    'title' => 'Network posture',
+
+    'intro' => [
+        'title' => 'What the devices actually look like',
+        'body' => 'One row per device from its latest network-posture capture. A missing fact is Unknown, not a pass. A failing check is the latest validation for that device and rule; a fixed device leaves the list.',
+    ],
+
+    'summary' => [
+        'devices' => 'Devices reporting',
+        'fresh' => 'Fresh captures',
+        'stale' => 'Stale captures',
+        'unreachable' => 'Unreachable',
+        'failing_checks' => 'Failing checks',
+        'failing_devices' => 'Devices with failures',
+        'unreadable' => 'Unreadable collectors',
+        'latest' => 'Latest capture',
+    ],
+
+    'table' => [
+        'heading' => 'Devices',
+        'description' => 'Latest capture per device, with firmware and collector state.',
+        'device' => 'Device',
+        'firmware' => 'Firmware',
+        'captured' => 'Last capture',
+        'collectors' => 'Collectors',
+        'failing' => 'Failing checks',
+        'config_changed' => 'Config last changed',
+        'empty' => 'No device has reported a network posture capture yet.',
+    ],
+
+    'failures' => [
+        'heading' => 'Failing checks',
+        'description' => 'Current failed validation per device and rule. A fixed device leaves this list.',
+        'check' => 'Check',
+        'control' => 'Control',
+        'severity' => 'Severity',
+        'devices' => 'Devices',
+        'empty' => 'No check is currently failing.',
+    ],
+
+    'badges' => [
+        'fresh' => 'Fresh',
+        'stale' => 'Stale',
+        'unreachable' => 'Unreachable',
+        'unknown' => 'Unknown',
+    ],
+
+    'collectors' => [
+        'readable' => ':readable of :total readable',
+        'none' => 'No collector status in the capture',
+    ],
+
+    'empty' => [
+        'heading' => 'No network posture capture yet',
+        'body' => 'Run the collector on a device and ingest the document. A device with no capture is unknown, not clean.',
+        'commands' => 'Commands',
+    ],
+
+    'commands' => [
+        'collect' => 'Collect',
+        'ingest' => 'Ingest',
+    ],
+
+    'links' => [
+        'asset' => 'Asset',
+    ],
+];

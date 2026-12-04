@@ -1,12 +1,17 @@
 # Agent coverage and missed assets
 
 The **Missed assets** page (app panel → Discovery → Missed assets) compares the
-OpenGRC asset register with the latest Wazuh, PatchMon and discovery evidence. It
-answers two questions:
+OpenGRC asset register with the latest Wazuh, PatchMon, network-posture and
+discovery evidence. It answers two questions:
 
-1. Which assets are observed but not documented, owned, or covered by the agents
+1. Which assets are observed but not documented, owned, or covered by the source
    that should see them?
 2. What is the next action, and how do I deploy the missing agent safely?
+
+Network equipment is **agentless**: it does not run Wazuh or PatchMon. An asset
+whose type slug is in `agent_deployment.coverage.agentless_asset_types`
+(`network-equipment` by default) is asked for a fresh network-posture capture
+instead, and is excluded from the host-agent percentages.
 
 It is read-only. It does not create assets, change ownership, or install
 anything.
@@ -18,6 +23,7 @@ anything.
 | OpenGRC assets | name, hostname, asset tag, endpoint agent ID, IP, `assigned_to_user_id`, criticality | The documented estate and ownership |
 | Wazuh evidence | latest `sca-compliance` record per external id: agent id, name, status, last collection | Agent presence, activity, and freshness |
 | PatchMon evidence | latest `patch-compliance` record per external id: hostname, IP, reporting flag, report age | Patch-agent presence and freshness |
+| Network posture evidence | latest `network-posture` record per external id: hostname, management address, collector statuses, firmware version | Device coverage and freshness |
 | Discovery mirror | latest `DiscoveryScan` per asset name and open `DiscoveryFinding` counts | Whether the data was scanned and where exposure concentrates |
 | NetBox / Ralph / Fleet | Not integrated in this slice | Reported as not integrated, never counted as coverage |
 
@@ -30,19 +36,21 @@ report reads only metadata: no file paths, match previews, or raw content.
 |---|---|---|
 | `undocumented` | Observed by Wazuh, PatchMon, or discovery but absent from the asset register | Create the asset, assign an owner, then deploy the missing agents |
 | `unowned` | In the register without `assigned_to_user_id` | Assign an owner and criticality |
-| `missing_wazuh` | Documented asset with no Wazuh evidence | Deploy the Wazuh agent |
-| `missing_patchmon` | Documented asset with no PatchMon evidence | Deploy the PatchMon agent |
+| `missing_wazuh` | Documented agent-capable asset with no Wazuh evidence | Deploy the Wazuh agent |
+| `missing_patchmon` | Documented agent-capable asset with no PatchMon evidence | Deploy the PatchMon agent |
+| `missing_network_posture` | Documented agentless asset with no network-posture capture | Run the network posture collector and ingest the capture |
 | `unscanned` | No discovery scan for the asset | Run a discovery scan or deploy the collector |
 | `stale_wazuh` | Wazuh evidence older than 2 days or agent inactive | Check agent connectivity |
 | `stale_patchmon` | PatchMon report older than 2 days or not reporting | Check the PatchMon agent and queue |
+| `stale_network_posture` | Network-posture capture older than 7 days | Re-run the collector |
 | `stale_discovery` | Discovery scan older than 7 days | Refresh the mirror or scan |
 
 ## Priority
 
 - **Critical** — undocumented host observed by at least one source, or an
   unowned asset with critical/high discovery findings.
-- **High** — missing Wazuh or PatchMon agent, or stale coverage on a sensitive
-  asset.
+- **High** — missing Wazuh, PatchMon or network-posture coverage, or stale
+  coverage on a sensitive asset.
 - **Medium** — unowned, unscanned, or stale discovery.
 - **Low** — covered and fresh.
 
@@ -55,10 +63,12 @@ The report matches by:
 
 1. the resolved OpenGRC `asset_id` on the evidence record;
 2. asset name, hostname, asset tag, and `endpoint_agent_id`;
-3. hostname and IP from the Wazuh or PatchMon payload.
+3. hostname and IP from the Wazuh or PatchMon payload;
+4. hostname, management address, or `network:<hostname>` from the network-posture payload.
 
 IP is a weak key because of DHCP. A host matched only by IP should be reviewed
-before it is trusted.
+before it is trusted. The network-posture ingest itself never claims an asset by
+management IP; it only matches the register's names.
 
 ## Deployment
 

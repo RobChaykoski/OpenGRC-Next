@@ -101,6 +101,10 @@ final class CanonicalOutcomeCoverage
 
                 $evidenceCount = (int) ($evidenceRow->aggregate ?? 0);
                 $validationCount = $validation['count'];
+                // A rule that ran and found nothing is a result, but not proof
+                // the control operates. Only Effective or Failed supports it.
+                $hasValidationResult = $validationCount > 0
+                    && in_array($validation['status'], ['effective', 'failed'], true);
                 $policyCount = count($policies[$id] ?? []);
 
                 $best = 0;
@@ -121,12 +125,12 @@ final class CanonicalOutcomeCoverage
                     $basis = 'api';
                 }
 
-                if ($validationCount > 0) {
+                if ($hasValidationResult) {
                     $best = 100;
                     $basis = 'validation';
                 }
 
-                $hasEvidence = $evidenceCount > 0 || $validationCount > 0;
+                $hasEvidence = $evidenceCount > 0 || $hasValidationResult;
                 $interval = $this->expectedIntervalDays($outcome->frequency);
                 $latestActivity = collect([$evidenceRow->latest ?? null, $validation['latest']])
                     ->filter()
@@ -164,8 +168,18 @@ final class CanonicalOutcomeCoverage
     }
 
     /**
-     * Latest validation per outcome, including the status of that latest result.
-     * Results are fetched in order so no window function is needed.
+     * Worst current validation per outcome.
+     *
+     * A rule writes one result per device, and a control can have several
+     * rules. Taking the latest row per outcome would let a passing device hide
+     * a failing one, and a rule version change would leave old results in the
+     * summary. So: keep the latest result per (rule, device), ignore results
+     * from disabled rule versions, and report the worst remaining state.
+     *
+     * Device identity is the connector's external id when present, falling
+     * back to the asset id for rows written before that identity was stored.
+     * Once a rule has external-identity rows, its legacy asset-only rows are
+     * superseded rather than counted a second time.
      *
      * @param  array<int, int>  $outcomeIds
      * @return array<int, array{count: int, latest: string|null, status: string|null}>
@@ -175,38 +189,134 @@ final class CanonicalOutcomeCoverage
         $rows = DB::table('control_validations as validation')
             ->join('control_canonical_outcome as link', 'link.control_id', '=', 'validation.control_id')
             ->join('controls as control', 'control.id', '=', 'validation.control_id')
+            ->leftJoin('control_validation_rules as rule', 'rule.id', '=', 'validation.rule_id')
             ->whereIn('link.canonical_control_id', $outcomeIds)
             ->whereNull('control.deleted_at')
+            // A replaced rule version is history. Only the enabled version is
+            // the current monitoring result; manual validations have no rule.
+            ->where(fn ($query) => $query->whereNull('validation.rule_id')->orWhere('rule.enabled', true))
             ->select(
                 'link.canonical_control_id',
                 'validation.id',
+                'validation.rule_id',
+                'validation.asset_id',
+                'validation.asset_identifier',
                 'validation.status',
                 'validation.evaluated_at'
             )
-            ->distinct()
             ->orderBy('validation.evaluated_at')
+            ->orderBy('validation.id')
             ->get();
 
         $grouped = [];
-        $seen = [];
 
         foreach ($rows as $row) {
             $outcomeId = (int) $row->canonical_control_id;
-            $validationId = (int) $row->id;
+            $latest = is_string($row->evaluated_at) ? $row->evaluated_at : null;
 
-            if (isset($seen[$outcomeId][$validationId])) {
+            $grouped[$outcomeId] ??= [
+                'latest' => null,
+                'units' => [],
+                'global' => [],
+            ];
+
+            if ($latest !== null && ($grouped[$outcomeId]['latest'] === null || $latest > $grouped[$outcomeId]['latest'])) {
+                $grouped[$outcomeId]['latest'] = $latest;
+            }
+
+            $rule = $row->rule_id === null ? 'manual' : 'rule:'.$row->rule_id;
+            $external = is_string($row->asset_identifier) && trim($row->asset_identifier) !== ''
+                ? 'external:'.$row->asset_identifier
+                : null;
+            $identity = $external
+                ?? ($row->asset_id !== null ? 'asset:'.$row->asset_id : null);
+
+            if ($identity === null) {
+                // A control-level result (including "no evidence"). Its latest
+                // value is kept, but it never outvotes a device result.
+                $grouped[$outcomeId]['global'][$rule] = (string) $row->status;
+
                 continue;
             }
 
-            $seen[$outcomeId][$validationId] = true;
-
-            $grouped[$outcomeId] ??= ['count' => 0, 'latest' => null, 'status' => null];
-            $grouped[$outcomeId]['count']++;
-            $grouped[$outcomeId]['latest'] = $row->evaluated_at;
-            $grouped[$outcomeId]['status'] = $row->status;
+            $grouped[$outcomeId]['units'][$rule][$identity] = (string) $row->status;
         }
 
-        return $grouped;
+        $summary = [];
+
+        foreach ($grouped as $outcomeId => $group) {
+            $statuses = [];
+
+            foreach ($group['units'] as $rule => $units) {
+                if ($this->hasExternalIdentity($units)) {
+                    $units = array_filter(
+                        $units,
+                        fn (string $key): bool => str_starts_with($key, 'external:'),
+                        ARRAY_FILTER_USE_KEY,
+                    );
+                }
+
+                // The query is ordered, so the map holds the latest value per
+                // identity. Every device that reported is one unit.
+                foreach ($units as $status) {
+                    $statuses[] = $status;
+                }
+            }
+
+            foreach ($group['global'] as $rule => $status) {
+                // A rule with device results is represented by those results;
+                // its older "no evidence" placeholder is not a second unit.
+                if (! isset($group['units'][$rule])) {
+                    $statuses[] = $status;
+                }
+            }
+
+            $summary[$outcomeId] = [
+                'count' => count($statuses),
+                'latest' => $group['latest'],
+                'status' => $this->worstStatus($statuses),
+            ];
+        }
+
+        return $summary;
+    }
+
+    /**
+     * @param  array<string, string>  $units
+     */
+    private function hasExternalIdentity(array $units): bool
+    {
+        foreach (array_keys($units) as $key) {
+            if (str_starts_with((string) $key, 'external:')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Failed outranks Unknown, which outranks Effective. A control is only
+     * Effective when every current unit is Effective.
+     *
+     * @param  array<int, string>  $statuses
+     */
+    private function worstStatus(array $statuses): ?string
+    {
+        if ($statuses === []) {
+            return null;
+        }
+
+        $rank = ['effective' => 1, 'unknown' => 2, 'failed' => 3];
+        $worst = 'effective';
+
+        foreach ($statuses as $status) {
+            if (($rank[$status] ?? 0) > ($rank[$worst] ?? 0)) {
+                $worst = $status;
+            }
+        }
+
+        return $worst;
     }
 
     /**

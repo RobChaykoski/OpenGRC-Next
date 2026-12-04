@@ -6,7 +6,7 @@ return [
 
     'intro' => [
         'title' => 'Who is not covered, and what to do next',
-        'body' => 'This report compares the OpenGRC asset register with the latest Wazuh, PatchMon and discovery evidence. It is deliberately read-only: the recommendation tells you whether to create the asset, assign an owner, deploy an agent or refresh a scan.',
+        'body' => 'This report compares the OpenGRC asset register with the latest Wazuh, PatchMon, network-posture and discovery evidence. Agentless assets such as network equipment are not counted as missing an agent; they need a network-posture capture instead. It is deliberately read-only: the recommendation tells you whether to create the asset, assign an owner, deploy an agent or refresh a scan.',
     ],
 
     'summary' => [
@@ -14,6 +14,8 @@ return [
         'documented_detail' => ':total in the register',
         'wazuh' => 'Wazuh coverage',
         'patchmon' => 'PatchMon coverage',
+        'network_posture' => 'Network posture coverage',
+        'network_posture_detail' => 'Agentless devices with a fresh capture',
         'discovery' => 'Discovery coverage',
         'unowned' => 'Unowned',
         'unowned_detail' => 'Assets without an accountable owner',
@@ -56,9 +58,11 @@ return [
         'unowned' => 'Unowned',
         'missing_wazuh' => 'No Wazuh agent',
         'missing_patchmon' => 'No PatchMon agent',
+        'missing_network_posture' => 'No network posture capture',
         'unscanned' => 'Not scanned',
         'stale_wazuh' => 'Wazuh stale',
         'stale_patchmon' => 'PatchMon stale',
+        'stale_network_posture' => 'Network posture stale',
         'stale_discovery' => 'Discovery stale',
     ],
 
@@ -66,6 +70,7 @@ return [
         'opengrc' => 'OpenGRC',
         'wazuh' => 'Wazuh',
         'patchmon' => 'PatchMon',
+        'network_posture' => 'Network posture',
         'discovery' => 'Discovery',
         'netbox' => 'NetBox',
         'ralph' => 'Ralph',

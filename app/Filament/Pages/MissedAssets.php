@@ -79,9 +79,11 @@ class MissedAssets extends Page
             'unowned' => __('coverage.gaps.unowned'),
             'missing_wazuh' => __('coverage.gaps.missing_wazuh'),
             'missing_patchmon' => __('coverage.gaps.missing_patchmon'),
+            'missing_network_posture' => __('coverage.gaps.missing_network_posture'),
             'unscanned' => __('coverage.gaps.unscanned'),
             'stale_wazuh' => __('coverage.gaps.stale_wazuh'),
             'stale_patchmon' => __('coverage.gaps.stale_patchmon'),
+            'stale_network_posture' => __('coverage.gaps.stale_network_posture'),
             'stale_discovery' => __('coverage.gaps.stale_discovery'),
         ];
     }
