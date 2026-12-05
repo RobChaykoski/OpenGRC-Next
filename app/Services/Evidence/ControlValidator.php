@@ -8,6 +8,7 @@ use App\Models\ControlValidation;
 use App\Models\ControlValidationRule;
 use App\Models\EvidenceRecord;
 use App\Models\EvidenceSource;
+use App\Services\Network\NetworkBaselineEnricher;
 use Illuminate\Database\Eloquent\Collection;
 use Throwable;
 
@@ -23,6 +24,7 @@ class ControlValidator
     public function __construct(
         protected ValidationRuleEvaluator $evaluator,
         protected FindingManager $findings,
+        protected NetworkBaselineEnricher $enricher,
     ) {}
 
     public function validateAll(): ValidationRun
@@ -92,6 +94,7 @@ class ControlValidator
 
         foreach ($records as $record) {
             $payload = is_array($record->payload) ? $record->payload : [];
+            $payload = $this->enricher->enrich($definition, $payload, (string) $record->external_id);
 
             try {
                 $evaluation = $this->evaluator->evaluate($definition, $payload);

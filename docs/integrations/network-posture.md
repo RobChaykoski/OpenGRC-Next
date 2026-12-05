@@ -169,6 +169,30 @@ Behaviour:
 
 The scheduler runs it every 15 minutes in `app/Console/Kernel.php`.
 
+## Approved configuration baseline
+
+The capture carries a configuration hash. Approving it records a human decision
+that this is the expected configuration; a later capture with a different hash is
+drift.
+
+```bash
+php artisan opengrc:network:baseline:approve edge-fw-01 \
+    --note="Initial hardened build" --user=admin@example.com
+php artisan opengrc:network:baseline:list
+php artisan opengrc:network:baseline:list --json
+```
+
+- One baseline per device external id (`network:<hostname>`). Re-approving
+  updates the same row; the approval time and note change.
+- The approval is of a hash, not an audit of the configuration. Do not approve a
+  configuration nobody reviewed.
+- `NET-CFG-001` is `Unknown` until a baseline exists, `Effective` when the hash
+  matches, and `Failed` when it differs. It maps through `CM-3` to
+  `CTRL-SDLC-001`.
+- The page compares the latest hash with the current baseline, so an approval is
+  visible immediately; the rule uses the baseline at validation time.
+- The schedule runs `opengrc:evidence:validate` daily at 05:45, after collection.
+
 ## Page
 
 Open **Discovery → Network posture**. It shows one row per device from its latest

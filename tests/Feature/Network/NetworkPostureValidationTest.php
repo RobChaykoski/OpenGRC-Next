@@ -11,6 +11,7 @@ use App\Models\ControlValidationRule;
 use App\Models\Finding;
 use App\Models\Standard;
 use App\Services\Evidence\ControlValidator;
+use App\Services\Network\NetworkConfigBaselineService;
 use App\Services\Network\NetworkPostureIngestor;
 use App\Services\Scoping\CanonicalOutcomeCoverage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,12 +31,13 @@ class NetworkPostureValidationTest extends TestCase
     {
         $outcome = $this->importedCatalogue();
         app(NetworkPostureIngestor::class)->ingest($this->document());
+        $this->approveBaselines();
 
         $run = app(ControlValidator::class)->validateAll();
 
-        $this->assertSame(26, $run->validations);
+        $this->assertSame(28, $run->validations);
         $this->assertSame(13, $run->failed);
-        $this->assertSame(13, $run->effective);
+        $this->assertSame(15, $run->effective);
         $this->assertSame(13, $run->findingsOpened);
         $this->assertSame(13, Finding::query()->count());
 
@@ -51,7 +53,7 @@ class NetworkPostureValidationTest extends TestCase
         $row = $this->rowFor($outcome);
 
         $this->assertSame('failed', $row['latest_validation_status']);
-        $this->assertSame(26, $row['validations']);
+        $this->assertSame(28, $row['validations']);
     }
 
     #[Test]
@@ -63,6 +65,7 @@ class NetworkPostureValidationTest extends TestCase
         $validator = app(ControlValidator::class);
 
         $ingestor->ingest($this->document());
+        $this->approveBaselines();
         $validator->validateAll();
 
         $this->assertSame(13, Finding::query()->where('status', FindingStatus::Open)->count());
@@ -76,7 +79,7 @@ class NetworkPostureValidationTest extends TestCase
         $run = $validator->validateAll();
 
         $this->assertSame(0, $run->failed);
-        $this->assertSame(26, $run->effective);
+        $this->assertSame(28, $run->effective);
         $this->assertSame(13, $run->findingsResolved);
         $this->assertSame(0, Finding::query()->where('status', FindingStatus::Open)->count());
 
@@ -105,7 +108,43 @@ class NetworkPostureValidationTest extends TestCase
             ->where('status', ControlStatus::Unknown)
             ->count();
 
-        $this->assertSame(13, $unknown);
+        $this->assertSame(14, $unknown);
+    }
+
+    #[Test]
+    public function a_changed_config_hash_after_approval_fails_the_baseline_check(): void
+    {
+        $this->importedCatalogue();
+
+        $ingestor = app(NetworkPostureIngestor::class);
+        $validator = app(ControlValidator::class);
+
+        $document = $this->document();
+        $ingestor->ingest($document);
+        $this->approveBaselines();
+
+        $document['capturedAt'] = now()->addHour()->toIso8601ZuluString();
+        $document['devices'][0]['lastSeenAt'] = now()->addHour()->toIso8601ZuluString();
+        $document['devices'][0]['config']['hash'] = 'sha256:'.str_repeat('a', 64);
+
+        $ingestor->ingest($document);
+        $validator->validateAll();
+
+        $rule = ControlValidationRule::query()
+            ->where('enabled', true)
+            ->get()
+            ->first(fn (ControlValidationRule $rule): bool => data_get($rule->definition, 'check') === 'NET-CFG-001');
+
+        $this->assertNotNull($rule);
+
+        $validation = ControlValidation::query()
+            ->where('rule_id', $rule->getKey())
+            ->where('asset_identifier', 'network:edge-fw-01')
+            ->latest('id')
+            ->firstOrFail();
+
+        $this->assertSame(ControlStatus::Failed, $validation->status);
+        $this->assertTrue($validation->result['checks'][0]['actual']);
     }
 
     /**
@@ -123,7 +162,7 @@ class NetworkPostureValidationTest extends TestCase
             'frequency' => 'weekly',
         ]);
 
-        foreach (['CM-6', 'SC-8', 'AC-17', 'IA-5', 'IA-2', 'AU-2', 'AU-8', 'SC-7', 'SI-2'] as $code) {
+        foreach (['CM-6', 'CM-3', 'SC-8', 'AC-17', 'IA-5', 'IA-2', 'AU-2', 'AU-8', 'SC-7', 'SI-2'] as $code) {
             Control::factory()
                 ->create(['code' => $code, 'standard_id' => $standard->getKey()])
                 ->canonicalOutcomes()
@@ -132,9 +171,16 @@ class NetworkPostureValidationTest extends TestCase
 
         $this->artisan('opengrc:network:rules:import')->assertSuccessful();
 
-        $this->assertSame(13, ControlValidationRule::query()->where('enabled', true)->count());
+        $this->assertSame(14, ControlValidationRule::query()->where('enabled', true)->count());
 
         return $outcome;
+    }
+
+    private function approveBaselines(): void
+    {
+        $baselines = app(NetworkConfigBaselineService::class);
+        $baselines->approve('edge-fw-01');
+        $baselines->approve('edge-fw-02');
     }
 
     /**

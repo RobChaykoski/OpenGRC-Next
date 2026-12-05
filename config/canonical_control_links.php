@@ -47,6 +47,7 @@ return [
         'AU-8' => ['CTRL-NET-004'],
         'CM-6' => ['CTRL-NET-002'],
         'CM-7' => ['CTRL-NET-002'],
+        'CM-3' => ['CTRL-SDLC-001'],
         'IA-2' => ['CTRL-NET-004'],
         'IA-5' => ['CTRL-NET-002'],
         'SC-7' => ['CTRL-NET-001', 'CTRL-NET-003'],

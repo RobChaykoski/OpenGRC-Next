@@ -170,6 +170,17 @@ return [
                 ],
 
                 [
+                    'id' => 'NET-CFG-001',
+                    'title' => 'Configuration matches the approved baseline',
+                    'control' => 'CM-3',
+                    'severity' => 'high',
+                    'baseline' => true,
+                    'assert' => [
+                        ['path' => 'config.drift', 'op' => 'eq', 'value' => false],
+                    ],
+                ],
+
+                [
                     'id' => 'NET-FW-001',
                     'title' => 'The running firmware is supported',
                     'control' => 'SI-2',

@@ -23,8 +23,8 @@ class NetworkPostureRulesTest extends TestCase
 
         $rules = ControlValidationRule::query()->where('enabled', true)->get();
 
-        $this->assertCount(13, $rules);
-        $this->assertSame(13, ControlValidationRule::query()->count());
+        $this->assertCount(14, $rules);
+        $this->assertSame(14, ControlValidationRule::query()->count());
 
         $telnet = $rules->first(
             fn (ControlValidationRule $rule): bool => data_get($rule->definition, 'check') === 'NET-MGMT-001'
@@ -49,8 +49,8 @@ class NetworkPostureRulesTest extends TestCase
             ->expectsOutputToContain('Network posture rules imported')
             ->assertSuccessful();
 
-        $this->assertSame(13, ControlValidationRule::query()->count());
-        $this->assertSame(13, ControlValidationRule::query()->where('enabled', true)->count());
+        $this->assertSame(14, ControlValidationRule::query()->count());
+        $this->assertSame(14, ControlValidationRule::query()->where('enabled', true)->count());
     }
 
     #[Test]
@@ -63,8 +63,8 @@ class NetworkPostureRulesTest extends TestCase
 
         $this->artisan('opengrc:network:rules:import')->assertSuccessful();
 
-        $this->assertSame(13, ControlValidationRule::query()->count());
-        $this->assertSame(13, ControlValidationRule::query()->where('enabled', true)->count());
+        $this->assertSame(14, ControlValidationRule::query()->count());
+        $this->assertSame(14, ControlValidationRule::query()->where('enabled', true)->count());
         $this->assertSame(
             2,
             ControlValidationRule::query()->where('enabled', true)->first()->definition['pack_version']
@@ -83,8 +83,8 @@ class NetworkPostureRulesTest extends TestCase
             ->expectsOutputToContain('Versioned')
             ->assertSuccessful();
 
-        $this->assertSame(14, ControlValidationRule::query()->count());
-        $this->assertSame(13, ControlValidationRule::query()->where('enabled', true)->count());
+        $this->assertSame(15, ControlValidationRule::query()->count());
+        $this->assertSame(14, ControlValidationRule::query()->where('enabled', true)->count());
 
         $versions = ControlValidationRule::query()
             ->whereHas('control', fn ($query) => $query->where('code', 'CM-6'))
@@ -136,7 +136,7 @@ class NetworkPostureRulesTest extends TestCase
     {
         $standard = Standard::factory()->create(['code' => 'NIST-800-53r5']);
 
-        foreach (['CM-6', 'SC-8', 'AC-17', 'IA-5', 'IA-2', 'AU-2', 'AU-8', 'SC-7', 'SI-2'] as $code) {
+        foreach (['CM-6', 'CM-3', 'SC-8', 'AC-17', 'IA-5', 'IA-2', 'AU-2', 'AU-8', 'SC-7', 'SI-2'] as $code) {
             Control::factory()->create(['code' => $code, 'standard_id' => $standard->getKey()]);
         }
 

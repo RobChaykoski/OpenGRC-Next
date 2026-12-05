@@ -104,6 +104,7 @@ class ImportNetworkPostureRules extends Command
                 'pack_version' => (int) ($pack['version'] ?? 1),
                 'title' => (string) ($check['title'] ?? $checkId),
                 'outcome' => $pack['outcome'] ?? null,
+                'baseline' => (bool) ($check['baseline'] ?? false),
             ];
 
             $existing = $this->existingRule($control, $packKey, $checkId);

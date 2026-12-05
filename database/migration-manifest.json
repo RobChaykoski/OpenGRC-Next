@@ -708,6 +708,10 @@
         {
             "name": "2026_12_03_220000_create_data_flows_table",
             "sha256": "d6ed7997915bdd60240994c17ca9e60c3af1490c682834c52c7d5ccc9574dfb3"
+        },
+        {
+            "name": "2026_12_04_160000_create_network_config_baselines_table",
+            "sha256": "2786330dd2937a08d3cf3de783f8643eb720b1975d52ec1cd292dcc8c684f2ad"
         }
     ]
 }

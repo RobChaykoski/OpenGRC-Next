@@ -44,6 +44,12 @@
                 'detail' => __('network_posture.table.device'),
                 'tone' => ($summary['failingDevices'] ?? 0) > 0 ? 'danger' : 'success',
             ],
+            [
+                'label' => __('network_posture.summary.drifting'),
+                'value' => $summary['drifting'] ?? 0,
+                'detail' => __('network_posture.summary.unbaselined', ['count' => $summary['unbaselined'] ?? 0]),
+                'tone' => ($summary['drifting'] ?? 0) > 0 ? 'danger' : 'success',
+            ],
         ];
 
         $toneClass = fn (string $tone): string => match ($tone) {
@@ -124,6 +130,7 @@
                                 <th class="px-3 py-2">{{ __('network_posture.table.captured') }}</th>
                                 <th class="px-3 py-2">{{ __('network_posture.table.collectors') }}</th>
                                 <th class="px-3 py-2">{{ __('network_posture.table.failing') }}</th>
+                                <th class="px-3 py-2">{{ __('network_posture.table.baseline') }}</th>
                                 <th class="px-3 py-2">{{ __('network_posture.table.config_changed') }}</th>
                             </tr>
                         </thead>
@@ -183,6 +190,20 @@
                                         <x-filament::badge :color="$device['failing'] > 0 ? 'danger' : 'success'">
                                             {{ $device['failing'] }}
                                         </x-filament::badge>
+                                    </td>
+                                    <td class="px-3 py-3">
+                                        @if ($device['drift'] === true)
+                                            <x-filament::badge color="danger">{{ __('network_posture.badges.drift') }}</x-filament::badge>
+                                        @elseif ($device['drift'] === false)
+                                            <x-filament::badge color="success">{{ __('network_posture.badges.approved') }}</x-filament::badge>
+                                        @else
+                                            <x-filament::badge color="gray">{{ __('network_posture.badges.no_baseline') }}</x-filament::badge>
+                                        @endif
+                                        @if ($device['baselineApprovedAt'] !== null)
+                                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                                {{ $device['baselineApprovedAt']->diffForHumans() }}
+                                            </p>
+                                        @endif
                                     </td>
                                     <td class="px-3 py-3 text-xs text-gray-500 dark:text-gray-400">
                                         {{ $device['configChangedAt']?->diffForHumans() ?? __('network_posture.badges.unknown') }}

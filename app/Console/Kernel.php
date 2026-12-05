@@ -75,6 +75,13 @@ class Kernel extends ConsoleKernel
             ->dailyAt('05:15')
             ->withoutOverlapping();
 
+        // Rules are only useful if they run. Validate after collection and after
+        // the network posture drop folder has had time to land, so a rule result
+        // exists before the assurance snapshot reads it.
+        $schedule->command('opengrc:evidence:validate')
+            ->dailyAt('05:45')
+            ->withoutOverlapping();
+
         // A hash chain nobody checks is a claim, not a control. Persist a run per
         // chain so a broken chain alerts and a stopped schedule is visible on the
         // dashboard instead of staying silently green.

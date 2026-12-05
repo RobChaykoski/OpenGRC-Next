@@ -92,6 +92,17 @@ worker.
     `opengrc:network:firmware:check` lists current, outdated, unsupported and
     unknown devices plus the series missing from the catalogue.
 
+11. **Configuration drift is measured against a human-approved hash.**
+    `network_config_baselines` stores the device external id, the approved
+    SHA-256, the approver, the approval time and a note. A person approves the
+    latest capture with `opengrc:network:baseline:approve`; re-approving updates
+    the same row. Only rules that declare `baseline: true` are enriched before
+    evaluation with `config.drift`; a device with no baseline is `Unknown`. The
+    baseline is an approval of a hash, not an audit of the configuration. A
+    changed hash fails `NET-CFG-001`, which maps through `CM-3` to
+    `CTRL-SDLC-001`. The page compares the latest hash with the current baseline
+    so an approval is visible immediately.
+
 ## Consequences
 
 - A failing device becomes a failed validation and a finding with the control
@@ -103,6 +114,8 @@ worker.
   percentages are computed over agent-capable assets only.
 - Firmware checks work fleet-wide from one reviewed catalogue. A stale or
   incomplete catalogue produces visible failures or `Unknown`, never a pass.
+- A configuration change after approval is drift and opens a finding. A device
+  with no approved baseline is `Unknown`, not approved by default.
 - The collector is the coverage boundary. A device it never reads is invisible,
   not compliant. The absence of a device is a scope question for NetBox/Ralph,
   not a pass.
@@ -143,6 +156,8 @@ worker.
 - `app/Services/Network/NetworkPostureIngestor.php` - ingest
 - `app/Services/Network/NetworkPostureDirectoryIngestor.php` - scheduled directory ingest
 - `app/Services/Network/NetworkPostureReport.php` - device and failing-check view
+- `app/Services/Network/NetworkConfigBaselineService.php` - approve and compare hashes
+- `app/Models/NetworkConfigBaseline.php` - the approved baseline record
 - `app/Filament/Pages/NetworkPosture.php` - the read-only page
 - `app/Services/Assets/AgentCoverageReport.php` - agentless device scoping and posture coverage
 - `config/agent_deployment.php` - the agentless type list and posture freshness window

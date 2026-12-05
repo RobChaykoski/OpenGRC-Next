@@ -16,6 +16,8 @@ return [
         'unreachable' => 'Unreachable',
         'failing_checks' => 'Failing checks',
         'failing_devices' => 'Devices with failures',
+        'drifting' => 'Drifting devices',
+        'unbaselined' => ':count without a baseline',
         'unreadable' => 'Unreadable collectors',
         'latest' => 'Latest capture',
     ],
@@ -28,6 +30,7 @@ return [
         'captured' => 'Last capture',
         'collectors' => 'Collectors',
         'failing' => 'Failing checks',
+        'baseline' => 'Baseline',
         'config_changed' => 'Config last changed',
         'empty' => 'No device has reported a network posture capture yet.',
     ],
@@ -47,6 +50,9 @@ return [
         'stale' => 'Stale',
         'unreachable' => 'Unreachable',
         'unknown' => 'Unknown',
+        'approved' => 'Approved',
+        'drift' => 'Drift',
+        'no_baseline' => 'No baseline',
     ],
 
     'collectors' => [

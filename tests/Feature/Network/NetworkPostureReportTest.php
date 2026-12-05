@@ -6,6 +6,7 @@ use App\Models\CanonicalControl;
 use App\Models\Control;
 use App\Models\Standard;
 use App\Services\Evidence\ControlValidator;
+use App\Services\Network\NetworkConfigBaselineService;
 use App\Services\Network\NetworkPostureIngestor;
 use App\Services\Network\NetworkPostureReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -92,6 +93,33 @@ class NetworkPostureReportTest extends TestCase
         $this->assertSame(1, $report['summary']['unreadableCollectors']);
     }
 
+    #[Test]
+    public function a_changed_config_hash_is_reported_as_drift(): void
+    {
+        $this->seedCatalogue();
+
+        $ingestor = app(NetworkPostureIngestor::class);
+        $document = $this->document();
+        $ingestor->ingest($document);
+
+        app(NetworkConfigBaselineService::class)->approve('edge-fw-01');
+
+        $document['capturedAt'] = now()->addHour()->toIso8601ZuluString();
+        $document['devices'][0]['lastSeenAt'] = now()->addHour()->toIso8601ZuluString();
+        $document['devices'][0]['config']['hash'] = 'sha256:'.str_repeat('b', 64);
+
+        $ingestor->ingest($document);
+
+        $report = app(NetworkPostureReport::class)->build();
+        $devices = collect($report['devices'])->keyBy('identifier');
+
+        $this->assertTrue($devices['edge-fw-01']['drift']);
+        $this->assertNotNull($devices['edge-fw-01']['baselineApprovedAt']);
+        $this->assertNull($devices['edge-fw-02']['drift']);
+        $this->assertSame(1, $report['summary']['drifting']);
+        $this->assertSame(1, $report['summary']['unbaselined']);
+    }
+
     private function seedCatalogue(): void
     {
         $standard = Standard::factory()->create(['code' => 'NIST-800-53r5']);
@@ -103,7 +131,7 @@ class NetworkPostureReportTest extends TestCase
             'frequency' => 'weekly',
         ]);
 
-        foreach (['CM-6', 'SC-8', 'AC-17', 'IA-5', 'IA-2', 'AU-2', 'AU-8', 'SC-7', 'SI-2'] as $code) {
+        foreach (['CM-6', 'CM-3', 'SC-8', 'AC-17', 'IA-5', 'IA-2', 'AU-2', 'AU-8', 'SC-7', 'SI-2'] as $code) {
             Control::factory()
                 ->create(['code' => $code, 'standard_id' => $standard->getKey()])
                 ->canonicalOutcomes()

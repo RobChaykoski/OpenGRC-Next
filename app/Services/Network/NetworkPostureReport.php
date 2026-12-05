@@ -26,6 +26,8 @@ final class NetworkPostureReport
      */
     public const FRESH_FOR_DAYS = 7;
 
+    public function __construct(private readonly NetworkConfigBaselineService $baselines) {}
+
     /**
      * @return array{
      *     devices: list<array<string, mixed>>,
@@ -138,6 +140,9 @@ final class NetworkPostureReport
             fn (ControlValidation $validation): bool => $validation->status === ControlStatus::Failed,
         ));
 
+        $configHash = $this->string(data_get($payload, 'config.hash'));
+        $baseline = $this->baselines->forExternalId($unit);
+
         return [
             'identifier' => $this->identifier($payload, $unit),
             'externalId' => $unit,
@@ -148,7 +153,9 @@ final class NetworkPostureReport
             'capturedAt' => $capturedAt,
             'fresh' => $capturedAt !== null && $capturedAt->gte(CarbonImmutable::now()->subDays(self::FRESH_FOR_DAYS)),
             'configChangedAt' => $this->date(data_get($payload, 'config.lastChangedAt')),
-            'configHash' => $this->string(data_get($payload, 'config.hash')),
+            'configHash' => $configHash,
+            'drift' => $this->baselines->drift($configHash, $baseline),
+            'baselineApprovedAt' => $baseline?->approved_at,
             'reachable' => (bool) ($payload['reachable'] ?? true),
             'collectors' => $collectors,
             'unreadable' => $unreadable,
@@ -222,6 +229,8 @@ final class NetworkPostureReport
         $fresh = count(array_filter($devices, fn (array $device): bool => $device['fresh'] === true));
         $unreachable = count(array_filter($devices, fn (array $device): bool => $device['reachable'] === false));
         $failingDevices = count(array_filter($devices, fn (array $device): bool => $device['failing'] > 0));
+        $drifting = count(array_filter($devices, fn (array $device): bool => $device['drift'] === true));
+        $unbaselined = count(array_filter($devices, fn (array $device): bool => $device['drift'] === null));
 
         $unreadableByName = [];
 
@@ -249,6 +258,8 @@ final class NetworkPostureReport
             'unreadableByName' => $unreadableByName,
             'failingChecks' => count($failures),
             'failingDevices' => $failingDevices,
+            'drifting' => $drifting,
+            'unbaselined' => $unbaselined,
             'latestCapturedAt' => $latestCapturedAt,
         ];
     }

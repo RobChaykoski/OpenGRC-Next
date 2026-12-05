@@ -54,7 +54,7 @@ class NetworkPosturePageTest extends TestCase
             'frequency' => 'weekly',
         ]);
 
-        foreach (['CM-6', 'SC-8', 'AC-17', 'IA-5', 'IA-2', 'AU-2', 'AU-8', 'SC-7', 'SI-2'] as $code) {
+        foreach (['CM-6', 'CM-3', 'SC-8', 'AC-17', 'IA-5', 'IA-2', 'AU-2', 'AU-8', 'SC-7', 'SI-2'] as $code) {
             Control::factory()
                 ->create(['code' => $code, 'standard_id' => $standard->getKey()])
                 ->canonicalOutcomes()
@@ -84,6 +84,7 @@ class NetworkPosturePageTest extends TestCase
             ->assertSee(__('network_posture.title'))
             ->assertSee('edge-fw-01')
             ->assertSee('edge-fw-02')
+            ->assertSee(__('network_posture.badges.no_baseline'))
             ->assertSee(__('network_posture.failures.heading'))
             ->assertSee('Telnet management is disabled')
             ->assertDontSee('network_posture.failures.heading');
