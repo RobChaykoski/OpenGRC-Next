@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
         $this->call(VendorSurveyTemplatesSeeder::class);
         $this->call(TrustCenterContentBlockSeeder::class);
         $this->call(PublicationDlpSeeder::class);
+        $this->call(PracticeSeeder::class);
 
     }
 }

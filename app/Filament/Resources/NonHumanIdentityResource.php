@@ -37,11 +37,11 @@ class NonHumanIdentityResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-key';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Entities';
+    protected static string|\UnitEnum|null $navigationGroup = 'Registers';
 
     protected static ?int $navigationSort = 37;
 
-    protected static ?string $navigationLabel = 'Non-human identities';
+    protected static ?string $navigationLabel = 'Service accounts & keys';
 
     protected static ?string $modelLabel = 'Non-human identity';
 

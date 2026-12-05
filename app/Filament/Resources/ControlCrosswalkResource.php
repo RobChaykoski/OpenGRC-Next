@@ -43,13 +43,13 @@ class ControlCrosswalkResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-arrows-right-left';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Entities';
+    protected static string|\UnitEnum|null $navigationGroup = 'Registers';
 
     protected static ?int $navigationSort = 43;
 
     public static function getNavigationLabel(): string
     {
-        return 'Control crosswalks';
+        return 'Framework mappings';
     }
 
     public static function getModelLabel(): string
@@ -59,7 +59,7 @@ class ControlCrosswalkResource extends Resource
 
     public static function getPluralModelLabel(): string
     {
-        return 'Control crosswalks';
+        return 'Framework mappings';
     }
 
     public static function form(Schema $schema): Schema

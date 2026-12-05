@@ -41,7 +41,7 @@ class EvidenceSourceResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-server-stack';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'System';
+    protected static string|\UnitEnum|null $navigationGroup = 'Evidence';
 
     protected static ?int $navigationSort = 39;
 

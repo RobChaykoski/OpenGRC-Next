@@ -7,6 +7,7 @@ use App\Filament\Widgets\ComplianceOperationsWidget;
 use App\Filament\Widgets\ContinuousVerificationWidget;
 use App\Filament\Widgets\ControlsStatsWidget;
 use App\Filament\Widgets\ImplementationsStatsWidget;
+use App\Filament\Widgets\OutcomeMetricsWidget;
 use App\Filament\Widgets\StatsOverview;
 use App\Filament\Widgets\ToDoListWidget;
 
@@ -23,6 +24,7 @@ class Dashboard extends TabbedPage
     public function getWidgets(): array
     {
         return [
+            OutcomeMetricsWidget::class,
             StatsOverview::class,
             ComplianceOperationsWidget::class,
             ContinuousVerificationWidget::class,

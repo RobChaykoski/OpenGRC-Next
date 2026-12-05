@@ -82,6 +82,13 @@ class Kernel extends ConsoleKernel
             ->dailyAt('05:45')
             ->withoutOverlapping();
 
+        // The dashboard reads the latest outcome metric snapshot. Warm it after
+        // validation so a number is never computed from last night's evidence
+        // while the ledger already holds a newer measurement.
+        $schedule->command('opengrc:metrics:refresh')
+            ->dailyAt('05:50')
+            ->withoutOverlapping();
+
         // A hash chain nobody checks is a claim, not a control. Persist a run per
         // chain so a broken chain alerts and a stopped schedule is visible on the
         // dashboard instead of staying silently green.

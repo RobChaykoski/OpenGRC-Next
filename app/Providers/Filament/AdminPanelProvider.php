@@ -19,6 +19,7 @@ use Exception;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -69,6 +70,16 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotificationsPolling('30s')
             ->readOnlyRelationManagersOnResourceViewPagesByDefault(false)
             ->sidebarCollapsibleOnDesktop()
+            ->navigationGroups([
+                'Settings' => NavigationGroup::make('Settings')->label(__('navigation.groups.settings')),
+                'System' => NavigationGroup::make('System')->label(__('navigation.groups.system')),
+                'People' => NavigationGroup::make('People')->label(__('navigation.groups.people')),
+                'Framework data' => NavigationGroup::make('Framework data')->label(__('navigation.groups.framework_data')),
+                'Evidence' => NavigationGroup::make('Evidence')->label(__('navigation.groups.evidence')),
+                'DLP' => NavigationGroup::make('DLP')->label(__('navigation.groups.dlp')),
+                'Operations' => NavigationGroup::make('Operations')->label(__('navigation.groups.operations')),
+                'Data Manager' => NavigationGroup::make('Data Manager')->label(__('navigation.groups.data_manager')),
+            ])
             // No SPA here: the "Back to OpenGRC" link crosses into the app
             // panel, and SPA navigation does not hand off cleanly between panels.
             ->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\\Filament\\Admin\\Resources')

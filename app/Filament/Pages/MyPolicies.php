@@ -19,9 +19,9 @@ class MyPolicies extends Page
 {
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-check-badge';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Entities';
+    protected static string|\UnitEnum|null $navigationGroup = 'My work';
 
-    protected static ?int $navigationSort = 45;
+    protected static ?int $navigationSort = 20;
 
     protected static ?string $slug = 'my-policies';
 

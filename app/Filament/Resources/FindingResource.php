@@ -50,7 +50,7 @@ class FindingResource extends Resource
 
     public static function getNavigationGroup(): string
     {
-        return __('finding.navigation.group');
+        return 'Registers';
     }
 
     public static function getModelLabel(): string

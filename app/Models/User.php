@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ResponseStatus;
 use App\Enums\UserRole;
+use DutchCodingCompany\FilamentSocialite\Models\SocialiteUser;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -74,6 +75,23 @@ class User extends Authenticatable implements Commenter, FilamentUser
         'password' => 'hashed',
         'role' => UserRole::class,
     ];
+
+    protected static function booted(): void
+    {
+        // A soft-deleted user must not keep an SSO link. The database cascade
+        // handles a hard delete; this covers SoftDeletes as well.
+        static::deleting(function (User $user): void {
+            $user->socialiteUsers()->delete();
+        });
+    }
+
+    /**
+     * The provider links that can sign this user in.
+     */
+    public function socialiteUsers(): HasMany
+    {
+        return $this->hasMany(SocialiteUser::class);
+    }
 
     /**
      * Update the user's last activity timestamp.

@@ -23,7 +23,7 @@ class ActivityLog extends Page implements HasTable
 
     protected static ?int $navigationSort = 850;
 
-    protected static string|\UnitEnum|null $navigationGroup = 'System';
+    protected static string|\UnitEnum|null $navigationGroup = 'Operations';
 
     public static function getNavigationLabel(): string
     {

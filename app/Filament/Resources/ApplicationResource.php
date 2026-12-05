@@ -46,7 +46,7 @@ class ApplicationResource extends Resource
 
     public static function getNavigationGroup(): string
     {
-        return __('Entities');
+        return 'Registers';
     }
 
     public static function getModelLabel(): string

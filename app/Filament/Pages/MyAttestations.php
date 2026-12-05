@@ -20,9 +20,9 @@ class MyAttestations extends Page
 {
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-check-badge';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Entities';
+    protected static string|\UnitEnum|null $navigationGroup = 'My work';
 
-    protected static ?int $navigationSort = 46;
+    protected static ?int $navigationSort = 30;
 
     protected static ?string $slug = 'my-attestations';
 

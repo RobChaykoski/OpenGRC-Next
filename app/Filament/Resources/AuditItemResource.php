@@ -33,7 +33,7 @@ class AuditItemResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-inbox-arrow-down';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Foundations';
+    protected static string|\UnitEnum|null $navigationGroup = 'Compliance';
 
     protected static bool $shouldRegisterNavigation = false;
 

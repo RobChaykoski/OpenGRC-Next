@@ -37,7 +37,7 @@ class DlpSuppressionResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-bell-slash';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'System';
+    protected static string|\UnitEnum|null $navigationGroup = 'DLP';
 
     protected static ?int $navigationSort = 45;
 

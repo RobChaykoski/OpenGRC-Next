@@ -18,7 +18,7 @@ class ApiDocumentation extends Page
 
     protected static ?int $navigationSort = 900;
 
-    protected static string|\UnitEnum|null $navigationGroup = 'System';
+    protected static string|\UnitEnum|null $navigationGroup = 'Operations';
 
     public string $documentationHtml = '';
 

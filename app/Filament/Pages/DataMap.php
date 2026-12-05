@@ -16,6 +16,8 @@ class DataMap extends Page
 {
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-share';
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'data-map';
@@ -29,7 +31,7 @@ class DataMap extends Page
 
     public static function getNavigationGroup(): string|\UnitEnum|null
     {
-        return __('discovery.navigation.group');
+        return 'Exposure';
     }
 
     public function getTitle(): string

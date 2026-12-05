@@ -8,6 +8,7 @@ use App\Models\CanonicalFramework;
 use App\Services\Assurance\FrameworkGapReport;
 use App\Services\Scoping\AssuranceScore;
 use App\Services\Scoping\CanonicalOutcomeCoverage;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Toggle;
 use Filament\Pages\Page;
 use Filament\Tables\Columns\TextColumn;
@@ -52,17 +53,28 @@ class FrameworkMatrix extends Page implements HasTable
 
     public static function getNavigationLabel(): string
     {
-        return __('assurance.navigation.label');
+        return 'Coverage';
     }
 
     public static function getNavigationGroup(): string
     {
-        return __('assurance.navigation.group');
+        return 'Compliance';
     }
 
     public function getTitle(): string
     {
         return __('assurance.page.title');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('architecture')
+                ->label(__('security_architecture.navigation'))
+                ->icon('heroicon-o-building-office-2')
+                ->color('gray')
+                ->url(fn (): string => SecurityArchitecture::getUrl(['framework' => $this->framework])),
+        ];
     }
 
     public function mount(): void

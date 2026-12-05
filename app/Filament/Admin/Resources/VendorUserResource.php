@@ -58,7 +58,7 @@ class VendorUserResource extends Resource
 
     public static function getNavigationGroup(): string
     {
-        return __('navigation.groups.system');
+        return 'People';
     }
 
     public static function form(Schema $schema): Schema

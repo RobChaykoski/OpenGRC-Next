@@ -37,6 +37,8 @@ php artisan test                 # PHPUnit/Pest suite
 php artisan opengrc:doctor       # runtime, config, database and build health
 php artisan opengrc:migrations:manifest  # regenerate after adding a migration
 php artisan opengrc:evidence:verify      # verify evidence hashes and ledger chains
+php artisan opengrc:language:audit       # validate practice language layers; --publish gates publication
+php artisan opengrc:metrics:refresh      # recompute the outcome metric projections
 php artisan opengrc:scope profile.json   # framework/control scoping from an organization profile
 php artisan opengrc:framework-import --list   # available control libraries
 php artisan opengrc:framework-audit  # framework data vs provenance register

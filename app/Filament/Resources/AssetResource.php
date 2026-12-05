@@ -60,7 +60,7 @@ class AssetResource extends Resource
 
     protected static ?string $navigationLabel = 'Assets';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Entities';
+    protected static string|\UnitEnum|null $navigationGroup = 'Registers';
 
     protected static ?string $recordTitleAttribute = 'name';
 

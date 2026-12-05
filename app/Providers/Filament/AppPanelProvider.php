@@ -6,6 +6,7 @@ use App\Filament\Pages\Auth\Login;
 use App\Http\Middleware\EnforceAccessRules;
 use App\Http\Middleware\RequireTwoFactorAuthentication;
 use App\Models\User;
+use App\Services\Auth\AuthentikIdentityPolicy;
 use DB;
 use DutchCodingCompany\FilamentSocialite\FilamentSocialitePlugin;
 use DutchCodingCompany\FilamentSocialite\Provider;
@@ -13,6 +14,7 @@ use Exception;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -153,10 +155,22 @@ class AppPanelProvider extends PanelProvider
                     // Link an IdP identity to an existing OpenGRC account by
                     // email. Unknown identities are refused rather than
                     // auto-provisioned: the panel grants real GRC access.
-                    ->resolveUserUsing(fn (string $provider, SocialiteUserContract $oauthUser) => User::query()
-                        ->where('email', $oauthUser->getEmail())
-                        ->whereNull('deleted_at')
-                        ->first())
+                    ->resolveUserUsing(function (string $provider, SocialiteUserContract $oauthUser) {
+                        if ($provider === 'authentik' && ! app(AuthentikIdentityPolicy::class)->allows($oauthUser)) {
+                            return null;
+                        }
+
+                        $email = $oauthUser->getEmail();
+
+                        if (blank($email)) {
+                            return null;
+                        }
+
+                        return User::query()
+                            ->where('email', $email)
+                            ->whereNull('deleted_at')
+                            ->first();
+                    })
                     ->registration(fn (string $provider, SocialiteUserContract $oauthUser, ?Authenticatable $user) => $user !== null)
                     ->rememberLogin(true),
             ])
@@ -173,9 +187,11 @@ class AppPanelProvider extends PanelProvider
                 fn () => view('filament.app.sidebar-bottom-links')
             )
             ->navigationGroups([
-                'Foundations',
-                'Entities',
-                'Access governance',
+                'My work' => NavigationGroup::make('My work')->label(__('navigation.groups.my_work')),
+                'Compliance' => NavigationGroup::make('Compliance')->label(__('navigation.groups.compliance')),
+                'Registers' => NavigationGroup::make('Registers')->label(__('navigation.groups.registers')),
+                'Access' => NavigationGroup::make('Access')->label(__('navigation.groups.access')),
+                'Exposure' => NavigationGroup::make('Exposure')->label(__('navigation.groups.exposure')),
             ])
             ->navigationItems([
                 NavigationItem::make('Administration')

@@ -37,7 +37,7 @@ class ProtectedResourceResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-circle-stack';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Access governance';
+    protected static string|\UnitEnum|null $navigationGroup = 'Access';
 
     protected static ?int $navigationSort = 10;
 

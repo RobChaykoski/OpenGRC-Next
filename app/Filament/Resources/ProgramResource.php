@@ -51,7 +51,7 @@ class ProgramResource extends Resource
 
     public static function getNavigationGroup(): string
     {
-        return __('navigation.groups.foundations');
+        return 'Compliance';
     }
 
     public static function getModelLabel(): string

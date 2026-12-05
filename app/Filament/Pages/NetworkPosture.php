@@ -38,7 +38,7 @@ class NetworkPosture extends Page
 
     public static function getNavigationGroup(): string|\UnitEnum|null
     {
-        return __('discovery.navigation.group');
+        return 'Exposure';
     }
 
     public function getTitle(): string

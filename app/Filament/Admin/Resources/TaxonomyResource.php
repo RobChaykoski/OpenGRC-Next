@@ -30,7 +30,7 @@ class TaxonomyResource extends Resource
 
     protected static ?string $navigationLabel = 'Taxonomy Types';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'System';
+    protected static string|\UnitEnum|null $navigationGroup = 'Framework data';
 
     protected static ?int $navigationSort = 30;
 

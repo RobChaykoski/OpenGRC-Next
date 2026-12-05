@@ -72,7 +72,7 @@ class ControlResource extends Resource
 
     public static function getNavigationGroup(): string
     {
-        return __('control.navigation.group');
+        return 'Compliance';
     }
 
     public static function getModelLabel(): string

@@ -24,12 +24,12 @@ class DataPosture extends Page
 
     public static function getNavigationLabel(): string
     {
-        return __('dspm.navigation');
+        return 'Data exposure';
     }
 
     public static function getNavigationGroup(): string|\UnitEnum|null
     {
-        return __('discovery.navigation.group');
+        return 'Exposure';
     }
 
     public function getTitle(): string

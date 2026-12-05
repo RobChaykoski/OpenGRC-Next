@@ -55,7 +55,7 @@ class RiskResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('risk-management.navigation_label');
+        return 'Risk';
     }
 
     public static function form(Schema $schema): Schema

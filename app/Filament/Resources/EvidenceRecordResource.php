@@ -36,12 +36,12 @@ class EvidenceRecordResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('evidence.navigation.records');
+        return 'Evidence';
     }
 
     public static function getNavigationGroup(): string
     {
-        return __('evidence.navigation.group');
+        return 'Registers';
     }
 
     public static function getModelLabel(): string

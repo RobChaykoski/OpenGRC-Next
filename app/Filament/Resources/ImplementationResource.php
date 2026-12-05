@@ -73,12 +73,12 @@ class ImplementationResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('implementation.navigation.label');
+        return 'How we meet it';
     }
 
     public static function getNavigationGroup(): string
     {
-        return __('implementation.navigation.group');
+        return 'Compliance';
     }
 
     public static function form(Schema $schema): Schema

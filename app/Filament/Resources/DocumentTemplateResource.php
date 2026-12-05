@@ -46,7 +46,7 @@ class DocumentTemplateResource extends Resource
 
     public static function getNavigationGroup(): string
     {
-        return 'Entities';
+        return 'Registers';
     }
 
     public static function getModelLabel(): string

@@ -712,6 +712,18 @@
         {
             "name": "2026_12_04_160000_create_network_config_baselines_table",
             "sha256": "2786330dd2937a08d3cf3de783f8643eb720b1975d52ec1cd292dcc8c684f2ad"
+        },
+        {
+            "name": "2026_12_05_100000_create_outcome_metric_snapshots_table",
+            "sha256": "f88d5a4c5cc8815428de0bc7c55f514663f97bccdf141c6a4b597c87d1d0b49c"
+        },
+        {
+            "name": "2026_12_05_110000_create_practices_and_plain_language_tables",
+            "sha256": "2c9d0764d9389acedb9c7596323601c22161271363ad2e863e2751c62bf4ce60"
+        },
+        {
+            "name": "2026_12_05_120000_add_user_foreign_key_to_socialite_users",
+            "sha256": "d5610511cca82cde6d69e93a94580642b466af9fb03ca375c3aee18062a0cac3"
         }
     ]
 }

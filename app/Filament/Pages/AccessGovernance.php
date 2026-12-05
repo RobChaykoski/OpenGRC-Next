@@ -9,7 +9,7 @@ class AccessGovernance extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-lock-closed';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Access governance';
+    protected static string|\UnitEnum|null $navigationGroup = 'Access';
 
     protected static ?int $navigationSort = 1;
 

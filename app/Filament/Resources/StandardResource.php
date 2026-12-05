@@ -58,12 +58,12 @@ class StandardResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('standard.navigation.label');
+        return 'Frameworks';
     }
 
     public static function getNavigationGroup(): string
     {
-        return __('standard.navigation.group');
+        return 'Compliance';
     }
 
     public static function getModelLabel(): string

@@ -16,7 +16,7 @@ class DlpQuality extends Page
 {
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-adjustments-horizontal';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Discovery';
+    protected static string|\UnitEnum|null $navigationGroup = 'Exposure';
 
     protected static ?int $navigationSort = 3;
 
@@ -26,7 +26,7 @@ class DlpQuality extends Page
 
     public static function getNavigationLabel(): string
     {
-        return 'DLP quality';
+        return 'Detection quality';
     }
 
     public function getTitle(): string

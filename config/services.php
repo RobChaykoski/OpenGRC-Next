@@ -64,6 +64,7 @@ return [
         'client_id' => env('AUTHENTIK_CLIENT_ID'),
         'client_secret' => env('AUTHENTIK_CLIENT_SECRET'),
         'redirect' => env('AUTHENTIK_REDIRECT_URI'),
+        'require_verified_email' => env('AUTHENTIK_REQUIRE_VERIFIED_EMAIL', true),
     ],
 
 ];

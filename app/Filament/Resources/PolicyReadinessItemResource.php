@@ -37,12 +37,12 @@ class PolicyReadinessItemResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('policy_readiness.navigation.label');
+        return 'Policy gaps';
     }
 
     public static function getNavigationGroup(): string
     {
-        return __('policy_readiness.navigation.group');
+        return 'Registers';
     }
 
     public static function getModelLabel(): string

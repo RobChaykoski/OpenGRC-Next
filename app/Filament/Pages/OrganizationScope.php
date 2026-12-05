@@ -55,12 +55,12 @@ class OrganizationScope extends Page implements HasForms
 
     public static function getNavigationLabel(): string
     {
-        return __('scoping.navigation');
+        return 'What applies to us';
     }
 
     public static function getNavigationGroup(): string|\UnitEnum|null
     {
-        return __('scoping.navigation_group');
+        return 'Compliance';
     }
 
     public function getTitle(): string

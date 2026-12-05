@@ -69,7 +69,7 @@ class Assistant extends Page
 
     public static function getNavigationGroup(): string|\UnitEnum|null
     {
-        return __('assistant.navigation.group');
+        return 'Compliance';
     }
 
     public function getTitle(): string

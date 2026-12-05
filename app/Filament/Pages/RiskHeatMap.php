@@ -17,6 +17,8 @@ class RiskHeatMap extends Page
 {
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-squares-2x2';
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 4;
 
     protected static ?string $slug = 'risk-heat-map';
@@ -30,7 +32,7 @@ class RiskHeatMap extends Page
 
     public static function getNavigationGroup(): string|\UnitEnum|null
     {
-        return 'Entities';
+        return 'Registers';
     }
 
     public function getTitle(): string

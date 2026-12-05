@@ -30,7 +30,9 @@ class AccessDecisionResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-magnifying-glass';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Access governance';
+    protected static bool $shouldRegisterNavigation = false;
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Access';
 
     protected static ?int $navigationSort = 40;
 

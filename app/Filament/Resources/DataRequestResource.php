@@ -44,7 +44,7 @@ class DataRequestResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Foundations';
+    protected static string|\UnitEnum|null $navigationGroup = 'Compliance';
 
     protected static bool $shouldRegisterNavigation = false;
 

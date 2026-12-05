@@ -48,12 +48,12 @@ class MissedAssets extends Page
 
     public static function getNavigationLabel(): string
     {
-        return __('coverage.navigation');
+        return 'Asset coverage';
     }
 
     public static function getNavigationGroup(): string|\UnitEnum|null
     {
-        return __('discovery.navigation.group');
+        return 'Exposure';
     }
 
     public function getTitle(): string

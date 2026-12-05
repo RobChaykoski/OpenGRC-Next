@@ -6,6 +6,17 @@ return [
         'system' => 'System',
         'settings' => 'Settings',
         'foundations' => 'Foundations',
+        'my_work' => 'My work',
+        'compliance' => 'Compliance',
+        'registers' => 'Registers',
+        'access' => 'Access',
+        'exposure' => 'Exposure',
+        'people' => 'People',
+        'framework_data' => 'Framework data',
+        'evidence' => 'Evidence',
+        'dlp' => 'DLP',
+        'operations' => 'Operations',
+        'data_manager' => 'Data manager',
     ],
 
     // Resource Labels
@@ -25,6 +36,7 @@ return [
     // Menu Items
     'menu' => [
         'todo' => 'To Do',
+        'my_tasks' => 'My tasks',
     ],
 
     // Settings Labels

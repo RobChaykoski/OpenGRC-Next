@@ -40,7 +40,7 @@ class ModelArtifactResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cpu-chip';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Entities';
+    protected static string|\UnitEnum|null $navigationGroup = 'Registers';
 
     protected static ?int $navigationSort = 39;
 
@@ -48,7 +48,7 @@ class ModelArtifactResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return __('model_artifact.navigation.label');
+        return 'AI systems';
     }
 
     public static function getModelLabel(): string

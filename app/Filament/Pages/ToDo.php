@@ -18,11 +18,15 @@ class ToDo extends Page implements HasTable
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-check-circle';
 
+    protected static string|\UnitEnum|null $navigationGroup = 'My work';
+
+    protected static ?int $navigationSort = 10;
+
     protected string $view = 'filament.pages.to-do';
 
     public static function getNavigationLabel(): string
     {
-        return __('navigation.menu.todo');
+        return __('navigation.menu.my_tasks');
     }
 
     public static function getNavigationBadge(): ?string

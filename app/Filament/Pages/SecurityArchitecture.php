@@ -19,6 +19,8 @@ class SecurityArchitecture extends Page
 {
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-office-2';
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 31;
 
     protected static ?string $slug = 'security-architecture';
@@ -35,7 +37,7 @@ class SecurityArchitecture extends Page
 
     public static function getNavigationGroup(): string|\UnitEnum|null
     {
-        return 'Foundations';
+        return 'Compliance';
     }
 
     public function getTitle(): string

@@ -36,7 +36,7 @@ class DiscoveryFindingResource extends Resource
 
     public static function getNavigationGroup(): string|\UnitEnum|null
     {
-        return __('discovery.navigation.group');
+        return 'Exposure';
     }
 
     public static function getNavigationLabel(): string

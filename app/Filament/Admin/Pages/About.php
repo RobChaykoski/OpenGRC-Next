@@ -24,7 +24,7 @@ class About extends Page
 
     protected static ?int $navigationSort = 1000;
 
-    protected static string|\UnitEnum|null $navigationGroup = 'System';
+    protected static string|\UnitEnum|null $navigationGroup = 'Operations';
 
     public array $version = [];
 

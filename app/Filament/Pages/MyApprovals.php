@@ -22,9 +22,9 @@ class MyApprovals extends Page
 {
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-check';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Entities';
+    protected static string|\UnitEnum|null $navigationGroup = 'My work';
 
-    protected static ?int $navigationSort = 48;
+    protected static ?int $navigationSort = 40;
 
     protected static ?string $slug = 'my-approvals';
 

@@ -40,7 +40,7 @@ class AccessPolicyResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-shield-check';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Access governance';
+    protected static string|\UnitEnum|null $navigationGroup = 'Access';
 
     protected static ?int $navigationSort = 20;
 

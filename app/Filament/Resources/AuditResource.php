@@ -61,7 +61,7 @@ class AuditResource extends Resource
 
     public static function getNavigationGroup(): string
     {
-        return __('audit.navigation.group');
+        return 'Compliance';
     }
 
     public static function form(Schema $schema): Schema

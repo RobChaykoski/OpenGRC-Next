@@ -38,7 +38,7 @@ class ExerciseResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-play-circle';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Entities';
+    protected static string|\UnitEnum|null $navigationGroup = 'Registers';
 
     protected static ?int $navigationSort = 41;
 

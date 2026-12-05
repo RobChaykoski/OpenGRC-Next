@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\RiskResource\Pages;
 
+use App\Filament\Pages\RiskHeatMap;
 use App\Filament\Resources\RiskResource;
 use App\Filament\Resources\RiskResource\Widgets\InherentRisk;
 use App\Filament\Resources\RiskResource\Widgets\ResidualRisk;
@@ -41,6 +42,11 @@ class ListRisks extends ListRecords
     {
         return [
             CreateAction::make()->label('Track New Risk'),
+            Action::make('risk_heat_map')
+                ->label('Risk heat map')
+                ->icon('heroicon-o-squares-2x2')
+                ->color('gray')
+                ->url(RiskHeatMap::getUrl()),
             Action::make('download_risk_report')
                 ->label('Download Risk Report')
                 ->icon('heroicon-o-document-arrow-down')
