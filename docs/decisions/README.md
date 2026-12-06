@@ -87,3 +87,4 @@ What gets easier, what gets harder, and what we accept as debt.
 | [0063](0063-governance-data-map.md) | The governance data map is a relational read model rendered with Cytoscape | accepted |
 | [0064](0064-network-posture-evidence.md) | Network posture is device facts and versioned rules, not a scanner in OpenGRC | accepted |
 | [0065](0065-practice-first-language-layers.md) | Practice is the operational truth; four language layers gate publication | accepted |
+| [0066](0066-stig-checklist-evidence-ingestion.md) | STIG checklists are ingested as artefacts; OpenRMF is a reference, not a dependency | proposed |
