@@ -49,6 +49,7 @@ important controls and 2 for the rest.
 | Findings and remediation | Yes: triage queue, severity, owner, due date, status, risk link and linked remediation tasks; automated from validation | 3 | `docs/grc/findings-and-remediation.md`, `docs/grc/remediation-tasks.md` |
 | Scanner assessment import | Yes: SARIF 2.1, report hash, deduplicated findings, application/asset link | 3 | `docs/integrations/assessment-sarif.md` |
 | CSET assessment import | Yes: PCII-scrubbed JSON, counts, observations as findings; no CSET score or question bank | 3 | `docs/integrations/cset.md` |
+| STIG checklist evidence | Partial: `.ckl` and XCCDF ingest, per-control summaries, benchmark-scoped rules and rule import, content-hash archive, generated DISA CCI map (base controls); no `.nessus`, no enhancement mapping | 3 | `docs/integrations/stig-checklist.md`, ADR 0066 |
 | Control testing cadence | Yes: last/next test dates, overdue filter, `opengrc:controls:testing` report, daily in-app owner reminders and opt-in admin escalation | 3 | `docs/grc/control-testing.md` |
 | Control owner attestations | Yes: per-implementation request, owner statement, decline and expiry; no campaign engine | 3 | `docs/grc/control-attestations.md` |
 | Metrics and reporting | Partial: widgets, exports, AI summaries and a risk heat map; no scorecard builder | 2 | `docs/grc/risk-methodology.md` |
@@ -149,6 +150,21 @@ an audit.
     connector exists, attach another source's export to the relevant control and
     keep raw prompts and tool arguments out of the record. See
     `docs/integrations/ai-agent-runtime.md`.
+16. **STIG checklist evidence is partially ingested.** `opengrc:stig:ingest`
+    reads a DISA STIG Viewer `.ckl` and an XCCDF SCAP result, stores append-only
+    evidence per host and benchmark, archives the file by hash and records a
+    per-control summary. `opengrc:stig:rules:import` generates one
+    benchmark-scoped rule per mapped control, so a failing check opens a finding
+    and a passing benchmark does not mask another. A scan records its coverage
+    (evaluated rules over benchmark rules) and never looks like a complete
+    benchmark. Nessus ACAS patch scans are not imported, the CCI-to-control map
+    is generated from DISA's list (3,835 of 5,137 CCIs) and maps to base
+    controls only, and every STIG finding is raised at medium severity. A
+    control a benchmark does not carry reports `Unknown`, not a pass. A checklist
+    does not reliably say whether a status came from a scan or a person: record
+    it with `--origin` and treat an unattributed file as attestation-level
+    evidence. See `docs/integrations/stig-checklist.md` and
+    `docs/decisions/0066-stig-checklist-evidence-ingestion.md`.
 
 Each gap has a documented workaround. Say so in your own programme documentation
 rather than pretending the tool covers it.
@@ -190,6 +206,7 @@ The playbook for the full operating rhythm is in `docs/grc/program-playbook.md`.
 | deps.dev and Scorecard enrichment | `docs/integrations/deps-dev.md` |
 | Observable enrichment boundary | `docs/integrations/observable-enrichment.md` |
 | CSET assessment import | `docs/integrations/cset.md` |
+| STIG checklist ingestion | `docs/integrations/stig-checklist.md`; the OpenRMF boundary is ADR 0066 |
 | Guidance and advisory register | `docs/grc/guidance-register.md` |
 | Evidence and integrity | `docs/grc/evidence-standard.md` |
 | Policy readiness register | `docs/grc/policy-readiness.md` |

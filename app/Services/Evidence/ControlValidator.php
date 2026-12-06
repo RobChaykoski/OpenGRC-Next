@@ -127,6 +127,7 @@ class ControlValidator
     ): Collection {
         $evidenceType = data_get($rule->definition, 'match.evidence_type');
         $sourceId = $rule->source_id ?? $onlySource?->getKey();
+        $benchmarkSlugs = $this->benchmarkSlugs($rule);
 
         return EvidenceRecord::query()
             ->when(is_numeric($sourceId), fn ($query) => $query->where('source_id', (int) $sourceId))
@@ -138,6 +139,14 @@ class ControlValidator
                 fn ($query) => $query->where('evidence_type', $evidenceType),
                 fn ($query) => $query->where('control_id', $rule->control_id)
             )
+            // A rule may be scoped to a benchmark. Without this, a Windows rule
+            // would evaluate a Linux checklist and report the missing control as
+            // Unknown, which looks like a gap in the host rather than a rule that
+            // does not apply.
+            ->when(
+                $benchmarkSlugs !== [],
+                fn ($query) => $query->whereIn('payload->benchmark->slug', $benchmarkSlugs)
+            )
             ->orderByDesc('collected_at')
             ->orderByDesc('id')
             ->get()
@@ -148,6 +157,25 @@ class ControlValidator
             // being validated as two different assets.
             ->unique(fn (EvidenceRecord $record) => $record->external_id)
             ->values();
+    }
+
+    /**
+     * Benchmark slugs a rule is scoped to. Empty means every benchmark.
+     *
+     * @return list<string>
+     */
+    protected function benchmarkSlugs(ControlValidationRule $rule): array
+    {
+        $slugs = data_get($rule->definition, 'match.benchmark_slug');
+
+        if (! is_array($slugs)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            array_map(fn (mixed $slug): string => is_string($slug) ? trim($slug) : '', $slugs),
+            fn (string $slug): bool => $slug !== '',
+        ));
     }
 
     /**

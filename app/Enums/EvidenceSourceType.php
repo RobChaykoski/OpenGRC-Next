@@ -19,6 +19,7 @@ enum EvidenceSourceType: string implements HasLabel
     case MicrosoftGraph = 'microsoft_graph';
     case Defender = 'defender';
     case Nessus = 'nessus';
+    case Stig = 'stig';
     case CrowdStrike = 'crowdstrike';
     case Prismor = 'prismor';
     case Pipelock = 'pipelock';
@@ -37,6 +38,7 @@ enum EvidenceSourceType: string implements HasLabel
             self::MicrosoftGraph => 'Microsoft Graph',
             self::Defender => 'Microsoft Defender',
             self::Nessus => 'Tenable Nessus',
+            self::Stig => 'DISA STIG checklist',
             self::CrowdStrike => 'CrowdStrike',
             self::Prismor => 'Prismor',
             self::Pipelock => 'Pipelock',
