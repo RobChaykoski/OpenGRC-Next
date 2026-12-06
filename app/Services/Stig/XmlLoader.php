@@ -14,7 +14,7 @@ use SimpleXMLElement;
  */
 final class XmlLoader
 {
-    public function load(string $xml, string $label = 'checklist'): SimpleXMLElement
+    public function load(string $xml, string $label = 'checklist', ?int $limit = null): SimpleXMLElement
     {
         $xml = trim($xml);
 
@@ -22,7 +22,7 @@ final class XmlLoader
             throw new InvalidArgumentException("The {$label} is empty.");
         }
 
-        $limit = (int) config('stig.max_bytes', 25 * 1024 * 1024);
+        $limit ??= (int) config('stig.max_bytes', 25 * 1024 * 1024);
 
         if (strlen($xml) > $limit) {
             throw new InvalidArgumentException(

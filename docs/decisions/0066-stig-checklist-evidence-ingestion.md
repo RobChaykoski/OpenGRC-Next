@@ -3,8 +3,8 @@
 - Status: proposed
 - Date: 2026-12-05
 - Implementation: slice 1 (`.ckl` and XCCDF parse, ingest, private archive,
-  benchmark-scoped rule import) is in place; `.nessus` and the OpenRMF adapter
-  are not.
+  benchmark-scoped rule import) and the `.nessus` patch importer are in place;
+  the OpenRMF adapter is not.
 - Related: ADR 0003 (framework provenance), ADR 0009 (continuous monitoring),
   ADR 0019 (forensic evidence), ADR 0024 (exceptions), ADR 0035 (SARIF import),
   ADR 0038 (CSET import), ADR 0041 (attestation), ADR 0042 (control crosswalk),

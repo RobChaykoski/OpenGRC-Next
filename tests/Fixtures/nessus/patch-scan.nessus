@@ -1,0 +1,51 @@
+<?xml version="1.0" ?>
+<!-- Synthetic Nessus patch scan for tests. Identifiers are illustrative. -->
+<NessusClientData_v2>
+  <Report name="Weekly patch scan">
+    <ReportHost name="win-01">
+      <HostProperties>
+        <tag name="host-ip">10.0.0.51</tag>
+        <tag name="host-fqdn">win-01.corp.example</tag>
+        <tag name="operating-system">Microsoft Windows Server 2022</tag>
+        <tag name="HOST_START">Thu Dec  3 08:00:00 2026</tag>
+        <tag name="HOST_END">Thu Dec  3 08:12:00 2026</tag>
+      </HostProperties>
+      <ReportItem port="445" svc_name="smb" protocol="tcp" severity="4" pluginID="100001" pluginName="Critical patch" pluginFamily="Windows : Microsoft Bulletins">
+        <risk_factor>Critical</risk_factor>
+        <solution>Apply the vendor update.</solution>
+        <plugin_output>Missing security update.</plugin_output>
+      </ReportItem>
+      <ReportItem port="445" svc_name="smb" protocol="tcp" severity="3" pluginID="100002" pluginName="High patch" pluginFamily="Windows : Microsoft Bulletins">
+        <risk_factor>High</risk_factor>
+        <solution>Apply the vendor update.</solution>
+      </ReportItem>
+      <ReportItem port="445" svc_name="smb" protocol="tcp" severity="2" pluginID="100003" pluginName="Medium patch" pluginFamily="Windows : Microsoft Bulletins">
+        <risk_factor>Medium</risk_factor>
+      </ReportItem>
+      <ReportItem port="445" svc_name="smb" protocol="tcp" severity="1" pluginID="100004" pluginName="Low patch" pluginFamily="Windows : Microsoft Bulletins">
+        <risk_factor>Low</risk_factor>
+      </ReportItem>
+      <ReportItem port="0" svc_name="general" protocol="tcp" severity="0" pluginID="100005" pluginName="Informational" pluginFamily="General">
+        <risk_factor>None</risk_factor>
+      </ReportItem>
+    </ReportHost>
+    <ReportHost name="win-02">
+      <HostProperties>
+        <tag name="host-ip">10.0.0.52</tag>
+        <tag name="host-fqdn">win-02.corp.example</tag>
+        <tag name="operating-system">Microsoft Windows Server 2022</tag>
+        <tag name="HOST_START">Thu Dec  3 08:20:00 2026</tag>
+        <tag name="HOST_END">Thu Dec  3 08:30:00 2026</tag>
+      </HostProperties>
+      <ReportItem port="445" svc_name="smb" protocol="tcp" severity="2" pluginID="100003" pluginName="Medium patch" pluginFamily="Windows : Microsoft Bulletins">
+        <risk_factor>Medium</risk_factor>
+      </ReportItem>
+      <ReportItem port="445" svc_name="smb" protocol="tcp" severity="2" pluginID="100002" pluginName="High patch" pluginFamily="Windows : Microsoft Bulletins">
+        <risk_factor>Medium</risk_factor>
+      </ReportItem>
+      <ReportItem port="0" svc_name="general" protocol="tcp" severity="0" pluginID="100005" pluginName="Informational" pluginFamily="General">
+        <risk_factor>None</risk_factor>
+      </ReportItem>
+    </ReportHost>
+  </Report>
+</NessusClientData_v2>
