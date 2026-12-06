@@ -3,6 +3,7 @@
 namespace Tests\Feature\Stig;
 
 use App\Enums\ControlStatus;
+use App\Enums\EvidenceSeverity;
 use App\Enums\FindingStatus;
 use App\Models\Control;
 use App\Models\ControlValidation;
@@ -188,6 +189,25 @@ class StigValidationTest extends TestCase
         $this->assertSame(1, $run->findingsOpened);
 
         $this->assertSame('ws2022-scan-01', Finding::query()->sole()->asset?->hostname);
+    }
+
+    #[Test]
+    public function a_cat_i_failure_raises_a_high_finding(): void
+    {
+        $this->catalogue();
+        $this->artisan('opengrc:stig:rules:import')->assertSuccessful();
+
+        $xml = str_replace(
+            '<ATTRIBUTE_DATA>medium</ATTRIBUTE_DATA>',
+            '<ATTRIBUTE_DATA>high</ATTRIBUTE_DATA>',
+            (string) file_get_contents($this->path())
+        );
+
+        $this->ingestor()->ingest($xml, 'ws2022-mini.ckl');
+
+        app(ControlValidator::class)->validateAll();
+
+        $this->assertSame(EvidenceSeverity::High, Finding::query()->sole()->severity);
     }
 
     private function catalogue(array $extra = []): Standard

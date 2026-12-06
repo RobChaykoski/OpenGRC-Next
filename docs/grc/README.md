@@ -161,9 +161,9 @@ an audit.
     benchmark. Nessus ACAS patch scans are imported as per-host severity counts
     with a single SI-2 threshold rule; plugin and CVE detail stays in the file.
     The CCI-to-control map is generated from DISA's list (3,835 of 5,137 CCIs)
-    and maps to base controls only, and every STIG finding is raised at medium
-    severity. A control a benchmark does not carry reports `Unknown`, not a
-    pass. A checklist
+    and maps to base controls only. A STIG finding takes the severity of the
+    worst failing mapped check. A control a benchmark does not carry reports
+    `Unknown`, not a pass. A checklist
     does not reliably say whether a status came from a scan or a person: record
     it with `--origin` and treat an unattributed file as attestation-level
     evidence. See `docs/integrations/stig-checklist.md` and

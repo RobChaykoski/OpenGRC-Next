@@ -3,12 +3,14 @@
 namespace App\Services\Evidence;
 
 use App\Enums\ControlStatus;
+use App\Enums\EvidenceSeverity;
 use App\Models\Control;
 use App\Models\ControlValidation;
 use App\Models\ControlValidationRule;
 use App\Models\EvidenceRecord;
 use App\Models\EvidenceSource;
 use App\Services\Network\NetworkBaselineEnricher;
+use App\Services\Stig\CciMap;
 use Illuminate\Database\Eloquent\Collection;
 use Throwable;
 
@@ -25,6 +27,7 @@ class ControlValidator
         protected ValidationRuleEvaluator $evaluator,
         protected FindingManager $findings,
         protected NetworkBaselineEnricher $enricher,
+        protected CciMap $ccis,
     ) {}
 
     public function validateAll(): ValidationRun
@@ -179,6 +182,72 @@ class ControlValidator
     }
 
     /**
+     * The worst failing check mapped to this rule's control.
+     *
+     * A STIG control aggregates many checks with different CAT levels. The
+     * finding takes the worst failing one; a record with no per-check facts
+     * (or no control mapping) returns null and the rule's severity stands.
+     */
+    protected function failureSeverity(ControlValidationRule $rule, EvidenceRecord $record): ?EvidenceSeverity
+    {
+        $rule->loadMissing('control');
+        $code = $rule->control?->getAttribute('code');
+
+        if (! is_string($code) || $code === '') {
+            return null;
+        }
+
+        $checks = data_get($record->payload, 'checks');
+
+        if (! is_array($checks)) {
+            return null;
+        }
+
+        $rank = 0;
+        $worst = null;
+
+        foreach ($checks as $check) {
+            if (! is_array($check) || ($check['status'] ?? null) !== 'open') {
+                continue;
+            }
+
+            $linked = false;
+
+            foreach (is_array($check['ccis'] ?? null) ? $check['ccis'] : [] as $cci) {
+                if (in_array($code, $this->ccis->controls((string) $cci), true)) {
+                    $linked = true;
+
+                    break;
+                }
+            }
+
+            if (! $linked) {
+                continue;
+            }
+
+            $severity = EvidenceSeverity::tryFrom(strtolower(trim((string) ($check['severity'] ?? ''))));
+
+            if ($severity === null) {
+                continue;
+            }
+
+            $value = match ($severity) {
+                EvidenceSeverity::Low => 1,
+                EvidenceSeverity::Medium => 2,
+                EvidenceSeverity::High => 3,
+                EvidenceSeverity::Critical => 4,
+            };
+
+            if ($value > $rank) {
+                $rank = $value;
+                $worst = $severity;
+            }
+        }
+
+        return $worst;
+    }
+
+    /**
      * @param  array<string, mixed>  $result
      */
     protected function writeValidation(
@@ -227,7 +296,12 @@ class ControlValidator
         }
 
         if ($status === ControlStatus::Failed) {
-            $finding = $this->findings->raise($rule, $validation, $record);
+            $finding = $this->findings->raise(
+                $rule,
+                $validation,
+                $record,
+                $this->failureSeverity($rule, $record),
+            );
 
             $finding->wasRecentlyCreated
                 ? $run->findingsOpened++

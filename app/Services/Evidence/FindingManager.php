@@ -2,6 +2,7 @@
 
 namespace App\Services\Evidence;
 
+use App\Enums\EvidenceSeverity;
 use App\Enums\FindingSource;
 use App\Enums\FindingStatus;
 use App\Models\ControlValidation;
@@ -24,10 +25,15 @@ class FindingManager
         ControlValidationRule $rule,
         ControlValidation $validation,
         EvidenceRecord $record,
+        ?EvidenceSeverity $severity = null,
     ): Finding {
         $key = $this->dedupeKey($rule, $record);
+        // A failing check can be more severe than the control's default rule
+        // severity. The caller may pass the worst failing check severity; a
+        // caller that cannot derive one keeps the rule's severity.
+        $severity ??= $rule->severity;
 
-        return DB::transaction(function () use ($rule, $validation, $record, $key): Finding {
+        return DB::transaction(function () use ($rule, $validation, $record, $key, $severity): Finding {
             $finding = Finding::query()
                 ->open()
                 ->where('dedupe_key', $key)
@@ -36,7 +42,7 @@ class FindingManager
 
             if ($finding instanceof Finding) {
                 $finding->forceFill([
-                    'severity' => $rule->severity,
+                    'severity' => $severity,
                     'description' => $this->describe($validation),
                     'last_seen_at' => now(),
                     'occurrences' => $finding->occurrences + 1,
@@ -48,7 +54,7 @@ class FindingManager
             return Finding::create([
                 'title' => $this->title($rule, $record),
                 'description' => $this->describe($validation),
-                'severity' => $rule->severity,
+                'severity' => $severity,
                 'status' => FindingStatus::Open,
                 'source' => FindingSource::Automated,
                 'control_id' => $rule->control_id,
@@ -60,7 +66,7 @@ class FindingManager
                 'occurrences' => 1,
                 'identified_at' => now(),
                 'last_seen_at' => now(),
-                'due_at' => $this->dueAt($rule),
+                'due_at' => $this->dueAt($severity),
             ]);
         });
     }
@@ -152,9 +158,9 @@ class FindingManager
         return is_numeric($owner) ? (int) $owner : null;
     }
 
-    protected function dueAt(ControlValidationRule $rule): Carbon
+    protected function dueAt(EvidenceSeverity $severity): Carbon
     {
-        $days = config('evidence.finding_due_days.'.$rule->severity->value, 30);
+        $days = config('evidence.finding_due_days.'.$severity->value, 30);
 
         return now()->addDays(is_numeric($days) ? (int) $days : 30);
     }
