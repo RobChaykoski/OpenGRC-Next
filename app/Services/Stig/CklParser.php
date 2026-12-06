@@ -203,24 +203,35 @@ final class CklParser
     {
         $info = [];
 
-        foreach ($this->listOf($this->dig($tree, 'STIGS.iSTIG.STIG_INFO.SI_DATA')) as $data) {
-            if (! is_array($data)) {
+        foreach ($this->listOf($this->dig($tree, 'STIGS.iSTIG')) as $stig) {
+            if (! is_array($stig)) {
                 continue;
             }
 
-            $name = $this->string($data['SID_NAME'] ?? null);
+            foreach ($this->listOf($stig['STIG_INFO']['SI_DATA'] ?? []) as $data) {
+                if (! is_array($data)) {
+                    continue;
+                }
 
-            if ($name === null) {
-                continue;
+                $name = $this->string($data['SID_NAME'] ?? null);
+
+                if ($name === null) {
+                    continue;
+                }
+
+                // A combined checklist repeats the benchmark metadata per STIG.
+                // The first value wins; the title is the benchmark identity.
+                $info[strtolower($name)] ??= $this->string($data['SID_DATA'] ?? null) ?? '';
             }
-
-            $info[strtolower($name)] = $this->string($data['SID_DATA'] ?? null) ?? '';
         }
 
         return $info;
     }
 
     /**
+     * STIG Viewer v3 can combine several STIGs in one document, so `iSTIG` is a
+     * list. Collect the VULNs from every one of them.
+     *
      * @param  array<string, mixed>|string  $tree
      * @return list<array<string, mixed>>
      */
@@ -228,9 +239,15 @@ final class CklParser
     {
         $vulns = [];
 
-        foreach ($this->listOf($this->dig($tree, 'STIGS.iSTIG.VULN')) as $vuln) {
-            if (is_array($vuln)) {
-                $vulns[] = $vuln;
+        foreach ($this->listOf($this->dig($tree, 'STIGS.iSTIG')) as $stig) {
+            if (! is_array($stig)) {
+                continue;
+            }
+
+            foreach ($this->listOf($stig['VULN'] ?? []) as $vuln) {
+                if (is_array($vuln)) {
+                    $vulns[] = $vuln;
+                }
             }
         }
 

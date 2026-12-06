@@ -77,6 +77,24 @@ class CklParserTest extends TestCase
     }
 
     #[Test]
+    public function it_reads_every_istig_in_a_combined_checklist(): void
+    {
+        $parsed = app(CklParser::class)->parse(
+            (string) file_get_contents(base_path('tests/Fixtures/stig/ws2022-combined.ckl'))
+        );
+
+        $this->assertSame(
+            'Windows Server 2022 Security Technical Implementation Guide',
+            $parsed['benchmark']['title']
+        );
+        $this->assertCount(4, $parsed['checks']);
+        $this->assertSame(
+            ['not_a_finding', 'open', 'not_applicable', 'not_reviewed'],
+            array_column($parsed['checks'], 'status')
+        );
+    }
+
+    #[Test]
     public function it_rejects_a_document_type_declaration(): void
     {
         $xml = str_replace(
