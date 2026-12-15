@@ -29,6 +29,24 @@ return [
     'max_bytes' => 25 * 1024 * 1024,
 
     /*
+    | Scheduled directory ingest
+    |--------------------------------------------------------------------------
+    |
+    | An assessor copies `.ckl`, `.xml` or `.xccdf` files into `incoming`. The
+    | scheduled command ingests each one, then moves it to `processed` or
+    | `failed`. The directories are under private storage, not the public one,
+    | and the command refuses symlinks and files over the size cap.
+    |
+    */
+    'ingest' => [
+        'incoming_path' => env('STIG_INCOMING_PATH', storage_path('app/stig/incoming')),
+        'processed_path' => env('STIG_PROCESSED_PATH', storage_path('app/stig/processed')),
+        'failed_path' => env('STIG_FAILED_PATH', storage_path('app/stig/failed')),
+        'limit' => 100,
+        'max_bytes' => 25 * 1024 * 1024,
+    ],
+
+    /*
     | The shipped CCI to NIST SP 800-53 map, generated from DISA's list. Only a
     | CCI whose Rev. 5 references name exactly one base control is included.
     | Set to null to use only the overrides below (tests do this).

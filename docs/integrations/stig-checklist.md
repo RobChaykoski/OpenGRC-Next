@@ -76,6 +76,42 @@ A `SEVERITY_OVERRIDE` does not change the status and never closes a finding. If 
 reduction changes a control outcome, it belongs in a scoped `ExceptionRecord`
 with an expiry, not in the checklist.
 
+## Scheduled directory ingest
+
+An assessor host copies `.ckl`, `.xml` or `.xccdf` files into the private drop
+folder and the scheduler ingests them, or run the command yourself:
+
+```bash
+php artisan opengrc:stig:ingest:dir --dry-run
+php artisan opengrc:stig:ingest:dir
+php artisan opengrc:stig:ingest:dir --path=/srv/drop --limit=50 --json
+```
+
+Defaults in `config/stig.php`:
+
+| Path | Default |
+|---|---|
+| Incoming | `storage/app/stig/incoming` (`STIG_INCOMING_PATH`) |
+| Processed | `storage/app/stig/processed` (`STIG_PROCESSED_PATH`) |
+| Failed | `storage/app/stig/failed` (`STIG_FAILED_PATH`) |
+
+Behaviour:
+
+- Only regular `*.ckl`, `*.xml` and `*.xccdf` files are read. A symlink is
+  skipped, and a file over the 25 MB cap is rejected without being parsed.
+- The extension selects the parser: `.ckl` is a checklist; `.xml`/`.xccdf` is
+  an XCCDF scan. Use `--origin=manual|scan` to attribute the files; otherwise a
+  checklist stays unattributed and a scan defaults to `scan`.
+- A successful file moves to `processed`; a bad file moves to `failed` with a
+  `.error.txt` sidecar. The command exits non-zero if any file failed.
+- A lock stops two runs from processing the same file. A missing incoming
+  directory is a no-op, so the schedule can ship before the first checklist.
+- `--dry-run` reads and validates but does not write or move.
+- There is no push endpoint. The transport stays the operator's (a mounted
+  folder, `scp`, or an assessor-host timer).
+
+The scheduler runs it every 15 minutes in `app/Console/Kernel.php`.
+
 ## What is stored
 
 One record per `(asset, benchmark, capture)`, with `evidence_type =
@@ -185,7 +221,8 @@ control is not silently treated as passing.
 
 ## Limits
 
-- `.ckl` and XCCDF only. Nessus ACAS patch scans are not imported yet.
+- `.ckl` and XCCDF only. Nessus ACAS patch scans use their own ingest; see
+  `docs/integrations/nessus-patch.md`.
 - A SCAP scan covers a subset of a benchmark. The payload records coverage and
   the checks the scan did not touch stay `Unknown`; the scan is not a full
   checklist.

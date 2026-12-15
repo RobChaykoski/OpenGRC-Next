@@ -23,6 +23,24 @@ return [
     // A full credentialed scan can be large. Refuse it before libxml sees it.
     'max_bytes' => 100 * 1024 * 1024,
 
+    /*
+    | Scheduled directory ingest
+    |--------------------------------------------------------------------------
+    |
+    | A scanner host copies `.nessus` exports into `incoming`. The scheduled
+    | command ingests each one, then moves it to `processed` or `failed`. The
+    | directories are under private storage, not the public one, and the
+    | command refuses symlinks and files over the size cap.
+    |
+    */
+    'ingest' => [
+        'incoming_path' => env('NESSUS_INCOMING_PATH', storage_path('app/nessus/incoming')),
+        'processed_path' => env('NESSUS_PROCESSED_PATH', storage_path('app/nessus/processed')),
+        'failed_path' => env('NESSUS_FAILED_PATH', storage_path('app/nessus/failed')),
+        'limit' => 100,
+        'max_bytes' => 100 * 1024 * 1024,
+    ],
+
     'standard' => 'NIST-800-53r5',
 
     /*

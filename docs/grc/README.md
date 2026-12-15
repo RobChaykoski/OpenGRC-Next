@@ -49,8 +49,8 @@ important controls and 2 for the rest.
 | Findings and remediation | Yes: triage queue, severity, owner, due date, status, risk link and linked remediation tasks; automated from validation | 3 | `docs/grc/findings-and-remediation.md`, `docs/grc/remediation-tasks.md` |
 | Scanner assessment import | Yes: SARIF 2.1, report hash, deduplicated findings, application/asset link | 3 | `docs/integrations/assessment-sarif.md` |
 | CSET assessment import | Yes: PCII-scrubbed JSON, counts, observations as findings; no CSET score or question bank | 3 | `docs/integrations/cset.md` |
-| STIG checklist evidence | Partial: `.ckl` and XCCDF ingest, per-control summaries, benchmark-scoped rules and rule import, content-hash archive, generated DISA CCI map (base controls); no enhancement mapping | 3 | `docs/integrations/stig-checklist.md`, ADR 0066 |
-| Nessus patch scans | Yes: `.nessus` per-host severity counts, hash archive, SI-2 threshold rule and findings; no CVE or ticket detail | 3 | `docs/integrations/nessus-patch.md` |
+| STIG checklist evidence | Partial: `.ckl` and XCCDF ingest, scheduled drop-folder ingest, per-control summaries, benchmark-scoped rules and rule import, content-hash archive, generated DISA CCI map (base controls); no enhancement mapping | 3 | `docs/integrations/stig-checklist.md`, ADR 0066 |
+| Nessus patch scans | Yes: `.nessus` per-host severity counts, scheduled drop-folder ingest, hash archive, SI-2 threshold rule and findings; no CVE or ticket detail | 3 | `docs/integrations/nessus-patch.md` |
 | Control testing cadence | Yes: last/next test dates, overdue filter, `opengrc:controls:testing` report, daily in-app owner reminders and opt-in admin escalation | 3 | `docs/grc/control-testing.md` |
 | Control owner attestations | Yes: per-implementation request, owner statement, decline and expiry; no campaign engine | 3 | `docs/grc/control-attestations.md` |
 | Metrics and reporting | Partial: widgets, exports, AI summaries and a risk heat map; no scorecard builder | 2 | `docs/grc/risk-methodology.md` |
@@ -154,8 +154,12 @@ an audit.
 16. **STIG checklist evidence is partially ingested.** `opengrc:stig:ingest`
     reads a DISA STIG Viewer `.ckl` and an XCCDF SCAP result, stores append-only
     evidence per host and benchmark, archives the file by hash and records a
-    per-control summary. `opengrc:stig:rules:import` generates one
-    benchmark-scoped rule per mapped control, so a failing check opens a finding
+    per-control summary. `opengrc:stig:ingest:dir` and `opengrc:nessus:ingest:dir`
+    process `.ckl`, `.xml`/`.xccdf` and `.nessus` files from private drop folders
+    on a 15-minute schedule, moving accepted files to `processed` and rejected
+    files to `failed` with an error sidecar. `opengrc:stig:rules:import`
+    generates one benchmark-scoped rule per mapped control, so a failing check
+    opens a finding
     and a passing benchmark does not mask another. A scan records its coverage
     (evaluated rules over benchmark rules) and never looks like a complete
     benchmark. Nessus ACAS patch scans are imported as per-host severity counts

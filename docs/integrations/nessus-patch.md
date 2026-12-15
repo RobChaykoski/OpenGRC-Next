@@ -27,6 +27,39 @@ scanner, and it does not store plugin descriptions, output or remediation text.
 Plugin names, synopsis, description, solution and plugin output are **not**
 stored. They stay in the archived file.
 
+## Scheduled directory ingest
+
+A scanner host copies `.nessus` exports into the private drop folder and the
+scheduler ingests them, or run the command yourself:
+
+```bash
+php artisan opengrc:nessus:ingest:dir --dry-run
+php artisan opengrc:nessus:ingest:dir
+php artisan opengrc:nessus:ingest:dir --path=/srv/drop --limit=50 --json
+```
+
+Defaults in `config/patch.php`:
+
+| Path | Default |
+|---|---|
+| Incoming | `storage/app/nessus/incoming` (`NESSUS_INCOMING_PATH`) |
+| Processed | `storage/app/nessus/processed` (`NESSUS_PROCESSED_PATH`) |
+| Failed | `storage/app/nessus/failed` (`NESSUS_FAILED_PATH`) |
+
+Behaviour:
+
+- Only regular `*.nessus` files are read. A symlink is skipped, and a file over
+  the 100 MB cap is rejected without being parsed.
+- A successful file moves to `processed`; a bad file moves to `failed` with a
+  `.error.txt` sidecar. The command exits non-zero if any file failed.
+- A lock stops two runs from processing the same file. A missing incoming
+  directory is a no-op, so the schedule can ship before the first scan.
+- `--dry-run` reads and validates but does not write or move.
+- There is no push endpoint. The transport stays the operator's (a mounted
+  folder, `scp`, or a scanner-host timer).
+
+The scheduler runs it every 15 minutes in `app/Console/Kernel.php`.
+
 ## What is stored
 
 One record per host, with `evidence_type = nessus-patch` and an external id of

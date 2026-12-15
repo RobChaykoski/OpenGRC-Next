@@ -67,6 +67,16 @@ class Kernel extends ConsoleKernel
             ->everyFifteenMinutes()
             ->withoutOverlapping();
 
+        // STIG checklists/scans and Nessus scans arrive in their own private
+        // drop folders. Use the same short cadence and per-run lock; a missing
+        // folder is a no-op so the schedule can ship before the first scan.
+        $schedule->command('opengrc:stig:ingest:dir')
+            ->everyFifteenMinutes()
+            ->withoutOverlapping();
+        $schedule->command('opengrc:nessus:ingest:dir')
+            ->everyFifteenMinutes()
+            ->withoutOverlapping();
+
         // Machine evidence is only useful if it is current. Collect every
         // enabled read-only source once a day, before the assurance snapshot
         // reads the latest measurements. A deployment with no sources is a
