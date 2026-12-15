@@ -20,6 +20,10 @@ one that gets promoted with an unenrolled administrator.
       names any admin who has not.
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, a stable `APP_KEY`, HTTPS with HSTS,
       `SESSION_ENCRYPT=true` and secure cookies.
+- [ ] The guest starts on boot (`onboot=1` on Proxmox) and its datastore has free
+      space. A host reboot that leaves the guest stopped is an outage the release
+      cannot survive, and a full thin pool surfaces as a guest `io-error` rather
+      than an application error.
 - [ ] The seeded/demo account (`admin@opengrc.local` or similar) is deleted or has
       a real owner and 2FA.
 

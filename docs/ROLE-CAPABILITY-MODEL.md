@@ -48,6 +48,18 @@ Every role that touches learner data needs these:
 - **AI literacy**: what a model can and cannot infer, hallucination risk,
   prompt injection, and human review of AI-assisted output.
 
+### Data literacy reference
+
+Statistics Canada, *Data Stewardship: An introduction to data standards and
+metadata* (catalogue `892000062021006`, 13:14, free). It covers the foundation
+step of the data journey: applying data standards so data is easier to work
+with, then documenting it in metadata so others can find, understand and use it.
+Use it as the primer behind the data literacy bullet above and as pre-reading
+before teaching metadata or data-dictionary practice. It is a training video,
+not a control framework; do not map it to controls.
+
+<https://www.statcan.gc.ca/en/wtc/data-literacy/catalogue/892000062021006>
+
 ## Role profiles
 
 ### Privacy office
