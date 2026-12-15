@@ -11,6 +11,7 @@ architecture, integrations, and the decisions behind them.
 | [SUPPORTED-VERSIONS.md](SUPPORTED-VERSIONS.md) | Supported baseline, upgrade tiers, known compatibility traps |
 | [UPGRADING.md](UPGRADING.md) | Upgrade, verification, and rollback runbook |
 | [operations/production-promotion.md](operations/production-promotion.md) | Promote a tagged build: backup, MFA, gate, smoke, rollback |
+| [operations/pve3-inventory.md](operations/pve3-inventory.md) | pve3 guest identity notes (confusing Proxmox VM names) |
 | [../DEVELOPMENT.md](../DEVELOPMENT.md) | Local development setup, including Windows |
 
 ## Architecture and decisions

@@ -54,6 +54,13 @@ docker compose -f docker/docker-compose.test.yml run --rm test   # suite in a co
 `php artisan opengrc:doctor` is the fastest way to tell "my change is broken" from
 "this machine is broken". Run it first when something inexplicable fails.
 
+## Infrastructure notes
+
+- Proxmox node `pve3` (`172.16.16.98`, SSH alias `pve3`): Proxmox VM names are
+  misleading. VM `1039` is named `OpenCyberRange` but runs **OpenEMR**;
+  OpenCyberRange is VM `1041` (`OCR`) and VM `1044` (`OCR-v2`). Do not infer a
+  guest's role from its Proxmox name. See `docs/operations/pve3-inventory.md`.
+
 ## Layout
 
 | Path | Contents |
