@@ -247,12 +247,22 @@ control is not silently treated as passing.
 
 ## First benchmark
 
-The fixtures are a synthetic Windows Server 2022 checklist
-(`tests/Fixtures/stig/ws2022-mini.ckl`) and a synthetic two-target XCCDF scan
-(`tests/Fixtures/stig/ws2022-scan.xml`). The identifiers are illustrative, not
-DISA text. Before relying on the importer for a real programme, run it with
-`--dry-run` against a real Windows Server 2022 export and check the unlinked
-count and the control summaries.
+The committed fixtures are synthetic. The parser was also dry-run on public real
+exports on 25 December 2026; the files were not committed because they are
+third-party artefacts and none is needed as a shipped fixture:
+
+| Public export | Revision | Result |
+|---|---|---|
+| `noah12345678900/CyberAssessor` `demo/stigs/Windows_Server_2022_STIG_Sample.ckl` | `15cf29a` | Windows Server 2022 alias matched a reviewed benchmark; 4 checks, 3 linked, 1 unlinked CCI |
+| `0xSteph/stig-apply-gate` `fixtures/lab/scans/ad01_2026-08-20.ckl` | `2f26768` | Windows Server 2022; 1 check, 1 linked |
+| `SoteriaSoftwareLLC/openrmfpro-automation` Evaluate-STIG IIS 10.0 Server V2R10 | `0dfa6b1` | 45 checks, 22 controls linked, 45 checks linked, 1 unmapped CCI; benchmark unreviewed until listed in `config/stig.php` |
+| `hens0n/eval-stig-answerfile-generator` `test-files/windows-server-2022.ckl` | `a13b47b` | 11 Windows Server 2022 checks; file carries no `CCI_REF`, so all 11 are unlinked as expected |
+| `Cingulara/openrmf-web` `wwwroot/examples/apache-22-server-unix.ckl` | `d52a0c0` | Old STIG Viewer 2.8 layout; 56 checks, empty `CCI_REF` fields, 0 linked as expected |
+
+The Windows Server 2022 sample and the Evaluate-STIG export exercise the reviewed
+layout and the ordering-quirk path with real files. Before relying on the
+importer for a programme's own benchmark, still run `--dry-run` against that
+organisation's export and check the unlinked count and control summaries.
 
 ## Commands
 
