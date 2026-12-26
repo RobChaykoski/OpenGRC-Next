@@ -64,7 +64,7 @@ class VendorResource extends Resource
 
     public static function getNavigationGroup(): string
     {
-        return 'Registers';
+        return 'Risk';
     }
 
     public static function getModelLabel(): string

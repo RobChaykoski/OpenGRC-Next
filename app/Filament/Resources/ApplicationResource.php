@@ -39,6 +39,8 @@ class ApplicationResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-window';
 
+    protected static ?int $navigationSort = 20;
+
     public static function getNavigationLabel(): string
     {
         return __('Applications');

@@ -188,7 +188,10 @@ class AppPanelProvider extends PanelProvider
             )
             ->navigationGroups([
                 'My work' => NavigationGroup::make('My work')->label(__('navigation.groups.my_work')),
+                'Governance' => NavigationGroup::make('Governance')->label(__('navigation.groups.governance')),
+                'Risk' => NavigationGroup::make('Risk')->label(__('navigation.groups.risk')),
                 'Compliance' => NavigationGroup::make('Compliance')->label(__('navigation.groups.compliance')),
+                'Assurance' => NavigationGroup::make('Assurance')->label(__('navigation.groups.assurance')),
                 'Registers' => NavigationGroup::make('Registers')->label(__('navigation.groups.registers')),
                 'Access' => NavigationGroup::make('Access')->label(__('navigation.groups.access')),
                 'Exposure' => NavigationGroup::make('Exposure')->label(__('navigation.groups.exposure')),

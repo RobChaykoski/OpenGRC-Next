@@ -32,12 +32,12 @@ class TrustCenterSettings extends BaseSettings
 
     public static function getNavigationLabel(): string
     {
-        return 'Trust Center';
+        return __('navigation.settings.trust_center');
     }
 
     public function getTitle(): string
     {
-        return 'Trust Center Settings';
+        return 'Trust center settings';
     }
 
     public function form(Schema $schema): Schema

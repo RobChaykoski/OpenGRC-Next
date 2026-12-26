@@ -31,7 +31,7 @@ class RiskSettings extends BaseSettings
 
     public static function getNavigationLabel(): string
     {
-        return 'Risk settings';
+        return __('navigation.settings.risk_settings');
     }
 
     public function form(Schema $schema): Schema

@@ -13,11 +13,22 @@ class TrustCenterManager extends TabbedPage
 {
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-shield-check';
 
-    protected static ?string $navigationLabel = 'Trust Center';
+    protected static ?int $navigationSort = 80;
 
-    protected static ?string $title = 'Trust Center';
+    public static function getNavigationLabel(): string
+    {
+        return __('navigation.resources.trust_center');
+    }
 
-    protected static ?int $navigationSort = 15;
+    public static function getNavigationGroup(): string
+    {
+        return 'Governance';
+    }
+
+    public function getTitle(): string
+    {
+        return __('navigation.resources.trust_center');
+    }
 
     public static function canAccess(): bool
     {

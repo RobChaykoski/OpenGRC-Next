@@ -31,7 +31,7 @@ class MailTemplateSettings extends BaseSettings
 
     public static function getNavigationLabel(): string
     {
-        return __('navigation.settings.templates');
+        return __('navigation.settings.mail_template_settings');
     }
 
     public function form(Schema $schema): Schema

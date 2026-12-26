@@ -30,7 +30,7 @@ class OrganizationScope extends Page implements HasForms
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-office-2';
 
-    protected static ?int $navigationSort = 25;
+    protected static ?int $navigationSort = 50;
 
     protected static ?string $slug = 'organization-scope';
 

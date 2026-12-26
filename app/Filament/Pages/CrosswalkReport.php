@@ -26,7 +26,7 @@ class CrosswalkReport extends Page
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Registers';
+    protected static string|\UnitEnum|null $navigationGroup = 'Compliance';
 
     protected static ?int $navigationSort = 44;
 

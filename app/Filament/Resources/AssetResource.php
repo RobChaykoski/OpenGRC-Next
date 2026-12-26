@@ -62,6 +62,8 @@ class AssetResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Registers';
 
+    protected static ?int $navigationSort = 10;
+
     protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Schema $schema): Schema

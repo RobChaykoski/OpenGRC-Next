@@ -36,9 +36,9 @@ class GuidanceNoteResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-book-open';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Registers';
+    protected static string|\UnitEnum|null $navigationGroup = 'Governance';
 
-    protected static ?int $navigationSort = 40;
+    protected static ?int $navigationSort = 60;
 
     protected static ?string $navigationLabel = 'Guidance & advisories';
 

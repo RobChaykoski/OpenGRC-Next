@@ -32,7 +32,7 @@ class DiscoveryFindingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-magnifying-glass';
 
-    protected static ?int $navigationSort = 48;
+    protected static ?int $navigationSort = 60;
 
     public static function getNavigationGroup(): string|\UnitEnum|null
     {

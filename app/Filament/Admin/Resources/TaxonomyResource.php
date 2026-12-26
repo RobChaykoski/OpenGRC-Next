@@ -28,7 +28,7 @@ class TaxonomyResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-tag';
 
-    protected static ?string $navigationLabel = 'Taxonomy Types';
+    protected static ?string $navigationLabel = 'Taxonomy types';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Framework data';
 

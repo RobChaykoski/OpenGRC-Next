@@ -43,9 +43,9 @@ class ControlCrosswalkResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-arrows-right-left';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Registers';
+    protected static string|\UnitEnum|null $navigationGroup = 'Compliance';
 
-    protected static ?int $navigationSort = 43;
+    protected static ?int $navigationSort = 70;
 
     public static function getNavigationLabel(): string
     {

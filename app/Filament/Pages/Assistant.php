@@ -28,7 +28,7 @@ class Assistant extends Page
 {
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-sparkles';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 90;
 
     protected static ?string $slug = 'assistant';
 

@@ -31,7 +31,7 @@ class PolicyReadinessItemResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-check';
 
-    protected static ?int $navigationSort = 45;
+    protected static ?int $navigationSort = 30;
 
     protected static ?string $recordTitleAttribute = 'title';
 
@@ -42,7 +42,7 @@ class PolicyReadinessItemResource extends Resource
 
     public static function getNavigationGroup(): string
     {
-        return 'Registers';
+        return 'Governance';
     }
 
     public static function getModelLabel(): string

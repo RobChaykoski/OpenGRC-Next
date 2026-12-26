@@ -30,7 +30,7 @@ class EvidenceRecordResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-list';
 
-    protected static ?int $navigationSort = 36;
+    protected static ?int $navigationSort = 10;
 
     protected static ?string $recordTitleAttribute = 'external_id';
 
@@ -41,7 +41,7 @@ class EvidenceRecordResource extends Resource
 
     public static function getNavigationGroup(): string
     {
-        return 'Registers';
+        return 'Assurance';
     }
 
     public static function getModelLabel(): string

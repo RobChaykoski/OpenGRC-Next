@@ -37,7 +37,7 @@ class AccessGrantResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Access';
 
-    protected static ?int $navigationSort = 30;
+    protected static ?int $navigationSort = 40;
 
     protected static ?string $navigationLabel = 'Access grants';
 

@@ -7,7 +7,10 @@ return [
         'settings' => 'Settings',
         'foundations' => 'Foundations',
         'my_work' => 'My work',
+        'governance' => 'Governance',
+        'risk' => 'Risk',
         'compliance' => 'Compliance',
+        'assurance' => 'Assurance',
         'registers' => 'Registers',
         'access' => 'Access',
         'exposure' => 'Exposure',
@@ -22,6 +25,7 @@ return [
     // Resource Labels
     'resources' => [
         'risk' => 'Risk Management',
+        'risk_register' => 'Risk register',
         'user' => 'Users',
         'audit' => 'Audits',
         'control' => 'Controls',
@@ -31,6 +35,9 @@ return [
         'audit_item' => 'Audit Items',
         'data_request' => 'Data Requests',
         'implementation' => 'Implementations',
+        'vendor_management' => 'Vendor management',
+        'trust_center' => 'Trust center',
+        'activity_log' => 'Activity log',
     ],
 
     // Menu Items
@@ -41,15 +48,18 @@ return [
 
     // Settings Labels
     'settings' => [
-        'general_settings' => 'General Settings',
-        'storage_settings' => 'Storage Settings',
-        'mail_settings' => 'Mail Settings',
-        'mail_template_settings' => 'Templates',
-        'templates' => 'Templates',
-        'ai_settings' => 'AI Settings',
-        'report_settings' => 'Report Settings',
-        'security_settings' => 'Security Settings',
-        'authentication_settings' => 'Authentication Settings',
+        'general_settings' => 'General settings',
+        'storage_settings' => 'Storage settings',
+        'mail_settings' => 'Mail settings',
+        'mail_template_settings' => 'Mail templates',
+        'templates' => 'Mail templates',
+        'ai_settings' => 'AI settings',
+        'report_settings' => 'Report settings',
+        'security_settings' => 'Security settings',
+        'authentication_settings' => 'Authentication settings',
+        'vendor_portal' => 'Vendor portal',
+        'trust_center' => 'Trust center',
+        'risk_settings' => 'Risk settings',
         'tabs' => [
             'general' => 'General',
             'storage' => 'Storage Settings',

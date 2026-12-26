@@ -58,7 +58,9 @@ class PolicyResource extends Resource
 
     protected static ?string $navigationLabel = 'Policies';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Registers';
+    protected static string|\UnitEnum|null $navigationGroup = 'Governance';
+
+    protected static ?int $navigationSort = 20;
 
     protected static ?string $recordTitleAttribute = 'name';
 

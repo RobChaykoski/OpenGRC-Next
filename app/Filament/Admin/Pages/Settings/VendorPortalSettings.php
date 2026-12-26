@@ -34,12 +34,12 @@ class VendorPortalSettings extends BaseSettings
 
     public static function getNavigationLabel(): string
     {
-        return 'Vendor Portal';
+        return __('navigation.settings.vendor_portal');
     }
 
     public function getTitle(): string
     {
-        return 'Vendor Portal Settings';
+        return 'Vendor portal settings';
     }
 
     public function form(Schema $schema): Schema

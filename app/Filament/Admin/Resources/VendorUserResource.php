@@ -46,7 +46,7 @@ class VendorUserResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-user-group';
 
-    protected static ?string $navigationLabel = 'Vendor Users';
+    protected static ?string $navigationLabel = 'Vendor users';
 
     protected static string|\UnitEnum|null $navigationGroup = 'System';
 

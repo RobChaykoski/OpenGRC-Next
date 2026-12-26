@@ -3,7 +3,7 @@
 return [
     'navigation' => [
         'label' => 'Matrica pokrivenosti',
-        'group' => 'Temelji',
+        'group' => 'Usklađenost',
     ],
     'page' => [
         'title' => 'Matrica pokrivenosti',

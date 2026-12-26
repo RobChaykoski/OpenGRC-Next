@@ -3,7 +3,7 @@
 return [
     'navigation' => [
         'label' => 'Matrice d\'assurance',
-        'group' => 'Fondations',
+        'group' => 'Conformité',
     ],
     'page' => [
         'title' => 'Matrice d\'assurance',

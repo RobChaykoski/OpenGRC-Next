@@ -31,7 +31,7 @@ class FrameworkMatrix extends Page implements HasTable
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-table-cells';
 
-    protected static ?int $navigationSort = 30;
+    protected static ?int $navigationSort = 60;
 
     protected static ?string $slug = 'assurance-matrix';
 
@@ -53,7 +53,7 @@ class FrameworkMatrix extends Page implements HasTable
 
     public static function getNavigationLabel(): string
     {
-        return 'Coverage';
+        return __('assurance.navigation.label');
     }
 
     public static function getNavigationGroup(): string

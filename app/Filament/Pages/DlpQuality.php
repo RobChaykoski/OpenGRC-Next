@@ -18,7 +18,7 @@ class DlpQuality extends Page
 
     protected static string|\UnitEnum|null $navigationGroup = 'Exposure';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 30;
 
     protected static ?string $slug = 'dlp-quality';
 

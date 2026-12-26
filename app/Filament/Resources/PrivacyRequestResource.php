@@ -42,7 +42,7 @@ class PrivacyRequestResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Registers';
 
-    protected static ?int $navigationSort = 36;
+    protected static ?int $navigationSort = 80;
 
     protected static ?string $navigationLabel = 'Privacy requests';
 

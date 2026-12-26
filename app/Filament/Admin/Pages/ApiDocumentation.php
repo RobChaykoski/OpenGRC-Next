@@ -12,9 +12,9 @@ class ApiDocumentation extends Page
 
     protected string $view = 'filament.admin.pages.api-documentation';
 
-    protected static ?string $navigationLabel = 'API Documentation';
+    protected static ?string $navigationLabel = 'API documentation';
 
-    protected static ?string $title = 'API Documentation';
+    protected static ?string $title = 'API documentation';
 
     protected static ?int $navigationSort = 900;
 

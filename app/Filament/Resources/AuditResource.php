@@ -52,7 +52,7 @@ class AuditResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = null;
 
-    protected static ?int $navigationSort = 40;
+    protected static ?int $navigationSort = 80;
 
     public static function getNavigationLabel(): string
     {

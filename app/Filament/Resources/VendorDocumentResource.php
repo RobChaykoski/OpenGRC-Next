@@ -36,7 +36,7 @@ class VendorDocumentResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-check';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Vendor Management';
+    protected static string|\UnitEnum|null $navigationGroup = 'Risk';
 
     protected static ?string $navigationLabel = 'Vendor Documents';
 

@@ -22,9 +22,9 @@ class QueueMonitor extends Page implements HasTable
 
     protected string $view = 'filament.admin.pages.queue-monitor';
 
-    protected static ?string $navigationLabel = 'Queue Monitor';
+    protected static ?string $navigationLabel = 'Queue monitor';
 
-    protected static ?string $title = 'Queue Monitor';
+    protected static ?string $title = 'Queue monitor';
 
     protected static ?int $navigationSort = 900;
 

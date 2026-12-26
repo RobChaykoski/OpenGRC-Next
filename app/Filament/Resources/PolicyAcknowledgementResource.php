@@ -30,7 +30,7 @@ class PolicyAcknowledgementResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Registers';
+    protected static string|\UnitEnum|null $navigationGroup = 'Governance';
 
     protected static ?int $navigationSort = 46;
 

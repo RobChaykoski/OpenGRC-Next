@@ -32,7 +32,7 @@ class SbomDocumentResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Registers';
 
-    protected static ?int $navigationSort = 38;
+    protected static ?int $navigationSort = 50;
 
     protected static ?string $navigationLabel = 'Software inventory';
 

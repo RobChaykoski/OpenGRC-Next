@@ -14,11 +14,22 @@ class VendorManager extends TabbedPage
 {
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-storefront';
 
-    protected static ?string $navigationLabel = 'Vendor Management';
+    protected static ?int $navigationSort = 40;
 
-    protected static ?string $title = 'Vendor Management';
+    public static function getNavigationLabel(): string
+    {
+        return __('navigation.resources.vendor_management');
+    }
 
-    protected static ?int $navigationSort = 10;
+    public static function getNavigationGroup(): string
+    {
+        return 'Risk';
+    }
+
+    public function getTitle(): string
+    {
+        return __('navigation.resources.vendor_management');
+    }
 
     public static function canAccess(): bool
     {

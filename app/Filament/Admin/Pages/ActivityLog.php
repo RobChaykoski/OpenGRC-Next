@@ -27,12 +27,12 @@ class ActivityLog extends Page implements HasTable
 
     public static function getNavigationLabel(): string
     {
-        return __('Activity Log');
+        return __('navigation.resources.activity_log');
     }
 
     public function getTitle(): string
     {
-        return __('Activity Log');
+        return __('navigation.resources.activity_log');
     }
 
     public static function canAccess(): bool

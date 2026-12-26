@@ -3,7 +3,7 @@
 return [
     'navigation' => [
         'label' => 'Matriz de aseguramiento',
-        'group' => 'Fundamentos',
+        'group' => 'Cumplimiento',
     ],
     'page' => [
         'title' => 'Matriz de aseguramiento',

@@ -32,7 +32,7 @@ class RiskHeatMap extends Page
 
     public static function getNavigationGroup(): string|\UnitEnum|null
     {
-        return 'Registers';
+        return 'Risk';
     }
 
     public function getTitle(): string

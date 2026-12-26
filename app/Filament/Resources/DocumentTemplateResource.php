@@ -35,7 +35,7 @@ class DocumentTemplateResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-document-duplicate';
 
-    protected static ?int $navigationSort = 46;
+    protected static ?int $navigationSort = 50;
 
     protected static ?string $recordTitleAttribute = 'name';
 
@@ -46,7 +46,7 @@ class DocumentTemplateResource extends Resource
 
     public static function getNavigationGroup(): string
     {
-        return 'Registers';
+        return 'Governance';
     }
 
     public static function getModelLabel(): string

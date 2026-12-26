@@ -16,7 +16,7 @@ class DataPosture extends Page
 {
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-chart-pie';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 10;
 
     protected static ?string $slug = 'data-posture';
 

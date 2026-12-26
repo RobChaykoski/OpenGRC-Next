@@ -53,7 +53,14 @@ class RiskResource extends Resource
 
     protected static ?string $navigationLabel = null;
 
+    protected static ?int $navigationSort = 10;
+
     public static function getNavigationLabel(): string
+    {
+        return __('navigation.resources.risk_register');
+    }
+
+    public static function getNavigationGroup(): string
     {
         return 'Risk';
     }

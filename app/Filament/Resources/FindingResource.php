@@ -39,7 +39,7 @@ class FindingResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-exclamation-triangle';
 
-    protected static ?int $navigationSort = 35;
+    protected static ?int $navigationSort = 20;
 
     protected static ?string $recordTitleAttribute = 'title';
 
@@ -50,7 +50,7 @@ class FindingResource extends Resource
 
     public static function getNavigationGroup(): string
     {
-        return 'Registers';
+        return 'Risk';
     }
 
     public static function getModelLabel(): string
