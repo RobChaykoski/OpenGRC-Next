@@ -8,6 +8,26 @@ The connector reads Wazuh's **Security Configuration Assessment (SCA)** results
 from the manager API on port `55000`. It does not read the indexer, alerts, File
 Integrity Monitoring, rootcheck, or vulnerability detection.
 
+## Deployment status (26 December 2026)
+
+The pipeline is live on the pilot host:
+
+| Item | Value |
+|---|---|
+| Wazuh manager | `172.16.16.5:55000`, v4.14.11 |
+| API certificate | Self-signed with `CN=172.16.16.5`, SAN `IP:172.16.16.5,DNS:wazuh.local,DNS:wazuh,DNS:localhost`, expiring 30 March 2029 |
+| CA bundle on OpenGRC | `/var/www/html/storage/app/private/certs/wazuh-172.16.16.5.pem` (persistent `opengrc_storage` volume) |
+| Wazuh API user | `opengrc` with `opengrc_read` policy/role (`agent:read`, `sca:read` on `agent:id:*`); read-only |
+| OpenGRC source | `Wazuh 172.16.16.5`, id `4`, type `Wazuh`, enabled, primary control `CM-6`, timeout `30` |
+| Validation rule | id `1`, control `CM-6`, `sca-compliance`, severity `high`, version `1` |
+| First collection | 11 records created, 0 failed; 10 agents `failed`, 1 agent `unknown` (`no_sca_policy` for `Home-OPNFW.swocts.com`) |
+| First validation | 11 validations written, 10 findings opened (one per failing agent), 0 effective |
+| Schedule | daily at 05:15 (`opengrc:evidence:collect`), 05:45 (`opengrc:evidence:validate`), 05:50 (`opengrc:metrics:refresh`) |
+
+The ten failing agents are real CIS baseline failures (`fail > 0`), not a
+pipeline error; the finding is expected to be triaged by owners. The manager
+itself (`wazuh:sca:000`) is also assessed and currently has failures.
+
 ## What OpenGRC stores
 
 One evidence record per agent, not one per policy. That is deliberate: the
@@ -426,16 +446,15 @@ list shows both `effective` and `failed`, plus one disconnected agent for
 
 - Run a queue worker; the UI action queues a job. `queue:restart` after every
   deploy so workers do not keep old connector code in memory.
-- Collection is not scheduled by the application yet. Add cron on the OpenGRC
-  host:
+- The application scheduler now runs collection daily at 05:15 for every enabled
+  source, validation at 05:45 and metrics refresh at 05:50. The scheduler lives
+  in `app/Console/Kernel.php`; no external cron entry is required beyond
+  running Laravel's scheduler. If you want a shorter interval, add a separate
+  cron entry that calls `php artisan opengrc:evidence:collect`:
 
   ```cron
   */30 * * * * cd /var/www/opengrc && php artisan opengrc:evidence:collect >> storage/logs/evidence.log 2>&1
-  5 * * * *    cd /var/www/opengrc && php artisan opengrc:evidence:validate >> storage/logs/evidence.log 2>&1
   ```
-
-  The first run of the day can be the one that matters; 30 minutes is a starting
-  point, not a requirement.
 - Restrict `172.16.16.5:55000` to the OpenGRC host at the firewall. Do not expose
   the manager API to the internet.
 - Keep the Wazuh user read-only and rotate its password on a schedule. Update the
