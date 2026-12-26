@@ -171,10 +171,15 @@ class AppServiceProvider extends ServiceProvider
 
                 // Only override the .env mail config once SMTP settings have been
                 // saved in-app; a fresh install must not boot the mailer with a
-                // null host. Avoid the top-level "driver" key — it switches
-                // MailManager to the legacy whole-array config path.
+                // null host. The seeded Mailtrap placeholders are not a real
+                // configuration: ignore them so MAIL_MAILER=log still applies
+                // until an operator enters real credentials. Avoid the top-level
+                // "driver" key — it switches MailManager to the legacy whole-array
+                // config path.
                 $mailHost = setting('mail.host');
-                if (! empty($mailHost)) {
+                $mailUsername = setting('mail.username');
+
+                if (! empty($mailHost) && ! self::isSeededPlaceholderMailer($mailHost, $mailUsername)) {
                     // Decrypt mail password if it's encrypted
                     $mailPassword = setting('mail.password');
                     if (! empty($mailPassword)) {
@@ -361,6 +366,19 @@ class AppServiceProvider extends ServiceProvider
             ],
         ]);
 
+    }
+
+    /**
+     * Detect the placeholder SMTP values seeded by SettingsSeeder. Treating them
+     * as real SMTP settings made every fresh install try smtp.mailtrap.io with
+     * username/password and fail with a 535 authentication error.
+     */
+    public static function isSeededPlaceholderMailer(mixed $host, mixed $username): bool
+    {
+        return is_string($host)
+            && is_string($username)
+            && trim($host) === 'smtp.mailtrap.io'
+            && trim($username) === 'username';
     }
 
     /**
