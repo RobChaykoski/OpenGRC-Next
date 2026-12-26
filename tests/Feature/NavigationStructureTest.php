@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Http\Middleware\RequireTwoFactorAuthentication;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationGroup;
@@ -137,6 +138,40 @@ class NavigationStructureTest extends TestCase
 
         $this->assertSame(['Dashboard', 'Administration'], $admin['']);
         $this->assertContains('Trust center', $admin['Governance']);
+    }
+
+    #[Test]
+    public function the_rendered_sidebar_shows_the_grc_groups_by_role(): void
+    {
+        $this->withoutMiddleware(RequireTwoFactorAuthentication::class);
+
+        foreach (['admin', 'editor', 'viewer'] as $role) {
+            $user = User::factory()->create(['role' => UserRole::from($role)]);
+            app()->forgetInstance(NavigationManager::class);
+            Filament::setCurrentPanel(Filament::getPanel('app'));
+
+            $response = $this->actingAs($user)->followingRedirects()->get('/app');
+
+            $response->assertOk();
+            $response->assertSee('My work');
+            $response->assertSee('Governance');
+            $response->assertSee('Risk register');
+            $response->assertSee('Compliance');
+            $response->assertSee('Assurance');
+            $response->assertSee('Registers');
+            $response->assertSee('Access');
+            $response->assertSee('Exposure');
+            $response->assertDontSee('Vendor Management');
+
+            if ($role === 'admin') {
+                $response->assertSee('Administration');
+                $response->assertSee('Trust center');
+                $response->assertSee('Vendor management');
+            } else {
+                $response->assertDontSee('Administration');
+                $response->assertDontSee('Trust center');
+            }
+        }
     }
 
     #[Test]
