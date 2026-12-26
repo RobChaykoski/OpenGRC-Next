@@ -1,7 +1,14 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
     image: mysql:8.0
     restart: unless-stopped
+    logging: *default-logging
     # MySQL binary logging is on by default in 8.0. The application user is not
     # SUPER, so triggers (evidence ledger append-only guards) otherwise fail with
     # error 1419. This keeps trigger creation working without granting SUPER.
@@ -25,6 +32,7 @@ services:
     image: opengrc
     build: .
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       db:
         condition: service_healthy
@@ -108,6 +116,7 @@ services:
     image: opengrc
     build: .
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       db:
         condition: service_healthy

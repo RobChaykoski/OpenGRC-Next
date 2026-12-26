@@ -16,6 +16,7 @@ one to copy when you write your own.
 | PID ceiling | `pids_limit` | Blunts fork bombs |
 | Resource limits | `deploy.resources.limits` | A runaway import cannot starve the host |
 | Separate queue worker | `worker` service | A fatal job cannot take the web tier down |
+| Bounded container logs | `logging: json-file`, `max-size: 10m`, `max-file: 5` | Prevents an unbounded Docker json log from filling the host disk |
 | Private cache headers | application | Evidence is not cacheable by shared proxies |
 
 ## Writable paths
