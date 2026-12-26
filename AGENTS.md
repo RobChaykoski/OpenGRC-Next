@@ -139,6 +139,14 @@ authoring, OpenCyberRange integration, upgrade and compatibility, security,
 privacy, design, user interface, risk and compliance analysis, or data loss
 prevention and DSPM.
 
+The vendored GRC drafting skills (`grc-setup-review`,
+`grc-risk-register-hygiene-review`, `grc-risk-to-control-traceability-check`,
+`grc-control-owner-raci`, `grc-policy-gap-review-against-practice`,
+`grc-evidence-freshness-check`, `grc-access-review-campaign-prep`,
+`grc-management-review-pack`) come from `better-isms/grcskills` under MIT. They
+draft artefacts for a person to review and never make the compliance decision;
+see `docs/GRC-EXTERNAL-SKILLS.md` for source, scope and safe-use rules.
+
 Security and privacy are review skills as much as build skills. Load them before
 changing authentication, uploads, private files, trust center disclosure, exports,
 AI prompts, or anything that touches personal data. Load design and user interface
