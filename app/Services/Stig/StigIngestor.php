@@ -85,17 +85,48 @@ final class StigIngestor
         ?string $origin = null,
     ): array {
         $origin = $this->origin($origin);
-        $parsed = $this->parser->parse($xml);
+        $documents = $this->parser->parseAll($xml);
+        $reports = [];
 
-        return $this->writeDocument(
-            $parsed,
-            $xml,
-            $filename,
-            $parsed['captured_at'] ?? $fallbackCapturedAt ?? CarbonImmutable::now(),
-            $dryRun,
-            $origin,
-            'ckl',
-        );
+        foreach ($documents as $parsed) {
+            $reports[] = $this->writeDocument(
+                $parsed,
+                $xml,
+                $filename,
+                $parsed['captured_at'] ?? $fallbackCapturedAt ?? CarbonImmutable::now(),
+                $dryRun,
+                $origin,
+                'ckl',
+            );
+        }
+
+        if (count($reports) === 1) {
+            return $reports[0];
+        }
+
+        $benchmarks = array_values(array_unique(array_column($reports, 'benchmark')));
+        $slugs = array_values(array_unique(array_column($reports, 'benchmark_slug')));
+
+        return [
+            'format' => 'ckl',
+            'source' => (string) config('stig.source_name', self::SOURCE_NAME),
+            'benchmark' => implode(', ', $benchmarks),
+            'benchmark_slug' => count($slugs) === 1 ? $slugs[0] : null,
+            'benchmark_reviewed' => ! in_array(false, array_column($reports, 'benchmark_reviewed'), true),
+            'hostname' => $reports[0]['hostname'],
+            'checks_seen' => array_sum(array_column($reports, 'checks_seen')),
+            'checks_duplicate' => array_sum(array_column($reports, 'checks_duplicate')),
+            'controls_linked' => array_sum(array_column($reports, 'controls_linked')),
+            'checks_linked' => array_sum(array_column($reports, 'checks_linked')),
+            'checks_unlinked' => array_sum(array_column($reports, 'checks_unlinked')),
+            'unlinked_cci_count' => array_sum(array_column($reports, 'unlinked_cci_count')),
+            'assets_created' => array_sum(array_column($reports, 'assets_created')),
+            'evidence_records_created' => array_sum(array_column($reports, 'evidence_records_created')),
+            'evidence_records_duplicate' => array_sum(array_column($reports, 'evidence_records_duplicate')),
+            'coverage' => null,
+            'dry_run' => $dryRun,
+            'records' => $reports,
+        ];
     }
 
     /**

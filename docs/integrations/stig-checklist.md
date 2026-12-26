@@ -16,7 +16,10 @@ produces the file. See
    mapped control.
 4. A validation rule evaluates the per-control summary and opens a finding when
    a mapped control has a failure.
-5. The original file is kept in private storage by content hash.
+5. A combined checklist with several different benchmarks (for example a STIG
+   Viewer v3 export for one host) writes one evidence record per benchmark; the
+   external id, slug and rules stay scoped to each benchmark.
+6. The original file is kept in private storage by content hash.
 
 ## What the checklist parser reads
 
@@ -236,8 +239,11 @@ control is not silently treated as passing.
 - A checklist does not reliably record whether a status came from a scan or a
   person. `--origin=manual|scan` records what the operator says; an unattributed
   checklist is attestation-level evidence, not a machine measurement.
-- STIG Viewer v3 combined checklists and Evaluate-STIG ordering are not yet in
-  the fixture set. Add a fixture before claiming support.
+- STIG Viewer v3 combined checklists (synthetic fixture
+  `ws2022-combined.ckl`) and Evaluate-STIG element ordering (synthetic fixture
+  `ws2022-evaluate-stig.ckl`) are covered by parser tests. Replace the synthetic
+  fixtures with real exports when they are available before claiming production
+  support for those layouts.
 
 ## First benchmark
 

@@ -68,6 +68,34 @@ final class CklParser
      */
     public function parse(string $xml): array
     {
+        $documents = $this->parseAll($xml);
+
+        if (count($documents) > 1) {
+            throw new InvalidArgumentException(
+                'The checklist contains more than one STIG benchmark; ingest it to get one record per benchmark.'
+            );
+        }
+
+        return $documents[0];
+    }
+
+    /**
+     * Parse every distinct benchmark in the checklist. A single-STIG checklist
+     * returns one document; a STIG Viewer v3 combined checklist with several
+     * different STIGs returns one document per benchmark, while repeated blocks
+     * for the same benchmark are merged into one document.
+     *
+     * @return list<array{
+     *     benchmark: array{title: string, version: string, release: string},
+     *     asset: array{hostname: string, ip: ?string, mac: ?string, fqdn: ?string, marking: ?string},
+     *     captured_at: CarbonImmutable|null,
+     *     checks: list<array{vuln_id: string, rule_id: string, severity: string, status: string, ccis: list<string>, severity_override: ?string, severity_justification: ?string}>,
+     *     duplicates: int,
+     *     unparsed_statuses: int
+     * }>
+     */
+    public function parseAll(string $xml): array
+    {
         $document = $this->loader->load($xml);
 
         if (strtoupper($document->getName()) !== 'CHECKLIST') {
@@ -75,13 +103,6 @@ final class CklParser
         }
 
         $tree = $this->toArray($document);
-        $info = $this->stigInfo($tree);
-        $title = $this->string($info['title'] ?? null);
-
-        if ($title === null) {
-            throw new InvalidArgumentException('The checklist has no STIG title, so its benchmark cannot be identified.');
-        }
-
         $asset = $this->asset($tree);
         $hostname = $asset['hostname'] ?? $asset['fqdn'];
 
@@ -89,73 +110,118 @@ final class CklParser
             throw new InvalidArgumentException('The checklist has no host name, so its evidence cannot be attributed.');
         }
 
-        $checks = [];
-        $seen = [];
-        $duplicates = 0;
-        $unparsed = 0;
+        /** @var array<string, array<string, mixed>> $groups */
+        $groups = [];
 
-        foreach ($this->vulnerabilities($tree) as $vulnerability) {
-            $data = $this->stigData($vulnerability);
-
-            $vulnId = $this->string($data['values']['vuln_num'] ?? null) ?? '';
-            $ruleId = $this->string($data['values']['rule_id'] ?? null) ?? '';
-            $key = $ruleId !== '' ? $ruleId : $vulnId;
-
-            if ($key === '') {
-                $unparsed++;
-
+        foreach ($this->listOf($this->dig($tree, 'STIGS.iSTIG')) as $stig) {
+            if (! is_array($stig)) {
                 continue;
             }
 
-            if (isset($seen[$key])) {
-                $duplicates++;
+            $info = $this->stigInfo($stig);
+            $title = $this->string($info['title'] ?? null);
 
+            if ($title === null) {
+                throw new InvalidArgumentException('The checklist has no STIG title, so its benchmark cannot be identified.');
+            }
+
+            $version = $this->string($info['version'] ?? null) ?? '';
+            $release = $this->string($info['release'] ?? null) ?? '';
+            $key = $title."\0".$version."\0".$release;
+
+            if (! isset($groups[$key])) {
+                $groups[$key] = [
+                    'benchmark' => [
+                        'title' => $title,
+                        'version' => $version,
+                        'release' => $release,
+                    ],
+                    'captured_at' => $this->capturedAt($info['last-modified'] ?? null),
+                    'checks' => [],
+                    'seen' => [],
+                    'duplicates' => 0,
+                    'unparsed' => 0,
+                ];
+            } elseif ($groups[$key]['captured_at'] === null) {
+                $groups[$key]['captured_at'] = $this->capturedAt($info['last-modified'] ?? null);
+            }
+
+            foreach ($this->listOf($stig['VULN'] ?? []) as $vulnerability) {
+                if (! is_array($vulnerability)) {
+                    continue;
+                }
+
+                $group = &$groups[$key];
+                $data = $this->stigData($vulnerability);
+
+                $vulnId = $this->string($data['values']['vuln_num'] ?? null) ?? '';
+                $ruleId = $this->string($data['values']['rule_id'] ?? null) ?? '';
+                $checkKey = $ruleId !== '' ? $ruleId : $vulnId;
+
+                if ($checkKey === '') {
+                    $group['unparsed']++;
+
+                    continue;
+                }
+
+                if (isset($group['seen'][$checkKey])) {
+                    $group['duplicates']++;
+
+                    continue;
+                }
+
+                $group['seen'][$checkKey] = true;
+
+                $status = $this->status($vulnerability['STATUS'] ?? $data['values']['status'] ?? null);
+
+                if ($status === 'unknown') {
+                    $group['unparsed']++;
+                }
+
+                $group['checks'][] = [
+                    'vuln_id' => $vulnId,
+                    'rule_id' => $ruleId,
+                    'severity' => $this->severity($data['values']['severity'] ?? null),
+                    'status' => $status,
+                    'ccis' => $data['ccis'],
+                    // An assessor override is a fact to preserve, never a pass: it
+                    // does not change the status and cannot close a finding (ADR 0066).
+                    'severity_override' => $this->string($vulnerability['SEVERITY_OVERRIDE'] ?? null),
+                    'severity_justification' => $this->string($vulnerability['SEVERITY_JUSTIFICATION'] ?? null),
+                ];
+
+                unset($group);
+            }
+        }
+
+        $documents = [];
+
+        foreach ($groups as $group) {
+            if ($group['checks'] === []) {
                 continue;
             }
 
-            $seen[$key] = true;
-
-            $status = $this->status($vulnerability['STATUS'] ?? $data['values']['status'] ?? null);
-
-            if ($status === 'unknown') {
-                $unparsed++;
-            }
-
-            $checks[] = [
-                'vuln_id' => $vulnId,
-                'rule_id' => $ruleId,
-                'severity' => $this->severity($data['values']['severity'] ?? null),
-                'status' => $status,
-                'ccis' => $data['ccis'],
-                // An assessor override is a fact to preserve, never a pass: it
-                // does not change the status and cannot close a finding (ADR 0066).
-                'severity_override' => $this->string($vulnerability['SEVERITY_OVERRIDE'] ?? null),
-                'severity_justification' => $this->string($vulnerability['SEVERITY_JUSTIFICATION'] ?? null),
+            $documents[] = [
+                'benchmark' => $group['benchmark'],
+                'asset' => [
+                    'hostname' => $hostname,
+                    'ip' => $asset['ip'],
+                    'mac' => $asset['mac'],
+                    'fqdn' => $asset['fqdn'],
+                    'marking' => $asset['marking'],
+                ],
+                'captured_at' => $group['captured_at'],
+                'checks' => $group['checks'],
+                'duplicates' => $group['duplicates'],
+                'unparsed_statuses' => $group['unparsed'],
             ];
         }
 
-        if ($checks === []) {
+        if ($documents === []) {
             throw new InvalidArgumentException('The checklist contains no VULN records.');
         }
 
-        return [
-            'benchmark' => [
-                'title' => $title,
-                'version' => $this->string($info['version'] ?? null) ?? '',
-                'release' => $this->string($info['release'] ?? null) ?? '',
-            ],
-            'asset' => [
-                'hostname' => $hostname,
-                'ip' => $asset['ip'],
-                'mac' => $asset['mac'],
-                'fqdn' => $asset['fqdn'],
-                'marking' => $asset['marking'],
-            ],
-            'captured_at' => $this->capturedAt($info['last-modified'] ?? null),
-            'checks' => $checks,
-            'duplicates' => $duplicates,
-            'unparsed_statuses' => $unparsed,
-        ];
+        return array_values($documents);
     }
 
     /**
@@ -196,62 +262,28 @@ final class CklParser
     }
 
     /**
-     * @param  array<string, mixed>|string  $tree
+     * @param  array<string, mixed>  $stig
      * @return array<string, string>
      */
-    private function stigInfo(array|string $tree): array
+    private function stigInfo(array $stig): array
     {
         $info = [];
 
-        foreach ($this->listOf($this->dig($tree, 'STIGS.iSTIG')) as $stig) {
-            if (! is_array($stig)) {
+        foreach ($this->listOf($this->dig($stig, 'STIG_INFO.SI_DATA')) as $data) {
+            if (! is_array($data)) {
                 continue;
             }
 
-            foreach ($this->listOf($stig['STIG_INFO']['SI_DATA'] ?? []) as $data) {
-                if (! is_array($data)) {
-                    continue;
-                }
+            $name = $this->string($data['SID_NAME'] ?? null);
 
-                $name = $this->string($data['SID_NAME'] ?? null);
-
-                if ($name === null) {
-                    continue;
-                }
-
-                // A combined checklist repeats the benchmark metadata per STIG.
-                // The first value wins; the title is the benchmark identity.
-                $info[strtolower($name)] ??= $this->string($data['SID_DATA'] ?? null) ?? '';
+            if ($name === null) {
+                continue;
             }
+
+            $info[strtolower($name)] ??= $this->string($data['SID_DATA'] ?? null) ?? '';
         }
 
         return $info;
-    }
-
-    /**
-     * STIG Viewer v3 can combine several STIGs in one document, so `iSTIG` is a
-     * list. Collect the VULNs from every one of them.
-     *
-     * @param  array<string, mixed>|string  $tree
-     * @return list<array<string, mixed>>
-     */
-    private function vulnerabilities(array|string $tree): array
-    {
-        $vulns = [];
-
-        foreach ($this->listOf($this->dig($tree, 'STIGS.iSTIG')) as $stig) {
-            if (! is_array($stig)) {
-                continue;
-            }
-
-            foreach ($this->listOf($stig['VULN'] ?? []) as $vuln) {
-                if (is_array($vuln)) {
-                    $vulns[] = $vuln;
-                }
-            }
-        }
-
-        return $vulns;
     }
 
     /**

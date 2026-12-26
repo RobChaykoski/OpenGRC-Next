@@ -95,6 +95,67 @@ class CklParserTest extends TestCase
     }
 
     #[Test]
+    public function it_groups_repeated_istig_blocks_for_the_same_benchmark(): void
+    {
+        $parsed = app(CklParser::class)->parseAll(
+            (string) file_get_contents(base_path('tests/Fixtures/stig/ws2022-combined.ckl'))
+        );
+
+        $this->assertCount(1, $parsed);
+        $this->assertCount(4, $parsed[0]['checks']);
+    }
+
+    #[Test]
+    public function it_keeps_different_benchmarks_from_a_combined_checklist_separate(): void
+    {
+        $parsed = app(CklParser::class)->parseAll(
+            (string) file_get_contents(base_path('tests/Fixtures/stig/ws2022-multi-stig.ckl'))
+        );
+
+        $this->assertCount(2, $parsed);
+        $this->assertSame(
+            'Windows Server 2022 Security Technical Implementation Guide',
+            $parsed[0]['benchmark']['title']
+        );
+        $this->assertSame('Microsoft Defender Antivirus Security Technical Implementation Guide', $parsed[1]['benchmark']['title']);
+        $this->assertCount(1, $parsed[0]['checks']);
+        $this->assertCount(1, $parsed[1]['checks']);
+        $this->assertSame('open', $parsed[1]['checks'][0]['status']);
+
+        $this->expectException(InvalidArgumentException::class);
+        app(CklParser::class)->parse(
+            (string) file_get_contents(base_path('tests/Fixtures/stig/ws2022-multi-stig.ckl'))
+        );
+    }
+
+    #[Test]
+    public function it_reads_evaluate_stig_ordering_without_assuming_element_order(): void
+    {
+        $parsed = app(CklParser::class)->parse(
+            (string) file_get_contents(base_path('tests/Fixtures/stig/ws2022-evaluate-stig.ckl'))
+        );
+
+        $checks = $this->checksByRule($parsed);
+
+        $this->assertSame('ws2022-eval', $parsed['asset']['hostname']);
+        $this->assertSame('2026-12-10T08:30:00+00:00', $parsed['captured_at']?->toIso8601String());
+        $this->assertCount(4, $parsed['checks']);
+
+        // STATUS appeared before STIG_DATA and the attributes were reordered:
+        // the facts still resolve by attribute name, not position.
+        $this->assertSame('not_a_finding', $checks['SV-200001r1_rule']['status']);
+        $this->assertSame('high', $checks['SV-200001r1_rule']['severity']);
+        $this->assertSame(['CCI-000052', 'CCI-001082'], $checks['SV-200001r1_rule']['ccis']);
+
+        $this->assertSame('open', $checks['SV-200002r1_rule']['status']);
+        $this->assertSame('medium', $checks['SV-200002r1_rule']['severity']);
+        $this->assertSame('CAT III', $checks['SV-200002r1_rule']['severity_override']);
+        $this->assertSame('not_applicable', $checks['SV-200003r1_rule']['status']);
+        $this->assertSame('low', $checks['SV-200003r1_rule']['severity']);
+        $this->assertSame('not_reviewed', $checks['SV-200004r1_rule']['status']);
+    }
+
+    #[Test]
     public function it_rejects_a_document_type_declaration(): void
     {
         $xml = str_replace(

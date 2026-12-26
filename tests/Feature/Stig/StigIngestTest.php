@@ -151,6 +151,30 @@ class StigIngestTest extends TestCase
     }
 
     #[Test]
+    public function a_combined_checklist_with_two_benchmarks_writes_one_record_per_benchmark(): void
+    {
+        $report = $this->ingestor()->ingestFile(
+            base_path('tests/Fixtures/stig/ws2022-multi-stig.ckl')
+        );
+
+        $this->assertSame(2, $report['evidence_records_created']);
+        $this->assertSame(2, $report['checks_seen']);
+        $this->assertSame(2, $report['controls_linked']);
+        $this->assertFalse($report['benchmark_reviewed']);
+        $this->assertCount(2, $report['records']);
+
+        $this->assertSame(2, EvidenceRecord::query()->count());
+        $this->assertSame(1, Asset::query()->count());
+
+        $externalIds = EvidenceRecord::query()->orderBy('id')->pluck('external_id')->all();
+
+        $this->assertSame([
+            'stig:ws2022-multi:windows-server-2022-security-technical-implementation-guide:2-1',
+            'stig:ws2022-multi:microsoft-defender-antivirus-security-technical-implementation-guide:1-4',
+        ], $externalIds);
+    }
+
+    #[Test]
     public function a_dry_run_writes_nothing(): void
     {
         $report = $this->ingestor()->ingestFile($this->path(), true);
