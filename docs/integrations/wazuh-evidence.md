@@ -23,6 +23,7 @@ The pipeline is live on the pilot host:
 | First collection | 11 records created, 0 failed; 10 agents `failed`, 1 agent `unknown` (`no_sca_policy` for `Home-OPNFW.swocts.com`) |
 | First validation | 11 validations written, 10 findings opened (one per failing agent), 0 effective |
 | Schedule | daily at 05:15 (`opengrc:evidence:collect`), 05:45 (`opengrc:evidence:validate`), 05:50 (`opengrc:metrics:refresh`) |
+| Network access | UFW on the manager: SSH/443/1514/1515 from `172.16.16.0/24`; API 55000 only from OpenGRC `172.16.16.88`; SSH uses the dedicated `wazuh_ops_ed25519` key |
 
 The ten failing agents are real CIS baseline failures (`fail > 0`), not a
 pipeline error; the finding is expected to be triaged by owners. The manager
