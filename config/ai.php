@@ -7,7 +7,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | Configure the AI provider and model to use for AI-powered features.
-    | The provider can be set to 'openai' or 'digitalocean'.
+    | The provider can be set to 'openai', 'digitalocean' or 'ollama'.
     |
     */
 
