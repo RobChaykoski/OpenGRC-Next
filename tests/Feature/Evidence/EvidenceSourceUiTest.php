@@ -5,12 +5,17 @@ namespace Tests\Feature\Evidence;
 use App\Enums\EvidenceSourceType;
 use App\Enums\UserRole;
 use App\Filament\Admin\Resources\EvidenceSourceResource;
+use App\Filament\Admin\Resources\EvidenceSourceResource\Pages\ListEvidenceSources;
 use App\Http\Middleware\RequireTwoFactorAuthentication;
+use App\Models\EvidenceJob;
+use App\Models\EvidenceRecord;
 use App\Models\EvidenceSource;
 use App\Models\User;
 use App\Policies\EvidenceSourcePolicy;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -135,6 +140,56 @@ class EvidenceSourceUiTest extends TestCase
         );
 
         $this->assertSame('new-token', $merged['token']);
+    }
+
+    #[Test]
+    public function an_admin_can_test_a_connection_without_writing_evidence(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $source = $this->source();
+
+        Http::fake([
+            'https://patchmon.test/api/hosts' => Http::response([
+                'hosts' => [[
+                    'id' => 'h1',
+                    'hostname' => 'web-01',
+                    'friendly_name' => 'Web 01',
+                    'ip' => '10.0.0.10',
+                    'host_groups' => [['id' => 'g1', 'name' => 'Prod']],
+                ]],
+                'total' => 1,
+            ]),
+            'https://patchmon.test/api/hosts/h1/stats' => Http::response([
+                'security_updates' => 0,
+                'outdated_packages' => 0,
+                'total_installed_packages' => 10,
+            ]),
+            'https://patchmon.test/api/hosts/h1/system' => Http::response([
+                'needs_reboot' => false,
+                'kernel_version' => '7.3.3',
+            ]),
+            'https://patchmon.test/api/hosts/h1/package_reports' => Http::response([
+                'reports' => [[
+                    'date' => '2026-12-25T09:00:00Z',
+                    'status' => 'success',
+                    'security_updates' => 0,
+                    'outdated_packages' => 0,
+                ]],
+            ]),
+            'https://patchmon.test/api/hosts/h1/agent_queue' => Http::response([
+                'queue_status' => ['active' => 0, 'waiting' => 0, 'failed' => 0, 'delayed' => 0],
+            ]),
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(ListEvidenceSources::class)
+            ->callTableAction('testConnection', $source)
+            ->assertHasNoTableActionErrors()
+            ->assertNotified(__('evidence.source.notifications.test_ok'));
+
+        $this->assertSame(0, EvidenceRecord::query()->count());
+        $this->assertSame(0, EvidenceJob::query()->count());
     }
 
     #[Test]

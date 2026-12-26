@@ -7,6 +7,7 @@ use App\Enums\ControlStatus;
 use App\Enums\EvidenceSourceType;
 use App\Enums\UserRole;
 use App\Filament\Pages\MissedAssets;
+use App\Filament\Resources\AssetResource;
 use App\Http\Middleware\RequireTwoFactorAuthentication;
 use App\Models\Asset;
 use App\Models\EvidenceRecord;
@@ -77,6 +78,43 @@ class MissedAssetsPageTest extends TestCase
     }
 
     #[Test]
+    public function writers_see_a_create_asset_link_for_an_undocumented_host(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->patchmonEvidence('NGinxPM');
+
+        $this->actingAs($admin)
+            ->get(MissedAssets::getUrl())
+            ->assertOk()
+            ->assertSee('NGinxPM')
+            ->assertSee(AssetResource::getUrl('create', ['name' => 'NGinxPM']), false);
+    }
+
+    #[Test]
+    public function viewers_do_not_see_the_create_asset_link(): void
+    {
+        $viewer = User::factory()->create(['role' => UserRole::Viewer]);
+        $this->patchmonEvidence('NGinxPM');
+
+        $this->actingAs($viewer)
+            ->get(MissedAssets::getUrl())
+            ->assertOk()
+            ->assertSee('NGinxPM')
+            ->assertDontSee(AssetResource::getUrl('create', ['name' => 'NGinxPM']), false);
+    }
+
+    #[Test]
+    public function the_asset_create_page_prefills_the_host_name(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)
+            ->get(AssetResource::getUrl('create', ['name' => 'NGinxPM']))
+            ->assertOk()
+            ->assertSee('NGinxPM');
+    }
+
+    #[Test]
     public function a_network_device_shows_network_posture_instead_of_agent_gaps(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);
@@ -129,5 +167,33 @@ class MissedAssetsPageTest extends TestCase
             ->assertSee(__('coverage.summary.network_posture'))
             ->assertSee(__('coverage.gaps.missing_network_posture'))
             ->assertDontSee('coverage.gaps.missing_network_posture');
+    }
+
+    protected function patchmonEvidence(string $hostname): void
+    {
+        $source = EvidenceSource::create([
+            'name' => 'PatchMon',
+            'type' => EvidenceSourceType::Patchmon,
+            'enabled' => true,
+            'configuration' => [],
+        ]);
+
+        EvidenceRecord::create([
+            'source_id' => $source->getKey(),
+            'external_id' => 'patchmon:'.$hostname,
+            'evidence_type' => 'patch-compliance',
+            'status' => ControlStatus::Unknown,
+            'collected_at' => now(),
+            'payload' => [
+                'source' => 'patchmon',
+                'host' => ['hostname' => $hostname, 'ip' => '172.16.16.50'],
+                'agentReporting' => true,
+                'reportAgeDays' => 0,
+            ],
+            'payload_sha256' => hash('sha256', $hostname),
+            'idempotency_key' => Str::uuid()->toString(),
+            'ingested_at' => now(),
+            'created_at' => now(),
+        ]);
     }
 }

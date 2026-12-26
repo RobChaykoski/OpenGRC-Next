@@ -34,6 +34,7 @@ return [
         'control' => 'Control',
         'risk' => 'Risk',
         'asset' => 'Asset',
+        'unlinked_asset' => 'No linked asset',
         'model_artifact' => 'AI model artifact',
         'owner' => 'Owner',
         'source' => 'Source',
@@ -49,6 +50,8 @@ return [
         'severity' => 'Severity',
         'source' => 'Source',
         'owner' => 'Owner',
+        'unassigned' => 'Unassigned owner',
+        'unlinked_asset' => 'No linked asset',
         'overdue' => 'Overdue',
     ],
     'actions' => [
@@ -57,6 +60,7 @@ return [
         'accept_risk' => 'Accept risk',
         'accept_confirm' => 'Accept this risk? It stays visible and is not treated as fixed.',
         'assign_owner' => 'Assign owner',
+        'set_due_date' => 'Set due date',
     ],
     'sections' => [
         'finding' => 'Finding',
@@ -71,5 +75,6 @@ return [
     'notifications' => [
         'resolved' => 'Finding resolved.',
         'accepted' => 'Risk accepted. The finding stays visible for review.',
+        'due_date_set' => 'Due date updated for selected findings.',
     ],
 ];

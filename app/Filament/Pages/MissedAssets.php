@@ -69,6 +69,11 @@ class MissedAssets extends Page
             && in_array($user->role(), [UserRole::Admin, UserRole::Editor], true);
     }
 
+    public function canManageAssets(): bool
+    {
+        return $this->canDeploy();
+    }
+
     /**
      * @return array<string, string>
      */

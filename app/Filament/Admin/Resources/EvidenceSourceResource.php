@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources;
 
+use App\Enums\ControlStatus;
 use App\Enums\EvidenceSourceType;
 use App\Filament\Admin\Resources\EvidenceSourceResource\Pages\CreateEvidenceSource;
 use App\Filament\Admin\Resources\EvidenceSourceResource\Pages\EditEvidenceSource;
@@ -11,6 +12,7 @@ use App\Jobs\CollectEvidenceJob;
 use App\Models\EvidenceSource;
 use App\Services\Evidence\ConnectorRegistry;
 use App\Services\Evidence\Connectors\GophishConnector;
+use App\Support\Evidence\NormalisedEvidence;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -30,6 +32,8 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Admin-only source configuration. Connector-specific fields are shown per
@@ -268,6 +272,7 @@ class EvidenceSourceResource extends Resource
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
+                self::testAction(),
                 self::runAction(),
                 DeleteAction::make(),
             ])
@@ -371,6 +376,59 @@ class EvidenceSourceResource extends Resource
                             ->color(fn (string $state): string => $state === __('evidence.source.infolist.configured') ? 'success' : 'gray'),
                     ]),
             ]);
+    }
+
+    public static function testAction(): Action
+    {
+        return Action::make('testConnection')
+            ->label(__('evidence.source.actions.test'))
+            ->icon('heroicon-o-signal')
+            ->color('gray')
+            ->requiresConfirmation()
+            ->modalDescription(__('evidence.source.actions.test_description'))
+            ->authorize(fn (): bool => auth()->user()?->isAdmin() ?? false)
+            ->visible(fn (EvidenceSource $record): bool => app(ConnectorRegistry::class)->has($record->type))
+            ->action(function (EvidenceSource $record): void {
+                $counts = [
+                    ControlStatus::Effective->value => 0,
+                    ControlStatus::Failed->value => 0,
+                    ControlStatus::Unknown->value => 0,
+                ];
+                $seen = 0;
+
+                try {
+                    foreach (app(ConnectorRegistry::class)->for($record)->collect($record) as $evidence) {
+                        if (! $evidence instanceof NormalisedEvidence) {
+                            throw new \InvalidArgumentException(
+                                'A connector must yield only '.NormalisedEvidence::class.' instances.'
+                            );
+                        }
+
+                        $seen++;
+                        $status = $evidence->status instanceof ControlStatus
+                            ? $evidence->status->value
+                            : ControlStatus::Unknown->value;
+                        $counts[$status] = ($counts[$status] ?? 0) + 1;
+                    }
+
+                    Notification::make()
+                        ->title(__('evidence.source.notifications.test_ok'))
+                        ->body(__('evidence.source.notifications.test_result', [
+                            'seen' => $seen,
+                            'effective' => $counts[ControlStatus::Effective->value],
+                            'failed' => $counts[ControlStatus::Failed->value],
+                            'unknown' => $counts[ControlStatus::Unknown->value],
+                        ]))
+                        ->success()
+                        ->send();
+                } catch (Throwable $exception) {
+                    Notification::make()
+                        ->title(__('evidence.source.notifications.test_failed'))
+                        ->body(Str::limit($exception->getMessage(), 200))
+                        ->danger()
+                        ->send();
+                }
+            });
     }
 
     public static function runAction(): Action

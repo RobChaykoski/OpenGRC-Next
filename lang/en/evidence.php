@@ -138,6 +138,8 @@ return [
             'empty_description' => 'Add a source to start collecting machine evidence.',
         ],
         'actions' => [
+            'test' => 'Test connection',
+            'test_description' => 'Read from the source without writing evidence. Credentials and configuration are unchanged.',
             'run' => 'Run collection',
             'run_description' => 'Queue a read-only collection run for this source.',
         ],
@@ -145,6 +147,9 @@ return [
             'queued' => 'Collection queued. Results will appear in the evidence browser.',
             'collected' => 'Collected :seen record(s): :created new, :duplicate duplicate, :failed failed.',
             'failed' => 'Collection failed: :error',
+            'test_ok' => 'Connection test succeeded.',
+            'test_result' => 'Read :seen record(s): :effective effective, :failed failed, :unknown unknown.',
+            'test_failed' => 'Connection test failed.',
         ],
         'infolist' => [
             'credential' => 'Credential',

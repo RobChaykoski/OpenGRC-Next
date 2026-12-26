@@ -191,7 +191,7 @@ class FindingResource extends Resource
 
                 TextColumn::make('asset.name')
                     ->label(__('finding.table.asset'))
-                    ->placeholder('—')
+                    ->placeholder(__('finding.table.unlinked_asset'))
                     ->searchable()
                     ->toggleable(),
 
@@ -267,6 +267,16 @@ class FindingResource extends Resource
                     ->searchable()
                     ->preload(),
 
+                Filter::make('unassigned')
+                    ->label(__('finding.filters.unassigned'))
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query->whereNull('owner_id')),
+
+                Filter::make('unlinked_asset')
+                    ->label(__('finding.filters.unlinked_asset'))
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query->whereNull('asset_id')),
+
                 Filter::make('overdue')
                     ->label(__('finding.filters.overdue'))
                     ->toggle()
@@ -298,6 +308,25 @@ class FindingResource extends Resource
                         ])
                         ->action(function ($records, array $data): void {
                             $records->each->update(['owner_id' => $data['owner_id']]);
+                        })
+                        ->deselectRecordsAfterCompletion(),
+
+                    BulkAction::make('setDueDate')
+                        ->label(__('finding.actions.set_due_date'))
+                        ->icon('heroicon-o-calendar')
+                        ->authorize(fn (): bool => auth()->user()?->can('create', Finding::class) ?? false)
+                        ->form([
+                            DatePicker::make('due_at')
+                                ->label(__('finding.form.due_at'))
+                                ->required(),
+                        ])
+                        ->action(function ($records, array $data): void {
+                            $records->each->update(['due_at' => $data['due_at']]);
+
+                            Notification::make()
+                                ->title(__('finding.notifications.due_date_set'))
+                                ->success()
+                                ->send();
                         })
                         ->deselectRecordsAfterCompletion(),
 
@@ -369,7 +398,10 @@ class FindingResource extends Resource
 
                         TextEntry::make('asset.name')
                             ->label(__('finding.form.asset'))
-                            ->placeholder('—'),
+                            ->placeholder(__('finding.table.unlinked_asset'))
+                            ->url(fn (Finding $record): ?string => $record->asset
+                                ? AssetResource::getUrl('view', ['record' => $record->asset])
+                                : null),
 
                         TextEntry::make('modelArtifact.name')
                             ->label(__('finding.form.model_artifact'))

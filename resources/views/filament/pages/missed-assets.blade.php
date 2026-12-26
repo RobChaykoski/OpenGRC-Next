@@ -148,6 +148,7 @@
                             <th class="px-3 py-2">{{ __('coverage.table.owner') }}</th>
                             <th class="px-3 py-2">{{ __('coverage.table.gaps') }}</th>
                             <th class="px-3 py-2">{{ __('coverage.table.recommendation') }}</th>
+                            <th class="px-3 py-2">{{ __('coverage.table.action') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-white/10">
@@ -227,10 +228,29 @@
                                 <td class="px-3 py-3 text-sm text-gray-700 dark:text-gray-200">
                                     {{ $row['recommendation'] }}
                                 </td>
+                                <td class="px-3 py-3 text-sm">
+                                    @if (! $row['documented'] && $this->canManageAssets())
+                                        <a
+                                            href="{{ \App\Filament\Resources\AssetResource::getUrl('create', ['name' => $row['asset_name']]) }}"
+                                            class="inline-flex items-center rounded-lg bg-primary-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-primary-500"
+                                        >
+                                            {{ __('coverage.table.create_asset') }}
+                                        </a>
+                                    @elseif ($row['documented'] && $row['asset_id'])
+                                        <a
+                                            href="{{ \App\Filament\Resources\AssetResource::getUrl('view', ['record' => $row['asset_id']]) }}"
+                                            class="text-xs font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400"
+                                        >
+                                            {{ __('coverage.table.open_asset') }}
+                                        </a>
+                                    @else
+                                        <span class="text-xs text-gray-400">—</span>
+                                    @endif
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-3 py-10 text-center">
+                                <td colspan="7" class="px-3 py-10 text-center">
                                     <p class="text-sm font-medium text-gray-900 dark:text-white">{{ __('coverage.table.empty_heading') }}</p>
                                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('coverage.table.empty_description') }}</p>
                                 </td>
