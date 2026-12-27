@@ -117,6 +117,11 @@ outpost) instead of exposing Gophish's local login publicly:
   account out of the connector configuration.
 - If the reverse proxy sets authentication headers, make sure it strips
   client-supplied copies before forwarding to Gophish.
+- The reference deployment on `ocr-prod` runs an internal Nginx container in the
+  Gophish Compose stack: the browser-facing port requires Authentik via the
+  embedded proxy outpost (Nginx `auth_request` to `/outpost.goauthentik.io`),
+  Gophish is not published directly, and `/api/` is allowlisted to the OpenGRC
+  host and keeps its own Gophish API-key check.
 
 ## 2. Create a read-only API key
 
