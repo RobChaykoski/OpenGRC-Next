@@ -26,6 +26,7 @@ enum EvidenceSourceType: string implements HasLabel
     case Posture = 'posture';
     case NetworkPosture = 'network_posture';
     case Sensor = 'sensor';
+    case ReportManifest = 'report_manifest';
     case Other = 'other';
 
     public function getLabel(): string
@@ -45,6 +46,7 @@ enum EvidenceSourceType: string implements HasLabel
             self::Posture => 'Posture inventory',
             self::NetworkPosture => 'Network posture',
             self::Sensor => 'Sensor summary',
+            self::ReportManifest => 'Report manifest',
             self::Other => 'Other',
         };
     }

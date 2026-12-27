@@ -1,0 +1,55 @@
+{
+  "schema": "opengrc.report-manifest/v1",
+  "report_id": "01JGF7B2X9Z8M3N5P7Q1R2S3T4",
+  "request_id": "01JGF7A6Y8V7K2M4N9P3Q5R6S7",
+  "report_type": "firewall-rule-audit",
+  "generated_at": "2026-12-27T09:02:11Z",
+  "generator": {
+    "name": "opnsense-reporting",
+    "version": "0.1.0"
+  },
+  "period": {
+    "from": "2026-12-01T00:00:00Z",
+    "to": "2026-12-31T23:59:59Z",
+    "display_timezone": "Europe/Berlin"
+  },
+  "template": {
+    "name": "opnsense-firewall-rule-audit",
+    "version": "1.2.0"
+  },
+  "sources": [
+    {
+      "type": "opnsense-network-posture",
+      "id": "edge-fw-01",
+      "captured_at": "2026-12-27T08:55:00Z",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "raw_config": "must-not-be-stored"
+    }
+  ],
+  "artifacts": [
+    {
+      "format": "html",
+      "path": "artifacts/report.html",
+      "mime": "text/html",
+      "bytes": 194,
+      "sha256": "30441a36db6c3be0138d5f014ef3645b2a10cdd88a1f83e9916b978275cbab6a"
+    },
+    {
+      "format": "csv",
+      "path": "artifacts/rules.csv",
+      "mime": "text/csv",
+      "bytes": 68,
+      "sha256": "ce18825453cbab4bc3299e4709b14077a08e3cda5785b4f7d909c023546087fb"
+    }
+  ],
+  "redaction": {
+    "applied": true,
+    "profile": "security-report-default"
+  },
+  "archived_at": "2026-12-27T09:02:14Z",
+  "retention_until": "2027-12-27T09:02:14Z",
+  "raw": {
+    "firewall_rules": "must not be stored",
+    "token": "must-not-be-stored"
+  }
+}

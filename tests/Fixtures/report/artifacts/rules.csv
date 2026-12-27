@@ -1,0 +1,3 @@
+interface,direction,action,rule_count
+wan,in,pass,12
+lan,in,block,4

@@ -155,23 +155,39 @@ evidence-grade.
 
 ## Handoff to OpenGRC
 
-Current state: no dedicated OpenGRC report-manifest command exists yet. Use the
-existing hash-verified evidence path until one is built:
+The importer is implemented as
+`php artisan opengrc:evidence:report-manifest`:
 
-1. Reporting service writes `manifest.json` and artifacts under a private
-   directory or authenticated evidence API; storage is private (not public
-   disk/trust center).
-2. An operator computes the SHA-256 of the exact manifest bytes and imports a
-   summary through the existing evidence pipeline, linked to the relevant asset
-   and control (for network posture, the current route is
-   `opengrc:network:ingest` / findings and evidence records; a report summary
-   can use the existing hash-verified external evidence API).
-3. OpenGRC stores the summary, source references, template/generator version,
-   report period, hashes and a link to the private artifact. It does not store
-   raw firewall rules or sensitive logs in a public artifact.
-4. A future `opengrc.report-manifest` importer should validate the schema,
-   compare every artifact hash, reject unknown schema versions, deduplicate by
-   `report_id`/`request_id`, and never overwrite prior reports.
+```bash
+php artisan opengrc:evidence:report-manifest /path/to/manifest.json \
+  --sha256=<sha256-of-exact-manifest-bytes> \
+  --artifacts-dir=/path/to/report-artifacts \
+  --control=A.8.16 \
+  --asset=edge-fw-01 \
+  --source="OPNsense reporting"
+```
+
+The command:
+
+- validates `opengrc.report-manifest/v1` and every whitelisted field;
+- requires a SHA-256 of the exact manifest bytes unless `--allow-unhashed` is
+  explicitly passed (which stores low confidence);
+- with `--artifacts-dir`, resolves every artifact path inside that directory
+  and verifies each artifact's SHA-256 before writing anything;
+- rejects unknown schemas, unsafe/duplicate artifact paths, invalid timezones or
+  timestamps, and manifests where `redaction.applied` is not true;
+- stores only the metadata summary as `report-manifest` evidence (no raw report
+  content, firewall rules, logs or secrets), linked to the optional control and
+  asset;
+- creates the evidence source as a disabled `Report manifest` source and
+  deduplicates by `report_id` (`--dry-run` writes nothing).
+
+The reporting service still writes `manifest.json` and artifacts to private
+storage or a private drop folder; the operator or a scheduler invokes the
+command. It does not write GRC tables directly and there is no push endpoint
+for report manifests yet. OpenGRC stores the summary, source references,
+template/generator version, report period, hashes and the artifact references;
+raw artifacts stay in the reporting service's private store.
 
 ## Security and retention checklist
 
