@@ -20,7 +20,7 @@ operational data.
 | Arkime | Full-packet capture: session counts, retention and sensor health | Read-only aggregate API; no PCAP, payload or raw session export |
 | Cilium Hubble | Kubernetes L3/L4/L7 flow visibility and service map | Read-only aggregate flow and service-edge metrics; no raw flows, DNS names, URLs or payloads |
 | Prismor / Pipelock / DefenseClaw / agentgateway | AI agent runtime: tool-call and egress decisions, agent inventory, signed receipts | Signed receipt or hash-verified export; no prompts, tool arguments, bodies or secrets |
-| Gophish | Phishing simulation: campaign aggregate counts, rates and dates against an awareness control | Read-only summary API; aggregate only, never target rows, event timelines or submitted data |
+| Gophish | Phishing simulation: campaign aggregate counts, rates and dates against an awareness control | Read-only summary API; operator console behind Authentik SSO; aggregate only, never target rows, event timelines or submitted data |
 | Dagster | Data-pipeline job outputs offered as governance evidence | External orchestrator only; normalised hash-verified evidence files imported through existing `opengrc:*` contracts; no shared database, credentials or embedded scheduler (ADR 0069) |
 | OpenDetectionEngine / SIEM / endpoint engine | Detection rule coverage: YARA/Sigma counts, failing rules, ATT&CK coverage, validation age | Hash-verified `detection-coverage` snapshots; no rule bodies, samples or log lines |
 | OpenCyberRange / Apache Caldera / Atomic Red Team | Adversary emulation: techniques attempted, detected, prevented and missed; test counts and IDs | Completed-operation summary over the hash-verified evidence API; no commands, payloads or raw logs |
@@ -62,10 +62,12 @@ WSTG is a test methodology, not a product. Testers use their own tools; OpenGRC
 accepts a versioned coverage summary and never copies the guide or stores request
 and response content. See `docs/integrations/security-testing.md` and ADR 0023.
 
-Gophish runs phishing simulations for the awareness programme. OpenGRC reads one
-aggregate measurement per campaign from the summary endpoint and never stores a
-target row, an event timeline or a submitted value; whether a click rate passes is
-a validation rule against the programme's own target. See
+Gophish runs phishing simulations for the awareness programme. Its operator
+console is protected by Authentik SSO at the reverse proxy; the OpenGRC connector
+uses a dedicated Gophish API account and does not depend on the browser session.
+OpenGRC reads one aggregate measurement per campaign from the summary endpoint and
+never stores a target row, an event timeline or a submitted value; whether a click
+rate passes is a validation rule against the programme's own target. See
 `docs/integrations/gophish-awareness.md` and ADR 0050.
 
 Agent runtime controls follow the same split. Prismor, Pipelock, DefenseClaw and

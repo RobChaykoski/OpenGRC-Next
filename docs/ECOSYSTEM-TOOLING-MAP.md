@@ -40,7 +40,7 @@ different jobs.
 | Containers/Kubernetes | Docker, Kubernetes, Cilium, Calico, Istio | PLAT01/PLAT02/PLAT06/PLAT07/PLAT08 labs | SDLC and platform control evidence | Collector deployment | Clinical service platform evidence |
 | CI/CD and code quality | GitHub Actions, GitLab CI, SonarQube, OWASP Dependency-Check, ScanCode | PLAT03 lab | Build/release control evidence | Build pipeline evidence | Build pipeline and vendor evidence |
 | Data classification/DLP | OpenDLP, OpenMetadata | Privacy labels, export classification and catalog ownership/classification coverage | Privacy/control evidence, the discovery console and catalog governance | Core classification and DLP | PHI classification and DLP evidence |
-| Security awareness | Gophish | Awareness programme and lab-linked exercises | Aggregate campaign evidence against awareness controls (ADR 0050) | Not owned here | Clinical awareness evidence |
+| Security awareness | Gophish (operator console behind Authentik SSO) | Awareness programme and lab-linked exercises; Authentik SSO for the console | Aggregate campaign evidence against awareness controls (ADR 0050); Authentik SSO for operators | Not owned here | Clinical awareness evidence; Authentik SSO for operators |
 | Privacy and reporting | Shared role model | Privacy office and auditor dashboards | Evidence requests and audit packs | Classification and discovery reports | PHI access and retention evidence |
 
 Peplum and Peplum::Nmap are distributed nmap runners last released in 2023; they

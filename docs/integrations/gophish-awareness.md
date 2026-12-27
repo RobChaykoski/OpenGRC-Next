@@ -100,7 +100,25 @@ Adjust the numbers to the target your programme has actually agreed. A rule with
 an invented threshold creates a comfortable false picture, which is the failure
 mode ADR 0040 warns about.
 
-## 1. Create a read-only API key
+## 1. Protect the Gophish console with Authentik
+
+Gophish 0.12.x has no native OIDC or SAML login. Put the operator console behind
+Authentik at the reverse proxy (Authentik proxy provider or forward-auth
+outpost) instead of exposing Gophish's local login publicly:
+
+- The browser-facing console (`/` and the Gophish admin paths) requires an
+  Authentik session; map the allowed operators through an Authentik group.
+- Keep the OpenGRC connector path (`/api/...`) reachable from the OpenGRC host
+  only. Do not send the connector through the interactive Authentik login, and
+  do not exempt `/api/` from network controls: restrict it by source address,
+  keep TLS verification on, and use a dedicated Gophish API account.
+- Gophish local users are still needed for API keys and first-line
+  administration. Give them strong unique passwords and keep the administrator
+  account out of the connector configuration.
+- If the reverse proxy sets authentication headers, make sure it strips
+  client-supplied copies before forwarding to Gophish.
+
+## 2. Create a read-only API key
 
 Gophish has one API key per account, and the account must be able to read
 campaigns. Use a dedicated account, not the administrator:
@@ -114,7 +132,7 @@ campaigns. Use a dedicated account, not the administrator:
 The connector sends the key in the `Authorization` header, which is what Gophish
 expects. It does not use a bearer token.
 
-## 2. Configure the source
+## 3. Configure the source
 
 **Admin → System → Evidence sources → Create evidence source**
 
@@ -124,7 +142,7 @@ expects. It does not use a bearer token.
 | Type | `Gophish` |
 | Enabled | on |
 | API base URL | `https://gophish.example:3333` (the web root; `/api` is optional) |
-| API token | the key from step 1; it is write-only in the UI |
+| API token | the key from step 2; it is write-only in the UI |
 | Primary control | `AT-2`, `A.7.2.2`, `CC1.4`, or whichever code your catalogue uses |
 | Campaign lookback (days) | `180` |
 | Max campaigns | `25` |
@@ -134,7 +152,7 @@ expects. It does not use a bearer token.
 The base URL is operator-supplied. The connector refuses anything that is not
 `http`/`https`, follows no redirects, and only issues GET requests.
 
-## 3. Run a collection
+## 4. Run a collection
 
 ```bash
 php artisan opengrc:evidence:collect --source=<id> --dry-run
@@ -146,14 +164,14 @@ A campaign still running is measured with the collection time, so its counts kee
 moving. A completed campaign is measured once at its completion date: collecting
 again is a duplicate, not a second data point.
 
-## 4. Read the record
+## 5. Read the record
 
 **Admin → System → Evidence records**, filter by the source. A record shows the
 aggregate counts, the rates, the campaign dates, and the payload hash. The
 evidence browser is an internal system: campaign names and group names can still
 describe an internal reorganisation, even without a person's identity.
 
-## 5. Test matrix
+## 6. Test matrix
 
 | Case | How to produce it | Expected |
 |---|---|---|
@@ -168,7 +186,7 @@ describe an internal reorganisation, even without a person's identity.
 | Self-signed TLS | Default Gophish certificate | Job fails with a certificate error; fix the certificate or set a CA bundle |
 | Target identities | Inspect the stored payload | No email, name, IP, user agent or credential appears |
 
-## 6. Privacy notes
+## 7. Privacy notes
 
 - Gophish holds personal data by design: who was targeted, who clicked, and
   sometimes what they typed into a landing page. That data stays in Gophish,
@@ -183,7 +201,7 @@ describe an internal reorganisation, even without a person's identity.
 - The API key is encrypted at rest, never returned to the browser, and never
   written to a payload or a log.
 
-## 7. Limits
+## 8. Limits
 
 Not implemented in this slice:
 
