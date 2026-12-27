@@ -12,6 +12,7 @@ architecture, integrations, and the decisions behind them.
 | [UPGRADING.md](UPGRADING.md) | Upgrade, verification, and rollback runbook |
 | [operations/production-promotion.md](operations/production-promotion.md) | Promote a tagged build: backup, MFA, gate, smoke, rollback |
 | [operations/pve3-inventory.md](operations/pve3-inventory.md) | pve3 guest identity notes (confusing Proxmox VM names) |
+| [operations/gophish-sso.md](operations/gophish-sso.md) | GoPhish behind Authentik on ocr-prod and ocr-dev: proxy shape, groups, rotation and verification |
 | [../DEVELOPMENT.md](../DEVELOPMENT.md) | Local development setup, including Windows |
 
 ## Architecture and decisions

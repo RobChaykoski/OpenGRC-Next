@@ -121,7 +121,8 @@ outpost) instead of exposing Gophish's local login publicly:
   Gophish Compose stack: the browser-facing port requires Authentik via the
   embedded proxy outpost (Nginx `auth_request` to `/outpost.goauthentik.io`),
   Gophish is not published directly, and `/api/` is allowlisted to the OpenGRC
-  host and keeps its own Gophish API-key check.
+  host and keeps its own Gophish API-key check. See
+  `docs/operations/gophish-sso.md` for the deployed hosts, groups and rollback.
 
 ## 2. Create a read-only API key
 
