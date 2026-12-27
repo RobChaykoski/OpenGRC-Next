@@ -89,3 +89,5 @@ What gets easier, what gets harder, and what we accept as debt.
 | [0065](0065-practice-first-language-layers.md) | Practice is the operational truth; four language layers gate publication | accepted |
 | [0066](0066-stig-checklist-evidence-ingestion.md) | STIG checklists are ingested as artefacts; OpenRMF is a reference, not a dependency | proposed |
 | [0067](0067-grc-domain-navigation.md) | Navigate by GRC domain, not by a flat register list | accepted |
+| [0068](0068-grafana-weathermap-companion-only.md) | Grafana Network Weathermap NG is a companion tool, not an OpenGRC dependency | accepted |
+| [0069](0069-dagster-external-orchestrator.md) | Dagster is an external data orchestrator, not an OpenGRC dependency | accepted |

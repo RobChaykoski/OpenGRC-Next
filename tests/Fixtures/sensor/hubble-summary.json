@@ -1,0 +1,43 @@
+{
+  "schema": "opengrc.sensor-summary.v1",
+  "source": "hubble",
+  "sensor": "k8s-prod-01",
+  "window": {
+    "from": "2026-12-24T00:00:00Z",
+    "to": "2026-12-24T23:59:59Z"
+  },
+  "counts": {
+    "events": 50000,
+    "alerts": 12,
+    "blocked": 7
+  },
+  "by_verdict": {
+    "allowed": 49981,
+    "blocked": 7,
+    "warned": 12
+  },
+  "by_protocol": {
+    "tcp": 46000,
+    "udp": 4000
+  },
+  "by_service": [
+    { "name": "checkout->payments", "count": 12000 },
+    { "name": "web->catalog", "count": 8000 }
+  ],
+  "edges": [
+    { "from": "checkout", "to": "payments", "count": 12000 },
+    { "from": "web", "to": "catalog", "count": 8000 }
+  ],
+  "health": {
+    "last_event_at": "2026-12-24T23:59:58Z",
+    "capture_drops": 0,
+    "uptime_seconds": 86400,
+    "healthy": true
+  },
+  "raw": {
+    "dns_query": "secret-patient-name.example.test",
+    "http_url": "https://must-not-be-stored.example.test/patients/42",
+    "process": "must-not-be-stored-process",
+    "payload": "must not be stored"
+  }
+}

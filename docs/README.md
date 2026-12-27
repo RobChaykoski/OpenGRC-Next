@@ -56,6 +56,8 @@ architecture, integrations, and the decisions behind them.
 | [decisions/0059-ai-model-artifact-register.md](decisions/0059-ai-model-artifact-register.md) | AI model artifacts are registered by format and provenance, not by weights |
 | [decisions/0060-ai-agent-runtime-evidence.md](decisions/0060-ai-agent-runtime-evidence.md) | Agent runtime and sensor evidence is imported, not mediated |
 | [decisions/0061-general-exceptions.md](decisions/0061-general-exceptions.md) | Exceptions share one register with a closed set of subjects |
+| [decisions/0068-grafana-weathermap-companion-only.md](decisions/0068-grafana-weathermap-companion-only.md) | Grafana Network Weathermap NG is a companion and lab tool, not bundled |
+| [decisions/0069-dagster-external-orchestrator.md](decisions/0069-dagster-external-orchestrator.md) | Dagster is an external data orchestrator, not an OpenGRC dependency |
 | [FUTURE-ROADMAP.md](FUTURE-ROADMAP.md) | Sequencing for the nine platform pillars |
 
 ## Integrations
@@ -84,6 +86,7 @@ architecture, integrations, and the decisions behind them.
 | [integrations/streaming-evidence.md](integrations/streaming-evidence.md) | Signed push for time-sensitive evidence: stream, cursor, HMAC, responses |
 | [integrations/network-flow-telemetry.md](integrations/network-flow-telemetry.md) | OpenCompliance flow export, OpenMetadata enrichment, and the risk-graph projection |
 | [integrations/ai-agent-runtime.md](integrations/ai-agent-runtime.md) | Agent gateway and sensor evidence: Prismor receipts and attestations, Pipelock receipts, hash-verified sensor summaries, verification, scope, and excluded sources |
+| [integrations/dagster.md](integrations/dagster.md) | Dagster stays an external orchestrator; evidence handoff through existing import contracts |
 
 ## GRC practice
 

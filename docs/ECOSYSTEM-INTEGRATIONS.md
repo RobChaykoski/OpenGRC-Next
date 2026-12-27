@@ -21,6 +21,7 @@ operational data.
 | Cilium Hubble | Kubernetes L3/L4/L7 flow visibility and service map | Read-only aggregate flow and service-edge metrics; no raw flows, DNS names, URLs or payloads |
 | Prismor / Pipelock / DefenseClaw / agentgateway | AI agent runtime: tool-call and egress decisions, agent inventory, signed receipts | Signed receipt or hash-verified export; no prompts, tool arguments, bodies or secrets |
 | Gophish | Phishing simulation: campaign aggregate counts, rates and dates against an awareness control | Read-only summary API; aggregate only, never target rows, event timelines or submitted data |
+| Dagster | Data-pipeline job outputs offered as governance evidence | External orchestrator only; normalised hash-verified evidence files imported through existing `opengrc:*` contracts; no shared database, credentials or embedded scheduler (ADR 0069) |
 | OpenDetectionEngine / SIEM / endpoint engine | Detection rule coverage: YARA/Sigma counts, failing rules, ATT&CK coverage, validation age | Hash-verified `detection-coverage` snapshots; no rule bodies, samples or log lines |
 | OpenCyberRange / Apache Caldera / Atomic Red Team | Adversary emulation: techniques attempted, detected, prevented and missed; test counts and IDs | Completed-operation summary over the hash-verified evidence API; no commands, payloads or raw logs |
 | OWASP WSTG / ASVS | Web application test coverage, failed test IDs and security requirements | Tester summary over the hash-verified evidence API; no scanner execution, request bodies or copied guide text |

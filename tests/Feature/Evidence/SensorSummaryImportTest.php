@@ -75,6 +75,37 @@ class SensorSummaryImportTest extends TestCase
     }
 
     #[Test]
+    public function a_hash_verified_hubble_summary_keeps_aggregates_and_drops_raw_l7_fields(): void
+    {
+        $path = base_path('tests/Fixtures/sensor/hubble-summary.json');
+
+        $this->artisan('opengrc:evidence:sensor-summary', [
+            'path' => $path,
+            '--sha256' => (string) hash_file('sha256', $path),
+            '--source' => 'Hubble',
+        ])->assertSuccessful();
+
+        $record = EvidenceRecord::query()->sole();
+
+        $this->assertStringStartsWith('sensor-summary:hubble:k8s-prod-01:', $record->external_id);
+        $this->assertSame('hubble', $record->payload['sensor_source']);
+        $this->assertSame('k8s-prod-01', $record->payload['sensor']);
+        $this->assertSame(50000, $record->payload['counts']['events']);
+        $this->assertSame(7, $record->payload['counts']['blocked']);
+        $this->assertSame(7, $record->payload['by_verdict']['blocked']);
+        $this->assertSame('checkout->payments', $record->payload['by_service'][0]['name']);
+        $this->assertSame('checkout', $record->payload['edges'][0]['from']);
+        $this->assertTrue($record->payload['health']['healthy']);
+        $this->assertTrue($record->payload['verification']['hash_verified']);
+
+        $encoded = (string) json_encode($record->payload);
+
+        foreach (['secret-patient-name', 'must-not-be-stored.example.test', 'must-not-be-stored-process', 'must not be stored'] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $encoded);
+        }
+    }
+
+    #[Test]
     public function importing_the_same_summary_twice_is_a_duplicate(): void
     {
         $this->artisan('opengrc:evidence:sensor-summary', [
