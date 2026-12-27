@@ -121,6 +121,12 @@ that point at the record they replace.
   stored on the private disk with a SHA-256, retention-policy references and
   source health (`healthy`/`degraded`/`unhealthy`). Report-manifest imports
   record artifact metadata without copying raw report bytes.
+- Each validation execution is wrapped in an `assessment_runs` record: scope,
+  engine version, evidence cutoff, input manifest hash and rule bundle hash
+  are recorded so a result is reproducible. `control_validations` keep their
+  result status separate from `freshness_status`, link to the run, and point
+  at supporting/context evidence through `control_result_evidence`. A stale or
+  unhealthy source makes its dependent result Unknown rather than a pass.
 
 ### PatchMon source
 

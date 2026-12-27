@@ -122,4 +122,9 @@ class EvidenceRecord extends Model
     {
         return $this->belongsTo(EvidenceRetentionPolicy::class, 'retention_policy_id');
     }
+
+    public function resultLinks(): HasMany
+    {
+        return $this->hasMany(ControlResultEvidence::class, 'evidence_record_id');
+    }
 }

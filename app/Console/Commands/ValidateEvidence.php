@@ -29,6 +29,8 @@ class ValidateEvidence extends Command
         $this->table(
             ['Result', 'Count'],
             [
+                ['Assessment run', $run->assessment?->getKey() ?? '-'],
+                ['Run status', $run->assessment?->execution_status?->getLabel() ?? '-'],
                 ['Validations written', $run->validations],
                 ['Effective', $run->effective],
                 ['Failed', $run->failed],

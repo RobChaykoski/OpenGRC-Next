@@ -68,6 +68,8 @@ return [
     ],
     'validation' => [
         'status' => 'Status',
+        'freshness' => 'Freshness',
+        'run' => 'Run',
         'asset' => 'Asset',
         'asset_identifier' => 'Unmapped host',
         'rule_version' => 'Rule version',

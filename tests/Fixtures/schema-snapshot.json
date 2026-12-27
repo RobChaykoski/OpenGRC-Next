@@ -1166,6 +1166,88 @@
             "nullable": true
         }
     ],
+    "assessment_runs": [
+        {
+            "name": "completed_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "engine_version",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "error",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "evidence_cutoff_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "execution_status",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "initiated_by_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "initiated_by_type",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "input_manifest_hash",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "policy_bundle_version",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "profile",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "scope",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "started_at",
+            "type": "datetime",
+            "nullable": false
+        },
+        {
+            "name": "trigger_type",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
     "asset_implementation": [
         {
             "name": "asset_id",
@@ -3000,6 +3082,43 @@
             "nullable": true
         }
     ],
+    "control_result_evidence": [
+        {
+            "name": "control_validation_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "evidence_record_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "rationale",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "role",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
     "control_validation_rules": [
         {
             "name": "control_id",
@@ -3049,6 +3168,11 @@
     ],
     "control_validations": [
         {
+            "name": "assessment_run_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
             "name": "asset_id",
             "type": "integer",
             "nullable": true
@@ -3077,6 +3201,11 @@
             "name": "evidence_record_id",
             "type": "integer",
             "nullable": true
+        },
+        {
+            "name": "freshness_status",
+            "type": "varchar",
+            "nullable": false
         },
         {
             "name": "id",

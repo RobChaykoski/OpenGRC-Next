@@ -2,9 +2,16 @@
 
 namespace App\Services\Evidence;
 
+use App\Enums\AssessmentRunStatus;
+use App\Enums\AssessmentTriggerType;
+use App\Enums\ControlResultEvidenceRole;
+use App\Enums\ControlResultFreshness;
 use App\Enums\ControlStatus;
 use App\Enums\EvidenceSeverity;
+use App\Enums\EvidenceSourceHealth;
+use App\Models\AssessmentRun;
 use App\Models\Control;
+use App\Models\ControlResultEvidence;
 use App\Models\ControlValidation;
 use App\Models\ControlValidationRule;
 use App\Models\EvidenceRecord;
@@ -12,6 +19,7 @@ use App\Models\EvidenceSource;
 use App\Services\Network\NetworkBaselineEnricher;
 use App\Services\Stig\CciMap;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use Throwable;
 
 /**
@@ -19,10 +27,13 @@ use Throwable;
  *
  * One validation row is written per rule and asset. A rule that covers a fleet
  * therefore reports the failing host, not the last host that happened to send
- * data.
+ * data. Every public entry point creates an AssessmentRun so the scope,
+ * evidence manifest and rule bundle remain reproducible (ADR 0072).
  */
 class ControlValidator
 {
+    public const ENGINE_VERSION = 'opengrc-evidence-engine/1';
+
     public function __construct(
         protected ValidationRuleEvaluator $evaluator,
         protected FindingManager $findings,
@@ -32,38 +43,62 @@ class ControlValidator
 
     public function validateAll(): ValidationRun
     {
-        $run = new ValidationRun;
+        $run = $this->startRun('all', ['scope' => 'all']);
 
-        ControlValidationRule::query()
-            ->where('enabled', true)
-            ->orderBy('id')
-            ->each(fn (ControlValidationRule $rule) => $this->validateRule($rule, $run));
+        try {
+            ControlValidationRule::query()
+                ->where('enabled', true)
+                ->orderBy('id')
+                ->each(fn (ControlValidationRule $rule) => $this->validateRule($rule, $run));
+
+            $this->finishRun($run);
+        } catch (Throwable $exception) {
+            $this->failRun($run, $exception);
+
+            throw $exception;
+        }
 
         return $run;
     }
 
     public function validateControl(Control $control): ValidationRun
     {
-        $run = new ValidationRun;
+        $run = $this->startRun('control', ['control_id' => $control->getKey()]);
 
-        ControlValidationRule::query()
-            ->where('control_id', $control->getKey())
-            ->where('enabled', true)
-            ->orderBy('id')
-            ->each(fn (ControlValidationRule $rule) => $this->validateRule($rule, $run));
+        try {
+            ControlValidationRule::query()
+                ->where('control_id', $control->getKey())
+                ->where('enabled', true)
+                ->orderBy('id')
+                ->each(fn (ControlValidationRule $rule) => $this->validateRule($rule, $run));
+
+            $this->finishRun($run);
+        } catch (Throwable $exception) {
+            $this->failRun($run, $exception);
+
+            throw $exception;
+        }
 
         return $run;
     }
 
     public function validateSource(EvidenceSource $source): ValidationRun
     {
-        $run = new ValidationRun;
+        $run = $this->startRun('source', ['source_id' => $source->getKey(), 'source_name' => $source->name]);
 
-        ControlValidationRule::query()
-            ->where('enabled', true)
-            ->where(fn ($query) => $query->where('source_id', $source->getKey())->orWhereNull('source_id'))
-            ->orderBy('id')
-            ->each(fn (ControlValidationRule $rule) => $this->validateRule($rule, $run, $source));
+        try {
+            ControlValidationRule::query()
+                ->where('enabled', true)
+                ->where(fn ($query) => $query->where('source_id', $source->getKey())->orWhereNull('source_id'))
+                ->orderBy('id')
+                ->each(fn (ControlValidationRule $rule) => $this->validateRule($rule, $run, $source));
+
+            $this->finishRun($run);
+        } catch (Throwable $exception) {
+            $this->failRun($run, $exception);
+
+            throw $exception;
+        }
 
         return $run;
     }
@@ -73,47 +108,86 @@ class ControlValidator
         ?ValidationRun $run = null,
         ?EvidenceSource $onlySource = null,
     ): ValidationRun {
-        $run ??= new ValidationRun;
-
         if (! $rule->isEnabled()) {
-            return $run;
+            return $run ?? new ValidationRun;
         }
 
-        $records = $this->latestRecords($rule, $onlySource);
+        $ownsRun = $run === null;
 
-        if ($records->isEmpty()) {
-            $this->writeValidation(
-                $rule,
-                null,
-                ControlStatus::Unknown,
-                ['reason' => 'no evidence'],
-                $run,
-            );
-
-            return $run;
+        if ($ownsRun) {
+            $run = $this->startRun('rule', [
+                'rule_id' => $rule->getKey(),
+                'control_id' => $rule->control_id,
+                'source_id' => $rule->source_id ?? $onlySource?->getKey(),
+            ]);
         }
 
-        $definition = is_array($rule->definition) ? $rule->definition : [];
+        try {
+            $records = $this->latestRecords($rule, $onlySource);
 
-        foreach ($records as $record) {
-            $payload = is_array($record->payload) ? $record->payload : [];
-            $payload = $this->enricher->enrich($definition, $payload, (string) $record->external_id);
-
-            try {
-                $evaluation = $this->evaluator->evaluate($definition, $payload);
-            } catch (Throwable $exception) {
+            if ($records->isEmpty()) {
                 $this->writeValidation(
                     $rule,
-                    $record,
+                    null,
                     ControlStatus::Unknown,
-                    ['error' => $exception->getMessage()],
+                    ['reason' => 'no evidence'],
                     $run,
                 );
 
-                continue;
+                if ($ownsRun) {
+                    $this->finishRun($run);
+                }
+
+                return $run;
             }
 
-            $this->writeValidation($rule, $record, $evaluation['status'], $evaluation['result'], $run);
+            $definition = is_array($rule->definition) ? $rule->definition : [];
+
+            foreach ($records as $record) {
+                if ($this->sourceIsStale($record->source)) {
+                    $health = $record->source?->health_status ?? EvidenceSourceHealth::Unknown;
+                    $reason = $health === EvidenceSourceHealth::Unhealthy ? 'source unhealthy' : 'source stale';
+
+                    $this->writeValidation(
+                        $rule,
+                        $record,
+                        ControlStatus::Unknown,
+                        ['reason' => $reason, 'source_health' => $health->value],
+                        $run,
+                    );
+
+                    continue;
+                }
+
+                $payload = is_array($record->payload) ? $record->payload : [];
+                $payload = $this->enricher->enrich($definition, $payload, (string) $record->external_id);
+
+                try {
+                    $evaluation = $this->evaluator->evaluate($definition, $payload);
+                } catch (Throwable $exception) {
+                    $this->writeValidation(
+                        $rule,
+                        $record,
+                        ControlStatus::Unknown,
+                        ['error' => $exception->getMessage()],
+                        $run,
+                    );
+
+                    continue;
+                }
+
+                $this->writeValidation($rule, $record, $evaluation['status'], $evaluation['result'], $run);
+            }
+
+            if ($ownsRun) {
+                $this->finishRun($run);
+            }
+        } catch (Throwable $exception) {
+            if ($ownsRun) {
+                $this->failRun($run, $exception);
+            }
+
+            throw $exception;
         }
 
         return $run;
@@ -133,6 +207,7 @@ class ControlValidator
         $benchmarkSlugs = $this->benchmarkSlugs($rule);
 
         return EvidenceRecord::query()
+            ->with('source')
             ->when(is_numeric($sourceId), fn ($query) => $query->where('source_id', (int) $sourceId))
             ->when(
                 is_string($evidenceType) && $evidenceType !== '',
@@ -276,18 +351,45 @@ class ControlValidator
         $result['previous_status'] = $previous?->status?->value;
         $result['drift'] = $previous !== null && $previous->status !== $status;
 
+        if ($record !== null && ! array_key_exists('source_health', $result)) {
+            $result['source_health'] = $record->source?->health_status?->value;
+        }
+
+        $freshness = $this->freshnessFor($record);
+
         $validation = ControlValidation::create([
             'control_id' => $rule->control_id,
             'source_id' => $record?->source_id ?? $rule->source_id,
             'asset_id' => $assetId,
             'asset_identifier' => $assetIdentifier,
             'evidence_record_id' => $record?->getKey(),
+            'assessment_run_id' => $run->assessment?->getKey(),
             'rule_id' => $rule->getKey(),
             'rule_version' => $rule->version,
             'status' => $status,
+            'freshness_status' => $freshness,
             'result' => $result,
             'evaluated_at' => now(),
         ]);
+
+        if ($record !== null) {
+            $role = in_array($status, [ControlStatus::Effective, ControlStatus::Failed], true)
+                ? ControlResultEvidenceRole::Supports
+                : ControlResultEvidenceRole::Context;
+
+            ControlResultEvidence::query()->firstOrCreate(
+                [
+                    'control_validation_id' => $validation->getKey(),
+                    'evidence_record_id' => $record->getKey(),
+                    'role' => $role->value,
+                ],
+                [
+                    'rationale' => $role === ControlResultEvidenceRole::Supports
+                        ? 'Evaluated by rule version '.$rule->version.'.'
+                        : 'Recorded as context because the rule could not reach a passing or failing conclusion.',
+                ],
+            );
+        }
 
         $run->record($validation);
 
@@ -313,5 +415,144 @@ class ControlValidator
         if ($status === ControlStatus::Effective) {
             $run->findingsResolved += $this->findings->resolve($rule, $record);
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $scope
+     */
+    protected function startRun(string $profile, array $scope): ValidationRun
+    {
+        $user = null;
+
+        try {
+            $user = Auth::user();
+        } catch (Throwable) {
+            // A console command may run before a request/session context exists.
+        }
+
+        $assessment = AssessmentRun::create([
+            'profile' => $profile,
+            'scope' => $scope,
+            'started_at' => now(),
+            'engine_version' => self::ENGINE_VERSION,
+            'execution_status' => AssessmentRunStatus::Running,
+            'trigger_type' => AssessmentTriggerType::Manual,
+            'initiated_by_type' => $user ? $user::class : null,
+            'initiated_by_id' => $user?->getKey(),
+        ]);
+
+        return new ValidationRun($assessment);
+    }
+
+    protected function finishRun(
+        ValidationRun $run,
+        ?AssessmentRunStatus $status = null,
+        ?string $error = null,
+    ): void {
+        $assessment = $run->assessment;
+
+        if (! $assessment instanceof AssessmentRun) {
+            return;
+        }
+
+        $validations = $assessment->validations()
+            ->with('evidenceRecord')
+            ->orderBy('id')
+            ->get();
+
+        $cutoff = $validations
+            ->map(fn (ControlValidation $validation) => $validation->evidenceRecord?->collected_at)
+            ->filter()
+            ->sortByDesc(fn ($date) => $date->getTimestamp())
+            ->first();
+
+        $manifest = $validations
+            ->map(fn (ControlValidation $validation) => [
+                'rule_id' => $validation->rule_id,
+                'rule_version' => $validation->rule_version,
+                'control_id' => $validation->control_id,
+                'evidence_record_id' => $validation->evidence_record_id,
+                'evidence_sha256' => $validation->evidenceRecord?->payload_sha256,
+                'evidence_collected_at' => $validation->evidenceRecord?->collected_at?->utc()->toIso8601ZuluString(),
+            ])
+            ->sortBy(fn (array $row): string => implode('|', [
+                (string) $row['rule_id'],
+                (string) ($row['evidence_record_id'] ?? ''),
+                (string) $row['rule_version'],
+            ]))
+            ->values()
+            ->all();
+
+        $rules = $validations
+            ->map(fn (ControlValidation $validation): string => $validation->rule_id.':'.$validation->rule_version)
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        $status ??= $validations->contains(
+            fn (ControlValidation $validation): bool => filled(data_get($validation->result, 'error'))
+        )
+            ? AssessmentRunStatus::Partial
+            : AssessmentRunStatus::Completed;
+
+        $assessment->forceFill([
+            'completed_at' => now(),
+            'execution_status' => $status,
+            'evidence_cutoff_at' => $cutoff,
+            'input_manifest_hash' => hash(
+                'sha256',
+                json_encode($manifest, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)
+            ),
+            'policy_bundle_version' => $rules === []
+                ? null
+                : 'sha256:'.hash('sha256', implode('|', $rules)),
+            'error' => $error === null ? null : mb_substr($error, 0, 2000),
+        ])->save();
+    }
+
+    protected function failRun(ValidationRun $run, Throwable $exception): void
+    {
+        $this->finishRun($run, AssessmentRunStatus::Failed, $exception->getMessage());
+    }
+
+    protected function sourceIsStale(?EvidenceSource $source): bool
+    {
+        if (! $source instanceof EvidenceSource) {
+            return false;
+        }
+
+        if ($source->health_status === EvidenceSourceHealth::Unhealthy) {
+            return true;
+        }
+
+        $lastSuccess = $source->last_successful_at;
+
+        if ($lastSuccess === null) {
+            return false;
+        }
+
+        $days = (int) config('evidence.stale_after_days', 7);
+
+        return $days > 0 && $lastSuccess->lt(now()->subDays($days));
+    }
+
+    protected function freshnessFor(?EvidenceRecord $record): ControlResultFreshness
+    {
+        if (! $record instanceof EvidenceRecord || $record->collected_at === null) {
+            return ControlResultFreshness::Unknown;
+        }
+
+        if ($this->sourceIsStale($record->source)) {
+            return ControlResultFreshness::Stale;
+        }
+
+        $days = (int) config('evidence.stale_after_days', 7);
+
+        if ($days > 0 && $record->collected_at->lt(now()->subDays($days))) {
+            return ControlResultFreshness::Stale;
+        }
+
+        return ControlResultFreshness::Fresh;
     }
 }

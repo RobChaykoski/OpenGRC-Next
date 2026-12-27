@@ -27,6 +27,16 @@ class ValidationsRelationManager extends RelationManager
                     ->formatStateUsing(fn ($state): ?string => $state?->getLabel())
                     ->color(fn ($state): ?string => $state?->getColor()),
 
+                TextColumn::make('freshness_status')
+                    ->label(__('evidence.validation.freshness'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state): ?string => $state?->getLabel())
+                    ->color(fn ($state): ?string => $state?->getColor()),
+
+                TextColumn::make('assessment_run_id')
+                    ->label(__('evidence.validation.run'))
+                    ->placeholder('-'),
+
                 TextColumn::make('asset.name')
                     ->label(__('evidence.validation.asset'))
                     ->placeholder('Fleet'),

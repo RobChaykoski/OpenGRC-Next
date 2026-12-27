@@ -728,6 +728,10 @@
         {
             "name": "2026_12_27_100000_add_evidence_provenance_and_artifacts",
             "sha256": "54aafd0472b90d914d2afea95c76533dca10f571fb3bc02d4ebb00a1e6679182"
+        },
+        {
+            "name": "2026_12_27_110000_create_assessment_runs_and_result_evidence",
+            "sha256": "0b604d836e1210b199d9ee69e5850d3256cdf9d41db1763415e363054a11928b"
         }
     ]
 }

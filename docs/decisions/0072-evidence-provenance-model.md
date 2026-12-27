@@ -147,8 +147,18 @@ Phase 1 is implemented: `evidence_artifacts` and
 and a retention reference, and `evidence_sources` carry health/last-attempt/
 last-success fields updated by collection runners and importers. Existing rows
 were backfilled conservatively and the append-only triggers remain in place.
-Phases 2 and 3 (assessment runs, evidence-role links, typed relationships,
-governance decisions, retention enforcement) are still future work.
+
+Phase 2 is implemented: every validation entry point creates an
+`assessment_runs` row with scope, engine version, evidence cutoff, input
+manifest hash, policy bundle hash and execution status; `control_validations`
+carry the run reference and a separate `freshness_status`; and
+`control_result_evidence` links each result to its supporting or contextual
+evidence. A stale/unhealthy source turns its dependent result `unknown` rather
+than leaving a misleading pass. Legacy validation evidence links were
+backfilled.
+
+Phase 3 (typed evidence relationships, governance decisions, findings history,
+retention/legal-hold enforcement) is still future work.
 
 ## Consequences
 
