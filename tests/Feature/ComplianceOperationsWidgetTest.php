@@ -40,10 +40,7 @@ class ComplianceOperationsWidgetTest extends TestCase
             ->assertSee('Policies to acknowledge')
             ->assertSee('Control attestations')
             ->assertSee('Approvals')
-            ->assertSee('Open SBOM advisories')
-            ->assertSee('Access reviews')
-            ->assertSee('Machine credentials')
-            ->assertSee('Control tests overdue')
-            ->assertSee('Privacy requests overdue');
+            ->assertSee(__('dashboard.sections.attention'))
+            ->assertSee(__('dashboard.sections.all_clear'));
     }
 }

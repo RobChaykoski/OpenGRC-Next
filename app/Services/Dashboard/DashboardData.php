@@ -103,6 +103,7 @@ final class DashboardData
 
         $evidence = $can(EvidenceRecord::class) ? $this->evidenceSummary() : null;
         $integrity = $this->integritySummary();
+        $integrityOverall = $this->integrityOverall();
 
         $pillars = [
             'compliance' => [
@@ -150,6 +151,7 @@ final class DashboardData
             'implementations' => $implementations,
             'evidence' => $evidence,
             'integrity' => $integrity,
+            'integrity_overall' => $integrityOverall,
             'failed_checks' => $failedChecks,
             'unknown_checks' => $unknownChecks,
             'open_findings' => $openFindings,
@@ -329,6 +331,65 @@ final class DashboardData
         }
 
         return $rows;
+    }
+
+    /**
+     * Overall chain health: a stopped schedule is attention, a missing chain is
+     * never shown as intact, and a broken chain is failed.
+     *
+     * @return array{value: string, description: string, color: string}
+     */
+    private function integrityOverall(): array
+    {
+        $runs = collect(IntegrityVerifier::CHECKS)
+            ->mapWithKeys(fn (string $check): array => [$check => IntegrityCheck::latestFor($check)]);
+
+        $staleWindow = (int) config('integrity.stale_after_hours', 26);
+        $staleAfter = now()->subHours($staleWindow);
+        $latest = $runs->filter()->sortByDesc(fn (IntegrityCheck $run) => $run->checked_at)->first();
+        $oldest = $runs->filter()->sortBy(fn (IntegrityCheck $run) => $run->checked_at)->first();
+        $failed = $runs->first(fn (?IntegrityCheck $run): bool => (bool) $run?->failed());
+        $warned = $runs->first(fn (?IntegrityCheck $run): bool => (bool) $run?->warned());
+        $missing = $runs->contains(fn (?IntegrityCheck $run): bool => $run === null);
+        $stale = $staleWindow > 0 && ($oldest?->checked_at?->lt($staleAfter) ?? false);
+
+        if ($failed instanceof IntegrityCheck) {
+            return [
+                'value' => __('integrity.widget.value.fail'),
+                'description' => __('integrity.widget.description.issue', ['summary' => $failed->summary]),
+                'color' => 'danger',
+            ];
+        }
+
+        if ($missing || $latest === null) {
+            return [
+                'value' => __('integrity.widget.value.never'),
+                'description' => __('integrity.widget.description.never'),
+                'color' => 'gray',
+            ];
+        }
+
+        if ($stale) {
+            return [
+                'value' => __('integrity.widget.value.warn'),
+                'description' => __('integrity.widget.description.stale', ['time' => $oldest->checked_at->diffForHumans()]),
+                'color' => 'warning',
+            ];
+        }
+
+        if ($warned instanceof IntegrityCheck) {
+            return [
+                'value' => __('integrity.widget.value.warn'),
+                'description' => __('integrity.widget.description.issue', ['summary' => $warned->summary]),
+                'color' => 'warning',
+            ];
+        }
+
+        return [
+            'value' => __('integrity.widget.value.pass'),
+            'description' => __('integrity.widget.description.last_run', ['time' => $latest->checked_at->diffForHumans()]),
+            'color' => 'success',
+        ];
     }
 
     private function isFirstRun(): bool

@@ -495,7 +495,21 @@
                     </div>
                 </dl>
 
-                <div class="mt-4 space-y-2">
+                <div class="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-white/10 dark:bg-white/5">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                            {{ __('integrity.widget.title') }}
+                        </p>
+                        <x-filament::badge :color="$integrity_overall['color']">
+                            {{ $integrity_overall['value'] }}
+                        </x-filament::badge>
+                    </div>
+                    <p class="mt-1.5 text-xs leading-5 text-gray-600 dark:text-gray-300">
+                        {{ $integrity_overall['description'] }}
+                    </p>
+                </div>
+
+                <div class="mt-3 space-y-2">
                     @foreach ($integrity as $ledger)
                         <div class="flex items-center justify-between gap-3 rounded-lg bg-gray-50 px-2.5 py-2 text-xs dark:bg-white/5">
                             <div class="min-w-0">
