@@ -93,3 +93,4 @@ What gets easier, what gets harder, and what we accept as debt.
 | [0069](0069-dagster-external-orchestrator.md) | Dagster is an external data orchestrator, not an OpenGRC dependency | accepted |
 | [0070](0070-compliance-testing-verification-story.md) | The interface tells the compliance, testing and verification story | accepted |
 | [0071](0071-opnsense-reporting-service.md) | OPNsense reporting is a separate rendering service | accepted |
+| [0072](0072-evidence-provenance-model.md) | Evidence is the centre: provenance, artifacts and reproducible assessment | proposed |
