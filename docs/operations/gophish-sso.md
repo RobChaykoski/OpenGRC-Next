@@ -2,14 +2,21 @@
 
 Both GoPhish instances are fronted by an internal Nginx container that gates the
 operator console with Authentik's embedded proxy outpost. Gophish itself is not
-published on the admin port; only the proxy publishes the admin URL.
+published on the admin port; only the proxy publishes the admin URL. Production
+is additionally fronted by Nginx Proxy Manager (NPM) for TLS at
+`https://gophish.swocts.com`.
 
 ## Instances
 
 | Host | Admin URL | Landing pages | Authentik | Allowed group |
 |---|---|---|---|---|
-| `ocr-prod` (172.16.16.41) | `http://172.16.16.41:3333` | `http://172.16.16.41:8080` | `https://auth.swocts.com` (172.16.16.41:9000) | `swocts-platform-admins` |
+| `ocr-prod` (172.16.16.41) | `https://gophish.swocts.com` (NPM → `172.16.16.41:3333`) | `http://172.16.16.41:8080` | `https://auth.swocts.com` (172.16.16.41:9000) | `swocts-platform-admins` |
 | `ocr-dev` (172.16.16.44) | `http://172.16.16.44:3334` | `http://172.16.16.44:8081` | `http://172.16.16.44:9000` (ecosystem-test) | `gophish-operators` (contains `akadmin` and `instructor01`) |
+
+The old production address `http://172.16.16.41:3333` now redirects browser
+requests to `https://gophish.swocts.com/`. The `/api/` location on the internal
+address is unchanged so OpenGRC evidence collection does not depend on the
+public hostname.
 
 Both the forward-auth proxy provider and the Authentik application are named
 `Gophish` (`slug=gophish`, `forward_single` mode). The provider is attached to
@@ -36,10 +43,26 @@ The proxy config is `~/gophish/proxy/nginx.conf` on each host. It:
 - proxies `/outpost.goauthentik.io/` to the Authentik server so login and
   callback complete on the same host;
 - forwards Authentik identity headers to Gophish and sets `absolute_redirect
-  off` so redirects stay on the external `host:port`;
+  off` so redirects stay on the canonical hostname;
+- redirects non-canonical browser hosts (including the old internal
+  `172.16.16.41:3333` address) to `https://gophish.swocts.com/`;
+- sends the canonical HTTPS host/proto to Authentik and Gophish so the
+  provider `external_host` and redirect URIs match;
 - allows `/api/` to bypass the interactive Authentik login only from the
   OpenGRC host (`172.16.16.88`), the local lab-status monitor
   (`172.16.16.96`) and localhost, while Gophish still enforces its API key.
+
+Production TLS is terminated by Nginx Proxy Manager on `172.16.16.11`:
+
+- NPM proxy host 67 (`gophish.swocts.com`, HTTP → `172.16.16.41:3333`,
+  certificate 113 from Let's Encrypt, force SSL, HTTP/2).
+- Cloudflare DNS A record `gophish.swocts.com → 70.24.111.92` (unproxied).
+- Internal Technitium DNS (TechDNS1 `172.16.16.36` and TechDNS2
+  `172.16.16.46`) A records `gophish.swocts.com → 172.16.16.11`.
+- Authentik provider `Gophish` `external_host` and its OAuth2 redirect URIs
+  are `https://gophish.swocts.com` (the previous `http://172.16.16.41:3333`
+  callback URLs were replaced, otherwise Authentik returns
+  `redirect_uri_no_match`).
 
 On ocr-dev, the ecosystem-test Authentik stack sets
 `AUTHENTIK_HOST` / `AUTHENTIK_HOST_BROWSER` to `http://172.16.16.44:9000` and
@@ -60,30 +83,39 @@ another machine.
 
 ## Verification
 
-- Unauthenticated browser hit to the admin URL returns `302` to the Authentik
-  login flow; following it reaches the Authentik login page.
+- Unauthenticated browser hit to `https://gophish.swocts.com/` returns `302` to
+  `/outpost.goauthentik.io/start?rd=https://gophish.swocts.com/`, which in turn
+  redirects to `https://auth.swocts.com/application/o/authorize/...`; following
+  it reaches the Authentik login page.
+- The NPM endpoint presents a Let's Encrypt certificate for
+  `gophish.swocts.com` (valid 2026-12-27 to 2027-03-27) and HTTP redirects to
+  HTTPS.
 - An Authentik user in the allowed group completes login and lands on
   `Gophish - Login`; a user outside the group gets `Permission denied - …`.
-- From the OpenGRC host, `/api/campaigns/` reaches Gophish and returns `401`
-  without the API key; `opengrc:evidence:collect --source=2 --dry-run` reads the
-  source normally.
+- From the OpenGRC host, `/api/campaigns/` reaches Gophish directly on
+  `172.16.16.41:3333` and returns `401` without the API key;
+  `opengrc:evidence:collect --source=2 --dry-run` reads the source normally.
 - `docker compose ps` shows no host `3333`/`3334` mapping on the `gophish`
   container itself.
 
 ## Remaining edge
 
-- The admin URLs are still HTTP on the management network. Moving to HTTPS
-  needs a proxy-host entry and certificate in Nginx Proxy Manager on
-  `172.16.16.11` (no credentials were available from this host) or another
-  reverse proxy; when that is added, update the Authentik provider
-  `external_host`, the Nginx config external host headers, and the OpenGRC
-  source base URL if it changes.
+- The `ocr-dev` console (`http://172.16.16.44:3334`) is still HTTP on the
+  management network. It can be given the same NPM/DNS treatment when needed.
+- The production Authentik provider still uses the same forward-auth provider
+  and group policy; re-check the allowed group and MFA policy whenever admins
+  change.
 
 ## Rollback
 
 Each host has the previous Compose file next to the current one as
-`docker-compose.yml.bak-gophish-sso-*`. To restore direct HTTP access, put the
-backup back, `docker compose up -d`, and remove or disable the Authentik
-provider/application if no other host uses it. The Authentik database backup
-from before the ocr-prod change is
+`docker-compose.yml.bak-gophish-sso-*`; `~/gophish/proxy/nginx.conf.bak-https-*`
+on `ocr-prod` is the previous HTTP-only proxy config. To restore direct HTTP
+access, put the backups back, `docker compose up -d`, and remove or disable the
+Authentik provider/application if no other host uses it. The Authentik database
+backup from before the ocr-prod change is
 `~/authentik/authentik-db-before-gophish-proxy-20261227.sql`.
+
+To remove the public TLS entry point, delete NPM proxy host 67 (or disable it),
+remove the `gophish.swocts.com` Cloudflare/Technitium A records, and revert the
+Authentik provider `external_host` to `http://172.16.16.41:3333`.
