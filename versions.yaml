@@ -10,6 +10,8 @@
 #   - Majors move alone, behind a compatibility gate, never bundled with features.
 #   - Every entry has a reason to be there, including deliberate lag.
 
+last_reviewed: "2026-12-27"
+
 platform:
   name: OpenGRC
   # Release identity comes from the git tag; there is no version constant in code.
@@ -18,27 +20,27 @@ platform:
 
 runtime_floor:
   php: "8.4"
-  composer: "2.5"
-  node: "20.19"
-  node_recommended: "24"
-  npm: "9"
+  composer: "2.11"
+  node: "22.12"
+  node_recommended: "26"
+  npm: "10"
   database:
     sqlite: "3.35"
-    mysql: "8.0"
-    mariadb: "10.6"
-    postgresql: "14"
+    mysql: "8.4"
+    mariadb: "10.11"
+    postgresql: "15"
 
 # Runtime and framework tier: changing these is a platform upgrade.
 backend:
   php: "8.4"
   laravel: "13.x"
-  filament: "4.x"
-  livewire: "3.x"
-  laravel_modules: "11.x"
+  filament: "5.x"
+  livewire: "4.x"
+  laravel_modules: "13.x"
   # Legacy migration dependency only. Application code uses the three-role model
   # (docs/decisions/0007); remove this package when the migration history is
   # squashed.
-  spatie_permission: "6.x"
+  spatie_permission: "8.x"
   sqlite_bundled: true
   php_extensions_required:
     - ctype
@@ -72,7 +74,7 @@ backend:
 
 # Build tier: changing these is a build upgrade, validated separately from PHP.
 frontend:
-  node: "24"
+  node: "26"
   npm: "11"
   vite: "8.x"
   tailwindcss: "4.x"
@@ -81,7 +83,7 @@ frontend:
 # Tooling tier. Not shipped to production; may run ahead of the runtime floor.
 tooling:
   composer: "2.11"
-  phpunit: "12.x"
+  phpunit: "13.x"
   larastan: "3.x"
   pint: "1.x"
   dusk: "8.x"

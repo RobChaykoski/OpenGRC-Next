@@ -78,7 +78,7 @@ SecRuleEngine Off
 
 ## Evidence ledger triggers on MySQL
 
-The evidence ledger uses database triggers to block UPDATE and DELETE. MySQL 8.0
+The evidence ledger uses database triggers to block UPDATE and DELETE. MySQL 8.4
 enables binary logging by default, and a non-SUPER application user cannot create
 triggers unless the server allows it. The reference Compose file starts MySQL
 with:

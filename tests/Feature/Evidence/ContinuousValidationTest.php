@@ -57,7 +57,11 @@ class ContinuousValidationTest extends TestCase
         $this->assertSame($owner->getKey(), $finding->owner_id);
         $this->assertSame(1, $finding->occurrences);
         $this->assertNotNull($finding->due_at);
-        $this->assertSame('F-00001', $finding->reference());
+        $this->assertSame(
+            'F-'.str_pad((string) $finding->getKey(), 5, '0', STR_PAD_LEFT),
+            $finding->reference(),
+        );
+        $this->assertMatchesRegularExpression('/^F-\d{5,}$/', $finding->reference());
         $this->assertStringContainsString('securityUpdates', $finding->description);
     }
 

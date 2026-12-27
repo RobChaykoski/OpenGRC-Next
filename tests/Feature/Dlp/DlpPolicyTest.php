@@ -88,6 +88,10 @@ class DlpPolicyTest extends TestCase
     {
         $policy = DlpPolicy::factory()->create();
 
-        $this->assertSame('DP-0001', $policy->reference());
+        $this->assertSame(
+            'DP-'.str_pad((string) $policy->getKey(), 4, '0', STR_PAD_LEFT),
+            $policy->reference(),
+        );
+        $this->assertMatchesRegularExpression('/^DP-\d{4,}$/', $policy->reference());
     }
 }

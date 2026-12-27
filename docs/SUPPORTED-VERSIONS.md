@@ -24,19 +24,50 @@ newest release that satisfies the three conditions together.
 
 | Tier | Component | Floor | Tested against | Notes |
 |---|---|---|---|---|
-| Runtime | PHP | 8.4 | 8.4 | 8.3 and below are unsupported; Laravel 13 requires 8.4+ |
-| Runtime | Composer | 2.5 | 2.11 | |
-| Runtime | Node.js | 20.19 | 24 LTS | Vite 8 requires 20.19+ or 22.12+ |
-| Runtime | npm | 9 | 11 | |
+| Runtime | PHP | 8.4 | 8.4, 8.5 | 8.3 and below are unsupported; Laravel 13 requires 8.4+. PHP 8.4 active support ends 31 Dec 2026; security fixes continue to 31 Dec 2028 |
+| Runtime | Composer | 2.11 | 2.11 | Composer 2.9 and older are out of security support |
+| Runtime | Node.js | 22.12 | 24 LTS, 26 LTS | Node 20 reached EOL on 30 Apr 2026. Node 22 is in maintenance until 30 Apr 2027, Node 24 until 30 Apr 2028, and Node 26 is Active LTS until 30 Apr 2029 |
+| Runtime | npm | 10 | 11 | npm 9 shipped with EOL Node 20; Node 22.12+ bundles npm 10+ |
 | Data | SQLite | 3.35 | bundled with PHP | Default for dev and small installs |
-| Data | MySQL / MariaDB | 8.0 / 10.6 | 8.0 | |
-| Data | PostgreSQL | 14 | 14+ | |
-| Backend | Laravel | 13.x | 13.35 | Locked by `composer.lock` |
-| Backend | Filament | 4.x | 4.15 | Filament majors change panel APIs; treat as a platform upgrade |
-| Backend | Livewire | 3.x | 3.8 | |
-| Backend | nwidart/laravel-modules | 11.x | 11.1 | `Modules/*` merge into Composer autoload |
-| Build | Vite | 8.x | 8.3 | |
-| Build | Tailwind CSS | 4.x | 4.3 | CSS-first configuration |
+| Data | MySQL | 8.4 | 8.4 (CI) | 8.0 reached EOL on 30 Apr 2026; 8.4 is the current LTS |
+| Data | MariaDB | 10.11 | not in CI | 10.6 reached EOL on 6 Jul 2026; 10.11 is supported to Feb 2028 and 11.4 is the current LTS |
+| Data | PostgreSQL | 15 | not in CI | 14 reached EOL on 12 Nov 2026 |
+| Backend | Laravel | 13.x | 13.49 | Locked by `composer.lock`; bug fixes through Q3 2027, security fixes to 17 Mar 2028 |
+| Backend | Filament | 5.x | 5.12.7 | Current major; Livewire 4 required. Upgrades still need panel and plugin smoke tests |
+| Backend | Livewire | 4.x | 4.4.13 | Required by Filament 5; endpoint prefix is `/livewire-{hash}/` |
+| Backend | nwidart/laravel-modules | 13.x | 13.7 | 11.x and older have no security support; the package major tracks Laravel 13 |
+| Backend | spatie/laravel-permission | 8.x | 8.6.7 | Legacy migration dependency only (ADR 0007) |
+| Build | Vite | 8.x | 8.4.6 | |
+| Build | Tailwind CSS | 4.x | 4.3.5 | CSS-first configuration |
+
+### EOL review — 27 December 2026
+
+`last_reviewed` in `versions.yaml` records the date of the last upstream EOL
+check. Every component in the tested baseline was supported on that date. The
+next dates that force action:
+
+- **31 Dec 2026** — PHP 8.4 moves to security-only support until 31 Dec 2028.
+- **30 Apr 2027** — Node.js 22 reaches end of life. Drop it from
+  `versions.yaml` and the CI matrix before then.
+
+Filament 4 and Livewire 3 were upgraded to Filament 5.12.7 and Livewire 4.4.13
+on 27 December 2026, ahead of the Filament 4 bug-fix sunset on 15 January 2027.
+The Livewire 4 endpoint prefix is `/livewire-{hash}/`; firewall, WAF and proxy
+rules that matched `/livewire/` must account for the hashed prefix.
+
+The same review moved the remaining backend majors: Guzzle 8.9.1, PHPUnit
+13.5.6, CycloneDX Composer plugin 7.0.0, `commentions` 1.0.6,
+`filament-language-switch` 5.1.0 and `filament-activity-log` 3.1.3. OpenSpout
+remains on 4.33.1 because Filament 5's exporter still constrains it to 4.x.
+
+The runtime and data floors were also refreshed after their upstream EOL dates:
+Composer 2.11 (2.5 was out of support), npm 10 (shipped with Node 22+), MySQL
+8.4 LTS (8.0 EOL 30 Apr 2026), MariaDB 10.11 (10.6 EOL 6 Jul 2026) and
+PostgreSQL 15 (14 EOL 12 Nov 2026). The Docker Compose stack and the MySQL CI
+job now run MySQL 8.4. The review also fixed two MySQL-only migration issues
+(an index identifier over 64 characters and a `utf8mb4` unique index over the
+3072-byte limit) and removed the PHPUnit XML overrides that had been forcing the
+MySQL CI preset back onto SQLite.
 
 Extensions marked required in `versions.yaml` must be present or the application
 will fail in ways that look like application bugs. `php artisan opengrc:doctor`
@@ -120,8 +151,8 @@ expensive to miss.
   the build when installing extensions.
 - **Missing extensions present silently at install, absent at runtime.** The CLI
   `php.ini` and the web SAPI `php.ini` can differ. Verify the web SAPI too.
-- **Node engine drift.** Vite 8 refuses Node versions below 20.19/22.12. A stale
-  Node install fails at build time, not at install time.
+- **Node engine drift.** Vite 8 refuses Node versions below 22.12 (Node 20 is
+  end-of-life). A stale Node install fails at build time, not at install time.
 - **Migration ordering on SQLite.** SQLite rebuilds tables for many ALTERs. Long
   migration chains are slower and less forgiving than on MySQL; test upgrades
   against a copy of a real SQLite file, not only a fresh database.

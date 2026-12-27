@@ -393,7 +393,7 @@ The media proxy solution provides a simple, secure, and performant way to serve 
 
 ## References
 
-- [Laravel Storage Documentation](https://laravel.com/docs/11.x/filesystem)
+- [Laravel Storage Documentation](https://laravel.com/docs/13.x/filesystem)
 - [AWS S3 PHP SDK](https://docs.aws.amazon.com/sdk-for-php/v3/developer-guide/s3-stream-wrapper.html)
 - [Filament File Attachments](https://filamentphp.com/docs/3.x/forms/fields/rich-editor#file-attachments)
 - [Symfony StreamedResponse](https://symfony.com/doc/current/components/http_foundation.html#streaming-a-response)

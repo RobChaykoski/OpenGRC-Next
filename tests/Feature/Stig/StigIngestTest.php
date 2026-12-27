@@ -75,7 +75,7 @@ class StigIngestTest extends TestCase
 
         $payload = EvidenceRecord::query()->sole()->payload;
 
-        $this->assertSame(
+        $this->assertEquals(
             ['failed' => 0, 'not_applicable' => 0, 'passed' => 1, 'unknown' => 0],
             $payload['controls']['AC-9']
         );

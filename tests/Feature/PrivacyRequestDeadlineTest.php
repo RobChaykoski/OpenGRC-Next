@@ -34,7 +34,11 @@ class PrivacyRequestDeadlineTest extends TestCase
             'received_at' => today(),
         ]);
 
-        $this->assertSame('PR-00001', $request->reference);
+        $this->assertSame(
+            'PR-'.str_pad((string) $request->getKey(), 5, '0', STR_PAD_LEFT),
+            $request->reference,
+        );
+        $this->assertMatchesRegularExpression('/^PR-\d{5,}$/', $request->reference);
         $this->assertSame(today()->addMonthNoOverflow()->toDateString(), $request->due_at?->toDateString());
     }
 

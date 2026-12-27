@@ -105,7 +105,7 @@
 
             async performLogout() {
                 localStorage.removeItem(this.storageKey);
-                const loginUrl = await @this.call('logout');
+                const loginUrl = await $wire.logout();
                 // Force full page redirect to prevent login appearing in modal
                 window.location.href = loginUrl;
             },

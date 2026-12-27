@@ -57,8 +57,8 @@ dated verification run so a broken chain or a stopped schedule is visible.
 ## Requirements
 
 - PHP 8.4+
-- SQLite 3.35+ for a small install, or MySQL 8+ / MariaDB 10.6+ / PostgreSQL 14+
-- Composer and Node.js 20.19+ (20.x) or 22.12+
+- SQLite 3.35+ for a small install, or MySQL 8.4+ / MariaDB 10.11+ / PostgreSQL 15+
+- Composer 2.11+ and Node.js 22.12+ (24 LTS or 26 LTS recommended)
 
 Built on [Laravel 13](https://laravel.com) and [Filament](https://filamentphp.com).
 

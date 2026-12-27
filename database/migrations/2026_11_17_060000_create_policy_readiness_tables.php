@@ -54,7 +54,12 @@ return new class extends Migration
                 $table->timestamps();
 
                 $table->unique(['assessment_id', 'code']);
-                $table->index(['documentation_status', 'implementation_status', 'effectiveness_status']);
+                // Explicit short name: the generated composite index name is
+                // longer than MySQL's 64-character identifier limit.
+                $table->index(
+                    ['documentation_status', 'implementation_status', 'effectiveness_status'],
+                    'policy_readiness_status_idx',
+                );
             });
         }
     }

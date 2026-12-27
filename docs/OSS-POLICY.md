@@ -43,7 +43,7 @@ Allowed license families:
 
 | Family | Status | Notes |
 |---|---|---|
-| MIT, ISC, BSD-2/3, Apache-2.0, 0BSD, CC0, Unlicense | Allowed | |
+| MIT, ISC, BSD-2/3, Apache-2.0, 0BSD, CC0, Unlicense, BlueOak-1.0.0 | Allowed | BlueOak is OSI-approved and permissive; used by transitive npm packages |
 | MPL-2.0 | Allowed | File-level copyleft; keep the file's notices |
 | LGPL-2.1/3.0 | Allowed | We ship source, so the relinking obligation is satisfied |
 | GPL-2.0/3.0 | Allowed for tools | Acceptable for separately invoked tools; do not link into the app without review |

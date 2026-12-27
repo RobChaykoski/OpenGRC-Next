@@ -36,7 +36,7 @@ class RouteServiceProvider extends ServiceProvider
 
         RateLimiter::for('global', function (Request $request) {
             // Skip rate limiting for authenticated users and Livewire requests
-            if ($request->user() || $request->is('livewire/*')) {
+            if ($request->user() || $request->is('livewire/*') || $request->is('livewire-*/*')) {
                 return Limit::none();
             }
 

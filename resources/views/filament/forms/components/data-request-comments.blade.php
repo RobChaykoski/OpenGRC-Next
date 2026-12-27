@@ -6,7 +6,7 @@
 
 <div>
     @if($response)
-        <livewire:commentions::comments
+        <livewire:commentions.comments
             :record="$response"
             :mentionables="$mentionableUsers"
             :sidebar-enabled="true"

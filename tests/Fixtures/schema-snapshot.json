@@ -2707,6 +2707,53 @@
             "nullable": true
         }
     ],
+    "comment_attachments": [
+        {
+            "name": "comment_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "disk",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "filename",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "mime_type",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "path",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "size",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
     "comment_reactions": [
         {
             "name": "comment_id",
@@ -2816,6 +2863,11 @@
             "name": "id",
             "type": "integer",
             "nullable": false
+        },
+        {
+            "name": "rating",
+            "type": "integer",
+            "nullable": true
         },
         {
             "name": "updated_at",

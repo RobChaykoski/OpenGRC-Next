@@ -55,8 +55,8 @@ fi
 
 # Check Node.js version
 node_version=$(node -v | cut -c 2-)
-if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit((major === 20 && minor >= 19) || (major === 22 && minor >= 12) || major > 22 ? 0 : 1);'; then
-  echo "Checking Node.js version... FAILED! Node.js 20.19+ or 22.12+ is required. You have $node_version"
+if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit((major === 22 && minor >= 12) || major > 22 ? 0 : 1);'; then
+  echo "Checking Node.js version... FAILED! Node.js 22.12+ is required. You have $node_version"
   exit 1
 else
   echo -e "Checking Node.js version... \033[32mGOOD!\033[0m"
@@ -65,9 +65,9 @@ fi
 
 # Check NPM version
 npm_version=$(npm -v)
-required_version="9"
+required_version="10"
 if [[ "$(printf '%s\n' "$required_version" "$npm_version" | sort -V | head -n 1)" != "$required_version" ]]; then
-  echo "Checking NPM version... FAILED! NPM version 9 or higher is required. You have $npm_version"
+  echo "Checking NPM version... FAILED! NPM version 10 or higher is required. You have $npm_version"
   exit 1
 else
   echo -e "Checking NPM version... \033[32mGOOD!\033[0m"

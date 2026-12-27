@@ -334,7 +334,8 @@ class AppServiceProvider extends ServiceProvider
 
         LanguageSwitch::configureUsing(function (LanguageSwitch $switch) {
             $switch
-                ->locales(['en', 'es', 'fr', 'hr']);
+                ->locales(['en', 'es', 'fr', 'hr'])
+                ->cookieName('opengrc_locale');
         });
 
         Table::configureUsing(function (Table $table): Table {

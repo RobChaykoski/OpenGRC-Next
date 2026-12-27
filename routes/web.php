@@ -40,7 +40,7 @@ Route::get('admin/login', function () {
 
 Route::middleware(['auth'])->group(function () {
 
-    Route::get('/app/reset-password', PasswordResetPage::class)->name('password-reset-page');
+    Route::livewire('/app/reset-password', PasswordResetPage::class)->name('password-reset-page');
 
     Route::get('/app/priv-storage/{filepath}', PrivateStorageController::class)
         ->where('filepath', '.*')

@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Resources;
 use App\Enums\UserRole;
 use App\Filament\Admin\Resources\UserResource\Pages\CreateUser;
 use App\Filament\Admin\Resources\UserResource\Pages\EditUser;
+use App\Filament\Admin\Resources\UserResource\Pages\ListUserActivities;
 use App\Filament\Admin\Resources\UserResource\Pages\ListUsers;
 use App\Filament\Admin\Resources\UserResource\Pages\ViewUser;
 use App\Mail\UserCreatedMail;
@@ -177,6 +178,7 @@ class UserResource extends Resource
             'create' => CreateUser::route('/create'),
             'view' => ViewUser::route('/{record}'),
             'edit' => EditUser::route('/{record}/edit'),
+            'activities' => ListUserActivities::route('/{record}/activities'),
         ];
     }
 

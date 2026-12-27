@@ -22,8 +22,8 @@ The tested baseline is `versions.yaml`, explained in
 `docs/SUPPORTED-VERSIONS.md`. In short:
 
 - PHP 8.4 or newer, with the extensions listed in the baseline
-- Composer 2.5+, Node 20.19+ (24 LTS recommended), npm 9+
-- SQLite 3.35+, MySQL 8.0+, MariaDB 10.6+, or PostgreSQL 14+
+- Composer 2.11+, Node 22.12+ (24 LTS or 26 LTS recommended), npm 10+
+- SQLite 3.35+, MySQL 8.4+, MariaDB 10.11+, or PostgreSQL 15+
 
 Anything outside that table is best effort. It may work; we cannot claim it does.
 

@@ -5,9 +5,10 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=UTC
 
 # Set versions. Keep these aligned with versions.yaml and
-# docs/SUPPORTED-VERSIONS.md; Node 20 is end-of-life and Vite 8 requires 20.19+.
+# docs/SUPPORTED-VERSIONS.md; Node 26 is the current Active LTS line and
+# Vite 8 requires 22.12+.
 ENV PHP_VERSION=8.4
-ENV NODE_VERSION=24.x
+ENV NODE_VERSION=26.x
 
 ENV COMPOSER_ALLOW_SUPERUSER=1
 

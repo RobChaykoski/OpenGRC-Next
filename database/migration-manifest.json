@@ -479,7 +479,7 @@
         },
         {
             "name": "2026_11_17_060000_create_policy_readiness_tables",
-            "sha256": "de9db08b47290fd30b6a278069cff76a6ce4fa44ad4b71f4c4c3911753313be7"
+            "sha256": "24ce28801df106788eb241508e8a85274dcfb6691a7243ee66b7634732a98ab0"
         },
         {
             "name": "2026_11_17_070000_create_dlp_findings_table",
@@ -679,7 +679,7 @@
         },
         {
             "name": "2026_11_23_100100_create_model_artifact_files_table",
-            "sha256": "e26d8104c03ead235ec610db23a30ac326a7fda496bb8a8c77f2c32a870de170"
+            "sha256": "5cfdaf3cb7515a4812cda05d4ebf86635cddcc57508412942e7d3ef72c2e2f58"
         },
         {
             "name": "2026_11_23_100200_add_model_artifact_to_findings",
@@ -736,6 +736,18 @@
         {
             "name": "2026_12_27_120000_create_relationships_decisions_history_and_retention",
             "sha256": "8e8ea7d719f9dc928a9dd04227d53c30490c694f810e9963ca1e9cba53e8728f"
+        },
+        {
+            "name": "2026_12_27_130000_add_rating_to_commentions_comments_table",
+            "sha256": "2ee183f4dc0a571bfcc62183657902361923d2574352b5d1d388c0e6d9fe62fc"
+        },
+        {
+            "name": "2026_12_27_130100_create_commentions_attachments_table",
+            "sha256": "5bdba367889b42490e7897d954594b98a66dbca807c0986bacbc4b4fe98cb0d5"
+        },
+        {
+            "name": "2026_12_27_140000_repair_mysql_migration_checksums",
+            "sha256": "8d493421487e56cefc54a192c6c76645bfe5c59e5fdb17e6457a817afefc4bbe"
         }
     ]
 }

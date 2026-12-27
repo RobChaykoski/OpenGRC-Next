@@ -9,9 +9,9 @@ Before you begin, ensure you have the following installed:
 | Requirement | Minimum Version | Check Command |
 |-------------|-----------------|---------------|
 | PHP         | 8.4+            | `php -v`      |
-| Composer    | 2.5+            | `composer -V` |
-| Node.js     | 20.19+ or 22.12+ | `node -v`     |
-| NPM         | 9+              | `npm -v`      |
+| Composer    | 2.11+           | `composer -V` |
+| Node.js     | 22.12+ (or 24/26 LTS) | `node -v`     |
+| NPM         | 10+             | `npm -v`      |
 
 ### PHP Extensions Required
 

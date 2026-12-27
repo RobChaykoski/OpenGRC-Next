@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Support\SchemaSnapshot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -22,6 +23,10 @@ class SchemaSnapshotTest extends TestCase
     #[Test]
     public function the_database_schema_matches_the_committed_snapshot(): void
     {
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('Schema snapshot fixture is generated against SQLite.');
+        }
+
         if (getenv('UPDATE_SCHEMA_SNAPSHOT')) {
             SchemaSnapshot::writeFixture();
             $this->markTestSkipped('Schema snapshot updated.');

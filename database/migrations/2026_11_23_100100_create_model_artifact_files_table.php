@@ -21,7 +21,9 @@ return new class extends Migration
         Schema::create('model_artifact_files', function (Blueprint $table) {
             $table->id();
             $table->foreignId('model_artifact_id')->constrained('model_artifacts')->cascadeOnDelete();
-            $table->string('path', 1024);
+            // 512 chars keeps the composite unique index under MySQL's
+            // 3072-byte limit with utf8mb4 (plus the bigint id).
+            $table->string('path', 512);
             $table->string('kind', 24)->default('other');
             $table->unsignedBigInteger('size_bytes')->default(0);
             $table->string('sha256', 64)->nullable();

@@ -4,7 +4,7 @@
 
 <div>
     @if($getRecord())
-        <livewire:commentions::comments
+        <livewire:commentions.comments
             :record="$getRecord()"
             :mentionables="$mentionableUsers"
             :sidebar-enabled="true"

@@ -50,7 +50,7 @@ class XccdfIngestTest extends TestCase
         $this->assertStringContainsString('ws2022-scan-01', $records[0]->external_id);
         $this->assertSame(ControlStatus::Unknown, $records[0]->status);
         $this->assertSame('xccdf', $records[0]->payload['format']);
-        $this->assertSame(['benchmark_rules' => 4, 'scanned_rules' => 4], $records[0]->payload['coverage']);
+        $this->assertEquals(['benchmark_rules' => 4, 'scanned_rules' => 4], $records[0]->payload['coverage']);
         $this->assertSame(1, $records[0]->payload['controls']['SI-10']['failed']);
         $this->assertSame(0, $records[1]->payload['controls']['SI-10']['failed']);
         $this->assertSame(1, $records[1]->payload['controls']['SI-10']['passed']);

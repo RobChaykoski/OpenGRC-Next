@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Jeffgreco13\FilamentBreezy\Traits\TwoFactorAuthenticatable;
 use Kirschbaum\Commentions\Contracts\Commenter;
 use Laravel\Sanctum\HasApiTokens;
+use Spatie\Activitylog\Models\Concerns\CausesActivity;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -26,7 +27,7 @@ use Spatie\Activitylog\Support\LogOptions;
  */
 class User extends Authenticatable implements Commenter, FilamentUser
 {
-    use HasApiTokens, HasFactory, LogsActivity, Notifiable, softDeletes, TwoFactorAuthenticatable;
+    use CausesActivity, HasApiTokens, HasFactory, LogsActivity, Notifiable, softDeletes, TwoFactorAuthenticatable;
 
     protected static $logOnlyDirty = true;
 

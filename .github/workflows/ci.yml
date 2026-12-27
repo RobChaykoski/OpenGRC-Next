@@ -71,12 +71,12 @@ jobs:
           path: sbom.json
 
   tests-mysql:
-    name: Tests (MySQL 8)
+    name: Tests (MySQL 8.4)
     runs-on: ubuntu-latest
 
     services:
       mysql:
-        image: mysql:8.0
+        image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: opengrc_test
@@ -121,8 +121,11 @@ jobs:
           DB_HOST: 127.0.0.1
           DB_PORT: '3306'
           DB_DATABASE: opengrc_test
-          DB_USERNAME: opengrc
-          DB_PASSWORD: secret
+          # Root is required in this throwaway service: MySQL enables binary
+          # logging by default and the non-SUPER app user cannot create the
+          # evidence-ledger triggers (error 1419).
+          DB_USERNAME: root
+          DB_PASSWORD: root
         run: php artisan test
 
   static-analysis:
@@ -168,8 +171,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Vite 8 requires 20.19+ but Node 20 is end-of-life. Test current LTS lines.
-        node: ['22', '24']
+        # Node 20 is end-of-life. Test the remaining maintained LTS lines,
+        # including Node 26, the current Active LTS release.
+        node: ['22', '24', '26']
 
     steps:
       - uses: actions/checkout@v4
@@ -184,7 +188,7 @@ jobs:
         run: npm ci
 
       - name: Check dependency licenses
-        run: npx --yes license-checker --summary --onlyAllow "MIT;ISC;Apache-2.0;BSD-2-Clause;BSD-3-Clause;MPL-2.0;0BSD;CC0-1.0;Unlicense"
+        run: npx --yes license-checker --summary --onlyAllow "MIT;ISC;Apache-2.0;BSD-2-Clause;BSD-3-Clause;MPL-2.0;0BSD;CC0-1.0;Unlicense;BlueOak-1.0.0"
 
       - name: Build
         run: npm run build
