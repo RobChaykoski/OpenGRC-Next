@@ -9,6 +9,7 @@ use App\Filament\Widgets\ControlsStatsWidget;
 use App\Filament\Widgets\ImplementationsStatsWidget;
 use App\Filament\Widgets\OutcomeMetricsWidget;
 use App\Filament\Widgets\StatsOverview;
+use App\Filament\Widgets\StoryWidget;
 use App\Filament\Widgets\ToDoListWidget;
 
 class Dashboard extends TabbedPage
@@ -24,6 +25,7 @@ class Dashboard extends TabbedPage
     public function getWidgets(): array
     {
         return [
+            StoryWidget::class,
             OutcomeMetricsWidget::class,
             StatsOverview::class,
             ComplianceOperationsWidget::class,

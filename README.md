@@ -5,8 +5,8 @@
 <h1 align="center">OpenGRC</h1>
 
 <p align="center">
-  <strong>GRC anyone can do.</strong><br>
-  Self-hosted governance, risk and compliance for small and mid-sized security teams.
+  <strong>The engine for compliance, testing and verification.</strong><br>
+  Self-hosted compliance, testing and verification for security teams.
 </p>
 
 <p align="center">
@@ -19,9 +19,10 @@
 
 ---
 
-OpenGRC is a governance, risk and compliance platform built for teams who need to run a
-real security program without a six-figure budget or a three-week onboarding. It is not
-trying to replace a large enterprise GRC suite — but for a lot of organisations, it does.
+OpenGRC is the engine for compliance, testing and verification. It connects what applies to
+your organisation, what you have done about it, and what your evidence proves right now —
+without a six-figure budget or a three-week onboarding. It is not trying to replace a large
+enterprise GRC suite — but for a lot of organisations, it does.
 
 We built it because we were tired of platforms that cost $30k a year, required a
 consultant to operate, and still nickel-and-dimed on every module.

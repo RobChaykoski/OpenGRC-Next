@@ -2,10 +2,10 @@
 
 return [
     'navigation' => [
-        'label' => 'GRC assistant',
+        'label' => 'Compliance assistant',
         'group' => 'Foundations',
     ],
-    'title' => 'GRC assistant',
+    'title' => 'Compliance assistant',
     'redacted_question' => '[question removed: blocked by data loss prevention]',
     'form' => [
         'heading' => 'Ask a question about the programme',

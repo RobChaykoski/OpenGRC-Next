@@ -70,7 +70,7 @@ class NavigationStructureTest extends TestCase
             'Assurance matrix',
             'Framework mappings',
             'Audits',
-            'GRC assistant',
+            'Compliance assistant',
         ], $navigation['Compliance']);
         $this->assertSame([
             'Evidence',

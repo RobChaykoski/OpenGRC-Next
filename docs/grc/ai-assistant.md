@@ -1,9 +1,9 @@
-# GRC assistant
+# Compliance assistant
 
 The assistant answers a fixed set of read-only questions about the programme. It
 is a catalogue with a narrative layer, not a chatbot and not an agent (ADR 0046).
 
-Open **Foundations → GRC assistant**.
+Open **Compliance → Compliance assistant**.
 
 ## What it can answer
 
