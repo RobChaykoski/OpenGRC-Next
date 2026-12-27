@@ -47,4 +47,9 @@ class EvidenceRetentionPolicy extends Model
     {
         return $this->hasMany(EvidenceArtifact::class, 'retention_policy_id');
     }
+
+    public function deletionJobs(): HasMany
+    {
+        return $this->hasMany(DeletionJob::class, 'policy_id');
+    }
 }

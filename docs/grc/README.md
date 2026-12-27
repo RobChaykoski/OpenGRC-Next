@@ -85,9 +85,10 @@ an audit.
    the ticket id in the task notes.
 3. **Human evidence is direct on implementations.** A file can be attached to an
    implementation, hashed by the evidence ledger and kept private. Audit items and
-   data request responses remain separate paths for fieldwork evidence. There is
-   no per-file expiry or retention rule beyond the ledger; the programme still
-   decides freshness.
+   data request responses remain separate paths for fieldwork evidence. Retention
+   policies can dispose expired stored artifact bytes via
+   `opengrc:evidence:retention --apply`, respecting legal holds; immutable
+   evidence records are not deleted, and the programme still decides freshness.
 4. **Crosswalks are reviewed, not automatic.** Two standards can both be
    imported; canonical outcomes link their controls, and a reviewed
    control-to-control crosswalk record exists for pairs where the outcome is too

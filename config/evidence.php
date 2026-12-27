@@ -33,4 +33,17 @@ return [
 
     'stale_after_days' => 7,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Scheduled retention disposal
+    |--------------------------------------------------------------------------
+    |
+    | The daily retention command runs as a dry run unless this is enabled. Set
+    | EVIDENCE_RETENTION_SCHEDULED_APPLY=true only after reviewing the policies
+    | and the first dry-run report. Legal holds always take precedence.
+    |
+    */
+
+    'retention_scheduled_apply' => (bool) env('EVIDENCE_RETENTION_SCHEDULED_APPLY', false),
+
 ];

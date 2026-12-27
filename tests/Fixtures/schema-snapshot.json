@@ -3828,6 +3828,160 @@
             "nullable": true
         }
     ],
+    "decisions": [
+        {
+            "name": "actor_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "authority",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "decided_at",
+            "type": "datetime",
+            "nullable": false
+        },
+        {
+            "name": "decision_type",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "expires_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "previous_decision_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "rationale",
+            "type": "text",
+            "nullable": false
+        },
+        {
+            "name": "review_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "scope",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "subject_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "subject_type",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "supporting_evidence_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
+    "deletion_jobs": [
+        {
+            "name": "completed_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "details",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "dry_run",
+            "type": "tinyint",
+            "nullable": false
+        },
+        {
+            "name": "error",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "items_checked",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "items_deleted",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "items_skipped",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "policy_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "requested_by_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "scheduled_for",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "started_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "status",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
     "discovery_findings": [
         {
             "name": "asset_id",
@@ -4422,6 +4576,16 @@
             "nullable": false
         },
         {
+            "name": "disposal_method",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "disposed_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
             "name": "evidence_record_id",
             "type": "integer",
             "nullable": true
@@ -4752,6 +4916,78 @@
         {
             "name": "supersedes_id",
             "type": "integer",
+            "nullable": true
+        }
+    ],
+    "evidence_relationships": [
+        {
+            "name": "confidence",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "created_by_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "created_by_type",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "from_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "from_type",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "rationale",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "to_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "to_type",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "type",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "valid_from",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "valid_to",
+            "type": "datetime",
             "nullable": true
         }
     ],
@@ -5407,6 +5643,68 @@
         {
             "name": "uploaded_by",
             "type": "integer",
+            "nullable": true
+        }
+    ],
+    "finding_histories": [
+        {
+            "name": "changed_by_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "due_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "finding_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "metadata",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "owner_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "reason",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "recorded_at",
+            "type": "datetime",
+            "nullable": false
+        },
+        {
+            "name": "severity",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "status",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
             "nullable": true
         }
     ],
@@ -6163,6 +6461,73 @@
         {
             "name": "sort",
             "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
+    "legal_holds": [
+        {
+            "name": "approved_by_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "authority",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "evidence_artifact_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "evidence_record_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "expires_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "reason",
+            "type": "text",
+            "nullable": false
+        },
+        {
+            "name": "release_reason",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "released_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "released_by_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "starts_at",
+            "type": "datetime",
             "nullable": false
         },
         {

@@ -127,6 +127,13 @@ that point at the record they replace.
   result status separate from `freshness_status`, link to the run, and point
   at supporting/context evidence through `control_result_evidence`. A stale or
   unhealthy source makes its dependent result Unknown rather than a pass.
+- ADR 0072 Phase 3 adds typed, time-bounded `evidence_relationships`, durable
+  `decisions` (separate from technical results), immutable `finding_histories`,
+  and `legal_holds` for records or artifacts. `php artisan opengrc:evidence:retention`
+  reports expired artifact candidates by default and only deletes stored
+  artifact bytes with `--apply`; immutable evidence records and hashes remain,
+  and active legal holds always prevent disposal. Scheduled disposal is off
+  until `EVIDENCE_RETENTION_SCHEDULED_APPLY=true` is set deliberately.
 
 ### PatchMon source
 

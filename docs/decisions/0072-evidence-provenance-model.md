@@ -157,8 +157,14 @@ evidence. A stale/unhealthy source turns its dependent result `unknown` rather
 than leaving a misleading pass. Legacy validation evidence links were
 backfilled.
 
-Phase 3 (typed evidence relationships, governance decisions, findings history,
-retention/legal-hold enforcement) is still future work.
+Phase 3 is implemented: `evidence_relationships` stores typed, time-bounded
+links with confidence and rationale; `decisions` stores durable governance
+decisions with actor, authority, scope, supporting evidence, expiry/review and
+previous-decision lineage; `finding_histories` preserves every finding state
+transition; `legal_holds` can target records or artifacts and take precedence
+over retention; `deletion_jobs` plus `opengrc:evidence:retention` dispose only
+expired stored artifact bytes while keeping the immutable evidence record and
+hash. Scheduled disposal is opt-in via `EVIDENCE_RETENTION_SCHEDULED_APPLY`.
 
 ## Consequences
 

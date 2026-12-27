@@ -10,6 +10,7 @@ use App\Enums\EvidenceQualityStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use LogicException;
 
 /**
@@ -113,6 +114,9 @@ class EvidenceRecord extends Model
         return $this->hasMany(ControlValidation::class, 'evidence_record_id');
     }
 
+    /**
+     * @return HasMany<EvidenceArtifact, $this>
+     */
     public function artifacts(): HasMany
     {
         return $this->hasMany(EvidenceArtifact::class, 'evidence_record_id');
@@ -126,5 +130,45 @@ class EvidenceRecord extends Model
     public function resultLinks(): HasMany
     {
         return $this->hasMany(ControlResultEvidence::class, 'evidence_record_id');
+    }
+
+    /**
+     * @return HasMany<LegalHold, $this>
+     */
+    public function legalHolds(): HasMany
+    {
+        return $this->hasMany(LegalHold::class, 'evidence_record_id');
+    }
+
+    public function relationshipsFrom(): MorphMany
+    {
+        return $this->morphMany(EvidenceRelationship::class, 'from');
+    }
+
+    public function relationshipsTo(): MorphMany
+    {
+        return $this->morphMany(EvidenceRelationship::class, 'to');
+    }
+
+    public function hasActiveLegalHold(): bool
+    {
+        if ($this->legalHolds()->active()->exists()) {
+            return true;
+        }
+
+        $artifactIds = $this->artifacts()->pluck('id');
+
+        if ($artifactIds->isEmpty()) {
+            return false;
+        }
+
+        if ($this->artifacts()->where('legal_hold_status', true)->exists()) {
+            return true;
+        }
+
+        return LegalHold::query()
+            ->active()
+            ->whereIn('evidence_artifact_id', $artifactIds)
+            ->exists();
     }
 }

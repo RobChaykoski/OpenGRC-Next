@@ -732,6 +732,10 @@
         {
             "name": "2026_12_27_110000_create_assessment_runs_and_result_evidence",
             "sha256": "0b604d836e1210b199d9ee69e5850d3256cdf9d41db1763415e363054a11928b"
+        },
+        {
+            "name": "2026_12_27_120000_create_relationships_decisions_history_and_retention",
+            "sha256": "8e8ea7d719f9dc928a9dd04227d53c30490c694f810e9963ca1e9cba53e8728f"
         }
     ]
 }

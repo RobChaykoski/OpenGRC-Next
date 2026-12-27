@@ -8,6 +8,7 @@ use App\Enums\EvidenceArtifactScanStatus;
 use App\Enums\EvidenceIntegrityStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
 
@@ -51,6 +52,8 @@ class EvidenceArtifact extends Model
         'classification',
         'retention_policy_id',
         'legal_hold_status',
+        'disposed_at',
+        'disposal_method',
     ];
 
     protected $hidden = [
@@ -64,6 +67,7 @@ class EvidenceArtifact extends Model
         'integrity_status' => EvidenceIntegrityStatus::class,
         'classification' => DocumentClassification::class,
         'legal_hold_status' => 'boolean',
+        'disposed_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -92,6 +96,19 @@ class EvidenceArtifact extends Model
     public function retentionPolicy(): BelongsTo
     {
         return $this->belongsTo(EvidenceRetentionPolicy::class, 'retention_policy_id');
+    }
+
+    /**
+     * @return HasMany<LegalHold, $this>
+     */
+    public function legalHolds(): HasMany
+    {
+        return $this->hasMany(LegalHold::class, 'evidence_artifact_id');
+    }
+
+    public function isDisposed(): bool
+    {
+        return $this->disposed_at !== null;
     }
 
     /**

@@ -63,6 +63,7 @@ class EvidenceIngestor
             'quality_status' => $evidence->qualityStatus,
             'integrity_status' => $evidence->integrityStatus,
             'classification' => $evidence->classification,
+            'retention_policy_id' => $evidence->retentionPolicyId,
             'ingested_at' => now(),
             'created_at' => now(),
         ];

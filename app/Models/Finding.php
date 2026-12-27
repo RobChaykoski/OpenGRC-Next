@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -56,6 +57,61 @@ class Finding extends Model
         'due_at' => 'datetime',
         'resolved_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::created(function (self $finding): void {
+            $finding->recordHistory('created');
+        });
+
+        static::updated(function (self $finding): void {
+            if (! $finding->wasChanged(['status', 'severity', 'owner_id', 'due_at', 'resolution_notes'])) {
+                return;
+            }
+
+            $finding->recordHistory(
+                'updated',
+                $finding->wasChanged('status') ? $finding->resolution_notes : null,
+            );
+        });
+    }
+
+    public function histories(): HasMany
+    {
+        return $this->hasMany(FindingHistory::class);
+    }
+
+    public function recordHistory(string $event = 'updated', ?string $reason = null): FindingHistory
+    {
+        $actorId = null;
+
+        try {
+            $actorId = Auth::id();
+        } catch (\Throwable) {
+            // Console and worker updates have no session actor.
+        }
+
+        $severity = $this->severity instanceof EvidenceSeverity
+            ? $this->severity->value
+            : ($this->severity ?? EvidenceSeverity::Medium->value);
+        $status = $this->status instanceof FindingStatus
+            ? $this->status->value
+            : ($this->status ?? FindingStatus::Open->value);
+
+        return $this->histories()->create([
+            'status' => $status,
+            'severity' => $severity,
+            'owner_id' => $this->owner_id,
+            'due_at' => $this->due_at,
+            'reason' => $reason,
+            'changed_by_id' => is_numeric($actorId) ? (int) $actorId : null,
+            'metadata' => [
+                'event' => $event,
+                'changed' => array_keys($this->getChanges()),
+            ],
+            'recorded_at' => now(),
+        ]);
+    }
 
     /**
      * @return BelongsTo<Control, $this>

@@ -105,6 +105,13 @@ class Kernel extends ConsoleKernel
         $schedule->command('opengrc:integrity:verify')
             ->dailyAt('01:00')
             ->withoutOverlapping();
+
+        // Retention disposal is opt-in: without a configured policy and the
+        // explicit apply switch this is a dry run/no-op. Legal holds always
+        // take precedence (ADR 0072).
+        $schedule->command('opengrc:evidence:retention'.(config('evidence.retention_scheduled_apply') ? ' --apply' : ''))
+            ->dailyAt('02:15')
+            ->withoutOverlapping();
     }
 
     /**
