@@ -193,6 +193,12 @@ php artisan opengrc:network:baseline:list --json
   visible immediately; the rule uses the baseline at validation time.
 - The schedule runs `opengrc:evidence:validate` daily at 05:45, after collection.
 
+## Reporting boundary
+
+OPNsense reporting is a separate rendering service, not an OpenGRC module or an
+OPNsense package. See `docs/integrations/opnsense-reporting.md` and ADR 0071 for
+the report-request/report-manifest contract, export formats and handoff rules.
+
 ## Page
 
 Open **Discovery → Network posture**. It shows one row per device from its latest

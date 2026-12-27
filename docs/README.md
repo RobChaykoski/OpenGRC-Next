@@ -60,6 +60,7 @@ architecture, integrations, and the decisions behind them.
 | [decisions/0068-grafana-weathermap-companion-only.md](decisions/0068-grafana-weathermap-companion-only.md) | Grafana Network Weathermap NG is a companion and lab tool, not bundled |
 | [decisions/0069-dagster-external-orchestrator.md](decisions/0069-dagster-external-orchestrator.md) | Dagster is an external data orchestrator, not an OpenGRC dependency |
 | [decisions/0070-compliance-testing-verification-story.md](decisions/0070-compliance-testing-verification-story.md) | The interface tells the compliance, testing and verification story |
+| [decisions/0071-opnsense-reporting-service.md](decisions/0071-opnsense-reporting-service.md) | OPNsense reporting is a separate rendering service |
 | [FUTURE-ROADMAP.md](FUTURE-ROADMAP.md) | Sequencing for the nine platform pillars |
 
 ## Integrations
@@ -89,6 +90,7 @@ architecture, integrations, and the decisions behind them.
 | [integrations/network-flow-telemetry.md](integrations/network-flow-telemetry.md) | OpenCompliance flow export, OpenMetadata enrichment, and the risk-graph projection |
 | [integrations/ai-agent-runtime.md](integrations/ai-agent-runtime.md) | Agent gateway and sensor evidence: Prismor receipts and attestations, Pipelock receipts, hash-verified sensor summaries, verification, scope, and excluded sources |
 | [integrations/dagster.md](integrations/dagster.md) | Dagster stays an external orchestrator; evidence handoff through existing import contracts |
+| [integrations/opnsense-reporting.md](integrations/opnsense-reporting.md) | OPNsense reporting service boundary, export formats and report request/manifest contract |
 
 ## GRC practice
 
