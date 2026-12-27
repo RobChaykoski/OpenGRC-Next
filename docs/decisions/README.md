@@ -91,3 +91,4 @@ What gets easier, what gets harder, and what we accept as debt.
 | [0067](0067-grc-domain-navigation.md) | Navigate by GRC domain, not by a flat register list | accepted |
 | [0068](0068-grafana-weathermap-companion-only.md) | Grafana Network Weathermap NG is a companion tool, not an OpenGRC dependency | accepted |
 | [0069](0069-dagster-external-orchestrator.md) | Dagster is an external data orchestrator, not an OpenGRC dependency | accepted |
+| [0070](0070-compliance-testing-verification-story.md) | The interface tells the compliance, testing and verification story | accepted |

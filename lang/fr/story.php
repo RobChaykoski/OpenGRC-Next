@@ -32,6 +32,22 @@ return [
         ],
     ],
 
+    'stats' => [
+        'controls' => 'Contrôles',
+        'audits' => 'Audits',
+        'open_findings' => 'Constats ouverts',
+    ],
+
+    'first_run' => [
+        'title' => 'Lancez la boucle',
+        'body' => 'Une nouvelle installation n’a encore aucune preuve. Suivez les trois piliers de gauche à droite.',
+        'steps' => [
+            'compliance' => 'Importez un référentiel et délimitez les contrôles applicables.',
+            'testing' => 'Enregistrez une implémentation et testez-la au moyen d’un audit ou d’une liste de contrôle.',
+            'verification' => 'Connectez une preuve ou une règle de validation pour que la matrice d’assurance puisse démontrer que cela tient.',
+        ],
+    ],
+
     'login' => [
         'subheading' => 'Le moteur de la conformité, des tests et de la vérification',
     ],

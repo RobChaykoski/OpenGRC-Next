@@ -58,6 +58,7 @@ architecture, integrations, and the decisions behind them.
 | [decisions/0061-general-exceptions.md](decisions/0061-general-exceptions.md) | Exceptions share one register with a closed set of subjects |
 | [decisions/0068-grafana-weathermap-companion-only.md](decisions/0068-grafana-weathermap-companion-only.md) | Grafana Network Weathermap NG is a companion and lab tool, not bundled |
 | [decisions/0069-dagster-external-orchestrator.md](decisions/0069-dagster-external-orchestrator.md) | Dagster is an external data orchestrator, not an OpenGRC dependency |
+| [decisions/0070-compliance-testing-verification-story.md](decisions/0070-compliance-testing-verification-story.md) | The interface tells the compliance, testing and verification story |
 | [FUTURE-ROADMAP.md](FUTURE-ROADMAP.md) | Sequencing for the nine platform pillars |
 
 ## Integrations

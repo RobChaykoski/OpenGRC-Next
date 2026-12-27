@@ -32,6 +32,22 @@ return [
         ],
     ],
 
+    'stats' => [
+        'controls' => 'Kontrole',
+        'audits' => 'Revizije',
+        'open_findings' => 'Otvoreni nalazi',
+    ],
+
+    'first_run' => [
+        'title' => 'Pokrenite krug',
+        'body' => 'Nova instalacija još nema dokaza. Slijedite tri stupa slijeva nadesno.',
+        'steps' => [
+            'compliance' => 'Uvezite okvir i odredite kontrole koje se primjenjuju.',
+            'testing' => 'Zabilježite implementaciju i testirajte je revizijom ili kontrolnim popisom.',
+            'verification' => 'Povežite dokaz ili pravilo validacije kako bi matrica osiguranja mogla dokazati da vrijedi.',
+        ],
+    ],
+
     'login' => [
         'subheading' => 'Motor za usklađenost, testiranje i provjeru',
     ],

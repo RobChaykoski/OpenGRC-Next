@@ -32,6 +32,22 @@ return [
         ],
     ],
 
+    'stats' => [
+        'controls' => 'Controles',
+        'audits' => 'Auditorías',
+        'open_findings' => 'Hallazgos abiertos',
+    ],
+
+    'first_run' => [
+        'title' => 'Inicie el ciclo',
+        'body' => 'Una instalación nueva aún no tiene evidencias. Siga los tres pilares de izquierda a derecha.',
+        'steps' => [
+            'compliance' => 'Importe un marco y delimite los controles que se aplican.',
+            'testing' => 'Registre una implementación y pruébela mediante una auditoría o una lista de verificación.',
+            'verification' => 'Conecte evidencia o una regla de validación para que la matriz de aseguramiento pueda demostrar que se mantiene.',
+        ],
+    ],
+
     'login' => [
         'subheading' => 'El motor para el cumplimiento, las pruebas y la verificación',
     ],

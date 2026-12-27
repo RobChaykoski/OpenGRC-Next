@@ -32,6 +32,22 @@ return [
         ],
     ],
 
+    'stats' => [
+        'controls' => 'Controls',
+        'audits' => 'Audits',
+        'open_findings' => 'Open findings',
+    ],
+
+    'first_run' => [
+        'title' => 'Start the loop',
+        'body' => 'A new installation has no evidence yet. Follow the three pillars from left to right.',
+        'steps' => [
+            'compliance' => 'Import a framework and scope the controls that apply.',
+            'testing' => 'Record an implementation and test it through an audit or checklist.',
+            'verification' => 'Connect evidence or a validation rule so the assurance matrix can prove it holds.',
+        ],
+    ],
+
     'login' => [
         'subheading' => 'The engine for compliance, testing and verification',
     ],

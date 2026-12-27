@@ -20,8 +20,12 @@ Route::get('/health', function () {
 });
 
 Route::get('/', function () {
-    return redirect()->route('filament.app.auth.login');
-});
+    if (auth()->check()) {
+        return redirect()->route('filament.app.pages.dashboard');
+    }
+
+    return view('welcome');
+})->name('welcome');
 
 // override default login route to point to Filament login
 Route::get('login', function () {

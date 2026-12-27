@@ -25,6 +25,17 @@ class InterfaceStoryTest extends TestCase
     }
 
     #[Test]
+    public function the_public_root_shows_the_engine_story_to_guests(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee(__('story.hero.title'))
+            ->assertSee(__('story.pillars.compliance.summary'))
+            ->assertSee(__('story.pillars.testing.summary'))
+            ->assertSee(__('story.pillars.verification.summary'));
+    }
+
+    #[Test]
     public function the_sign_in_page_carries_the_engine_story(): void
     {
         $this->get('/app/login')
@@ -47,6 +58,7 @@ class InterfaceStoryTest extends TestCase
             ->assertSee(__('story.pillars.verification.summary'))
             ->assertSee(__('story.pillars.compliance.action'))
             ->assertSee(__('story.pillars.testing.action'))
-            ->assertSee(__('story.pillars.verification.action'));
+            ->assertSee(__('story.pillars.verification.action'))
+            ->assertSee(__('story.first_run.title'));
     }
 }

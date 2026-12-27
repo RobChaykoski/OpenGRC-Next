@@ -3,9 +3,14 @@
         <img src="{{ asset('/img/logo-128-128.png') }}" alt="OpenGRC Logo">
     </div>
     <div class="flex justify-center p-6">
-        <h1 class="fi-header-heading text-2xl font-bold tracking-tight text-gray-950 dark:text-white sm:text-3xl">
-            Reset Your Password
-        </h1>
+        <div class="text-center">
+            <h1 class="fi-header-heading text-2xl font-bold tracking-tight text-gray-950 dark:text-white sm:text-3xl">
+                Reset Your Password
+            </h1>
+            <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                {{ __('story.tagline') }}
+            </p>
+        </div>
     </div>
     <div class="fi-page flex justify-center">
         <div class="w-full max-w-2xl p-6 bg-white rounded-lg shadow-md">

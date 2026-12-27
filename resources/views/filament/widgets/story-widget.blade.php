@@ -13,6 +13,7 @@
         </div>
 
         @php($pillarLinks = $this->getPillarLinks())
+        @php($pillarStats = $this->getPillarStats())
 
         <div class="mt-5 grid gap-4 md:grid-cols-3">
             @foreach ([
@@ -35,6 +36,18 @@
                     <p class="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-300">
                         {{ __('story.pillars.'.$key.'.body') }}
                     </p>
+
+                    @isset($pillarStats[$key])
+                        <div class="mt-3 flex items-baseline gap-2">
+                            <span class="text-2xl font-semibold tabular-nums text-gray-950 dark:text-white">
+                                {{ number_format($pillarStats[$key]['count']) }}
+                            </span>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">
+                                {{ $pillarStats[$key]['label'] }}
+                            </span>
+                        </div>
+                    @endisset
+
                     @isset($pillarLinks[$key])
                         <div class="mt-auto pt-4">
                             <a
@@ -48,5 +61,21 @@
                 </div>
             @endforeach
         </div>
+
+        @if ($this->isFirstRun())
+            <div class="mt-5 rounded-xl border border-dashed border-gray-300 p-4 dark:border-gray-700">
+                <h3 class="text-sm font-semibold text-gray-950 dark:text-white">
+                    {{ __('story.first_run.title') }}
+                </h3>
+                <p class="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                    {{ __('story.first_run.body') }}
+                </p>
+                <ol class="mt-3 grid list-inside list-decimal gap-2 text-sm leading-6 text-gray-600 md:grid-cols-3 dark:text-gray-300">
+                    <li>{{ __('story.first_run.steps.compliance') }}</li>
+                    <li>{{ __('story.first_run.steps.testing') }}</li>
+                    <li>{{ __('story.first_run.steps.verification') }}</li>
+                </ol>
+            </div>
+        @endif
     </x-filament::section>
 </x-filament-widgets::widget>

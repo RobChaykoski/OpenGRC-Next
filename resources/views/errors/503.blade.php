@@ -29,6 +29,7 @@
         </div>
         <h1 class="mb-4 text-4xl font-extrabold leading-none tracking-tight text-gray-900 md:text-3xl lg:text-3xl dark:text-white text-center"
             style="font-family: 'Bruno Ace SC', sans-serif;">OpenGRC</h1>
+        <p class="mt-2 text-center text-sm text-gray-600 dark:text-gray-300">{{ __('story.tagline') }}</p>
 
         <div class="text-center mt-12">
             <p class="bg-grcblue-400 text-white p-3 rounded ">OpenGRC is currently offline for Maintenance</p>
