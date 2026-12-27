@@ -222,7 +222,7 @@ final class SensorSummaryImporter
         }
 
         $job->markCompleted();
-        $source->forceFill(['last_run_at' => now()])->save();
+        $source->recordCollectionSuccess();
 
         return $report;
     }

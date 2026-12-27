@@ -4256,6 +4256,103 @@
             "nullable": false
         }
     ],
+    "evidence_artifacts": [
+        {
+            "name": "asset_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "byte_size",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "canonical_sha256",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "classification",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "compression",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "disk",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "evidence_record_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "integrity_status",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "legal_hold_status",
+            "type": "tinyint",
+            "nullable": false
+        },
+        {
+            "name": "malware_scan_status",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "media_type",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "original_name",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "path",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "quarantine_status",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "retention_policy_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "sha256",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
     "evidence_jobs": [
         {
             "name": "created_at",
@@ -4424,6 +4521,11 @@
             "nullable": true
         },
         {
+            "name": "classification",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
             "name": "client_id",
             "type": "varchar",
             "nullable": true
@@ -4469,8 +4571,18 @@
             "nullable": true
         },
         {
+            "name": "integrity_status",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
             "name": "job_id",
             "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "observed_at",
+            "type": "datetime",
             "nullable": true
         },
         {
@@ -4482,6 +4594,21 @@
             "name": "payload_sha256",
             "type": "varchar",
             "nullable": false
+        },
+        {
+            "name": "provenance_status",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "quality_status",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "retention_policy_id",
+            "type": "integer",
+            "nullable": true
         },
         {
             "name": "source_id",
@@ -4496,6 +4623,68 @@
         {
             "name": "supersedes_id",
             "type": "integer",
+            "nullable": true
+        }
+    ],
+    "evidence_retention_policies": [
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "description",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "disposal_method",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "effective_from",
+            "type": "date",
+            "nullable": true
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "is_active",
+            "type": "tinyint",
+            "nullable": false
+        },
+        {
+            "name": "legal_hold_precedence",
+            "type": "tinyint",
+            "nullable": false
+        },
+        {
+            "name": "name",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "owner_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "retention_days",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "start_event",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
             "nullable": true
         }
     ],
@@ -4516,12 +4705,27 @@
             "nullable": false
         },
         {
+            "name": "health_status",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
             "name": "id",
             "type": "integer",
             "nullable": false
         },
         {
+            "name": "last_attempt_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
             "name": "last_run_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "last_successful_at",
             "type": "datetime",
             "nullable": true
         },

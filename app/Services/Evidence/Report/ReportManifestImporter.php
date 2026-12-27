@@ -3,8 +3,15 @@
 namespace App\Services\Evidence\Report;
 
 use App\Enums\ControlStatus;
+use App\Enums\DocumentClassification;
+use App\Enums\EvidenceArtifactQuarantineStatus;
+use App\Enums\EvidenceArtifactScanStatus;
+use App\Enums\EvidenceIntegrityStatus;
 use App\Enums\EvidenceJobStatus;
+use App\Enums\EvidenceProvenanceStatus;
+use App\Enums\EvidenceQualityStatus;
 use App\Enums\EvidenceSourceType;
+use App\Models\EvidenceArtifact;
 use App\Models\EvidenceJob;
 use App\Models\EvidenceRecord;
 use App\Models\EvidenceSource;
@@ -190,7 +197,7 @@ final class ReportManifestImporter
                 $report['warnings'][] = 'A report manifest with this report_id already exists.';
                 $job->forceFill(['records_duplicate' => 1])->save();
                 $job->markCompleted();
-                $source->forceFill(['last_run_at' => now()])->save();
+                $source->recordCollectionSuccess();
 
                 return $report;
             }
@@ -236,11 +243,17 @@ final class ReportManifestImporter
                     payload: $payload,
                     controlIdentifier: $controlCode,
                     assetIdentifier: $assetIdentifier,
+                    observedAt: $summary['collected_at'],
+                    provenanceStatus: EvidenceProvenanceStatus::Imported,
+                    qualityStatus: $report['hash_verified'] ? EvidenceQualityStatus::Valid : EvidenceQualityStatus::Questionable,
+                    integrityStatus: $report['hash_verified'] ? EvidenceIntegrityStatus::Verified : EvidenceIntegrityStatus::Unverified,
+                    classification: DocumentClassification::Internal,
                 ),
             );
         } catch (Throwable $exception) {
             $job->forceFill(['records_failed' => 1])->save();
             $job->markFailed($exception->getMessage());
+            $source->recordCollectionFailure();
 
             $report['failed'] = 1;
             $report['errors'][] = $exception->getMessage();
@@ -251,15 +264,46 @@ final class ReportManifestImporter
         if ($record->wasRecentlyCreated) {
             $report['created'] = 1;
             $job->forceFill(['records_created' => 1])->save();
+            $this->recordArtifactMetadata($record, $summary['artifacts'], $report['artifacts_verified'] === true);
         } else {
             $report['duplicate'] = 1;
             $job->forceFill(['records_duplicate' => 1])->save();
         }
 
         $job->markCompleted();
-        $source->forceFill(['last_run_at' => now()])->save();
+        $source->recordCollectionSuccess();
 
         return $report;
+    }
+
+    /**
+     * Record manifest artifact metadata without copying raw report bytes.
+     *
+     * @param  array<int, array{format: string, path: string, mime: string, bytes: int, sha256: string}>  $artifacts
+     */
+    private function recordArtifactMetadata(EvidenceRecord $record, array $artifacts, bool $verified): void
+    {
+        foreach ($artifacts as $artifact) {
+            EvidenceArtifact::query()->firstOrCreate(
+                [
+                    'evidence_record_id' => $record->getKey(),
+                    'sha256' => $artifact['sha256'],
+                ],
+                [
+                    'asset_id' => $record->asset_id,
+                    'disk' => 'private',
+                    'path' => null,
+                    'original_name' => $artifact['path'],
+                    'media_type' => $artifact['mime'],
+                    'byte_size' => $artifact['bytes'],
+                    'integrity_status' => $verified ? EvidenceIntegrityStatus::Verified : EvidenceIntegrityStatus::Unverified,
+                    'malware_scan_status' => EvidenceArtifactScanStatus::Unknown,
+                    'quarantine_status' => EvidenceArtifactQuarantineStatus::Normal,
+                    'classification' => DocumentClassification::Internal,
+                    'legal_hold_status' => false,
+                ],
+            );
+        }
     }
 
     /**

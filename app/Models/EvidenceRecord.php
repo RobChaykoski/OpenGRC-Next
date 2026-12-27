@@ -3,6 +3,10 @@
 namespace App\Models;
 
 use App\Enums\ControlStatus;
+use App\Enums\DocumentClassification;
+use App\Enums\EvidenceIntegrityStatus;
+use App\Enums\EvidenceProvenanceStatus;
+use App\Enums\EvidenceQualityStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,9 +32,15 @@ class EvidenceRecord extends Model
         'control_id',
         'evidence_type',
         'status',
+        'observed_at',
         'collected_at',
         'payload',
         'payload_sha256',
+        'provenance_status',
+        'quality_status',
+        'integrity_status',
+        'classification',
+        'retention_policy_id',
         'idempotency_key',
         'supersedes_id',
         'ingested_at',
@@ -40,9 +50,14 @@ class EvidenceRecord extends Model
     protected $casts = [
         'status' => ControlStatus::class,
         'payload' => 'array',
+        'observed_at' => 'datetime',
         'collected_at' => 'datetime',
         'ingested_at' => 'datetime',
         'created_at' => 'datetime',
+        'provenance_status' => EvidenceProvenanceStatus::class,
+        'quality_status' => EvidenceQualityStatus::class,
+        'integrity_status' => EvidenceIntegrityStatus::class,
+        'classification' => DocumentClassification::class,
     ];
 
     protected static function booted(): void
@@ -96,5 +111,15 @@ class EvidenceRecord extends Model
     public function validations(): HasMany
     {
         return $this->hasMany(ControlValidation::class, 'evidence_record_id');
+    }
+
+    public function artifacts(): HasMany
+    {
+        return $this->hasMany(EvidenceArtifact::class, 'evidence_record_id');
+    }
+
+    public function retentionPolicy(): BelongsTo
+    {
+        return $this->belongsTo(EvidenceRetentionPolicy::class, 'retention_policy_id');
     }
 }

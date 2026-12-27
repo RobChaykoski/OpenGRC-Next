@@ -11,6 +11,7 @@ use App\Models\DataRequest;
 use App\Models\DataRequestResponse;
 use App\Models\DlpFinding;
 use App\Models\DocumentTemplate;
+use App\Models\EvidenceArtifact;
 use App\Models\EvidenceRecord;
 use App\Models\EvidenceSource;
 use App\Models\EvidenceStream;
@@ -28,6 +29,7 @@ use App\Policies\DataRequestPolicy;
 use App\Policies\DataRequestResponsePolicy;
 use App\Policies\DlpFindingPolicy;
 use App\Policies\DocumentTemplatePolicy;
+use App\Policies\EvidenceArtifactPolicy;
 use App\Policies\EvidenceRecordPolicy;
 use App\Policies\EvidenceSourcePolicy;
 use App\Policies\EvidenceStreamPolicy;
@@ -315,6 +317,7 @@ class AppServiceProvider extends ServiceProvider
                 DataRequestResponse::class => DataRequestResponsePolicy::class,
                 DlpFinding::class => DlpFindingPolicy::class,
                 DocumentTemplate::class => DocumentTemplatePolicy::class,
+                EvidenceArtifact::class => EvidenceArtifactPolicy::class,
                 EvidenceRecord::class => EvidenceRecordPolicy::class,
                 EvidenceSource::class => EvidenceSourcePolicy::class,
                 EvidenceStream::class => EvidenceStreamPolicy::class,

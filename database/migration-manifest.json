@@ -724,6 +724,10 @@
         {
             "name": "2026_12_05_120000_add_user_foreign_key_to_socialite_users",
             "sha256": "d5610511cca82cde6d69e93a94580642b466af9fb03ca375c3aee18062a0cac3"
+        },
+        {
+            "name": "2026_12_27_100000_add_evidence_provenance_and_artifacts",
+            "sha256": "54aafd0472b90d914d2afea95c76533dca10f571fb3bc02d4ebb00a1e6679182"
         }
     ]
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EvidenceSourceHealth;
 use App\Enums\EvidenceSourceType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +27,9 @@ class EvidenceSource extends Model
         'configuration',
         'schedule',
         'last_run_at',
+        'last_attempt_at',
+        'last_successful_at',
+        'health_status',
         'owner_id',
     ];
 
@@ -34,7 +38,34 @@ class EvidenceSource extends Model
         'enabled' => 'boolean',
         'configuration' => 'encrypted:array',
         'last_run_at' => 'datetime',
+        'last_attempt_at' => 'datetime',
+        'last_successful_at' => 'datetime',
+        'health_status' => EvidenceSourceHealth::class,
     ];
+
+    /**
+     * Record a completed collection attempt. A partial run with failed records
+     * is degraded, not healthy; a connector exception is handled separately.
+     */
+    public function recordCollectionSuccess(int $failed = 0): void
+    {
+        $now = now();
+
+        $this->forceFill([
+            'last_run_at' => $now,
+            'last_attempt_at' => $now,
+            'last_successful_at' => $now,
+            'health_status' => $failed > 0 ? EvidenceSourceHealth::Degraded : EvidenceSourceHealth::Healthy,
+        ])->save();
+    }
+
+    public function recordCollectionFailure(): void
+    {
+        $this->forceFill([
+            'last_attempt_at' => now(),
+            'health_status' => EvidenceSourceHealth::Unhealthy,
+        ])->save();
+    }
 
     public function owner(): BelongsTo
     {

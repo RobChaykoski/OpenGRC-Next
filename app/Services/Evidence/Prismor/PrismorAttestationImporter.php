@@ -234,7 +234,7 @@ final class PrismorAttestationImporter
         }
 
         $job->markCompleted();
-        $source->forceFill(['last_run_at' => now()])->save();
+        $source->recordCollectionSuccess();
 
         return $report;
     }

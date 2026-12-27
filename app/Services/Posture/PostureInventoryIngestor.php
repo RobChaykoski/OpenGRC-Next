@@ -370,7 +370,7 @@ final class PostureInventoryIngestor
 
         $job->markCompleted();
 
-        $source->forceFill(['last_run_at' => now()])->save();
+        $source->recordCollectionSuccess();
 
         return (int) $record->getKey();
     }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\EvidenceArtifact;
 use App\Models\FileAttachment;
 use App\Models\Policy;
 use App\Models\User;
@@ -24,6 +25,7 @@ class PrivateFileAccess
      */
     public const PREFIXES = [
         'attachments',
+        'evidence-artifacts',
         'policies',
         'data-request-attachments',
         'survey-attachments',
@@ -67,6 +69,14 @@ class PrivateFileAccess
         }
 
         if ($user->isAdmin()) {
+            return;
+        }
+
+        $artifact = EvidenceArtifact::query()->where('path', $path)->first();
+
+        if ($artifact) {
+            abort_unless($user->can('view', $artifact), 403);
+
             return;
         }
 

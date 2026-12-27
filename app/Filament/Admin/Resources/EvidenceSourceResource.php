@@ -237,6 +237,14 @@ class EvidenceSourceResource extends Resource
                     ->label(__('evidence.source.form.enabled'))
                     ->boolean(),
 
+                TextColumn::make('health_status')
+                    ->label(__('evidence.source.table.health'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state): ?string => $state?->getLabel())
+                    ->color(fn ($state): ?string => $state?->getColor())
+                    ->searchable(false)
+                    ->sortable(),
+
                 TextColumn::make('last_run_at')
                     ->label(__('evidence.source.table.last_run'))
                     ->since()
@@ -306,8 +314,24 @@ class EvidenceSourceResource extends Resource
                             ->label(__('evidence.source.form.owner'))
                             ->placeholder('Unassigned'),
 
+                        TextEntry::make('health_status')
+                            ->label(__('evidence.source.table.health'))
+                            ->badge()
+                            ->formatStateUsing(fn ($state): ?string => $state?->getLabel())
+                            ->color(fn ($state): ?string => $state?->getColor()),
+
                         TextEntry::make('last_run_at')
                             ->label(__('evidence.source.table.last_run'))
+                            ->dateTime('M j, Y H:i')
+                            ->placeholder(__('evidence.source.table.never')),
+
+                        TextEntry::make('last_attempt_at')
+                            ->label(__('evidence.source.table.last_attempt'))
+                            ->dateTime('M j, Y H:i')
+                            ->placeholder(__('evidence.source.table.never')),
+
+                        TextEntry::make('last_successful_at')
+                            ->label(__('evidence.source.table.last_success'))
                             ->dateTime('M j, Y H:i')
                             ->placeholder(__('evidence.source.table.never')),
 

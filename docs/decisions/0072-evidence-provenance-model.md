@@ -1,6 +1,6 @@
 # 0072 - Evidence is the centre: provenance, artifacts and reproducible assessment
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-27
 
 ## Context
@@ -138,6 +138,17 @@ adopted, which map to existing models, and the order for closing the real gaps.
    evaluate one segmentation control in a versioned run, raise a finding, and
    generate a report whose conclusion traces to that exact artifact and rule
    version.
+
+## Implementation note
+
+Phase 1 is implemented: `evidence_artifacts` and
+`evidence_retention_policies` exist, `evidence_records` carry `observed_at`,
+`provenance_status`, `quality_status`, `integrity_status`, `classification`
+and a retention reference, and `evidence_sources` carry health/last-attempt/
+last-success fields updated by collection runners and importers. Existing rows
+were backfilled conservatively and the append-only triggers remain in place.
+Phases 2 and 3 (assessment runs, evidence-role links, typed relationships,
+governance decisions, retention enforcement) are still future work.
 
 ## Consequences
 

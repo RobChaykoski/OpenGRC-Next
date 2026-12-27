@@ -3,6 +3,10 @@
 namespace App\Support\Evidence;
 
 use App\Enums\ControlStatus;
+use App\Enums\DocumentClassification;
+use App\Enums\EvidenceIntegrityStatus;
+use App\Enums\EvidenceProvenanceStatus;
+use App\Enums\EvidenceQualityStatus;
 use Carbon\CarbonImmutable;
 
 /**
@@ -26,5 +30,10 @@ final readonly class NormalisedEvidence
         public ?string $assetIdentifier = null,
         public ?string $controlIdentifier = null,
         public ?string $clientId = null,
+        public ?CarbonImmutable $observedAt = null,
+        public EvidenceProvenanceStatus $provenanceStatus = EvidenceProvenanceStatus::Direct,
+        public EvidenceQualityStatus $qualityStatus = EvidenceQualityStatus::Valid,
+        public EvidenceIntegrityStatus $integrityStatus = EvidenceIntegrityStatus::Verified,
+        public DocumentClassification $classification = DocumentClassification::Internal,
     ) {}
 }

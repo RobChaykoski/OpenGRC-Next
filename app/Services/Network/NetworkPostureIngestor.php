@@ -182,7 +182,7 @@ final class NetworkPostureIngestor
             }
 
             if ($source instanceof EvidenceSource) {
-                $source->forceFill(['last_run_at' => now()])->save();
+                $source->recordCollectionSuccess();
             }
 
             return $report;

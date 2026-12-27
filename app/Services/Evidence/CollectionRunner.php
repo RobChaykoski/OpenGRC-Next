@@ -77,7 +77,7 @@ class CollectionRunner
 
             $job->markCompleted();
 
-            $source->forceFill(['last_run_at' => now()])->save();
+            $source->recordCollectionSuccess($failed);
         } catch (Throwable $exception) {
             $job->forceFill([
                 'records_seen' => $seen,
@@ -87,6 +87,7 @@ class CollectionRunner
             ])->save();
 
             $job->markFailed($exception->getMessage());
+            $source->recordCollectionFailure();
         }
 
         return $job->refresh();

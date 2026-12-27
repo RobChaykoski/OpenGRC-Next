@@ -114,6 +114,23 @@ class EvidenceRecordResource extends Resource
                     ->dateTime('M j, Y H:i')
                     ->sortable(),
 
+                TextColumn::make('provenance_status')
+                    ->label(__('evidence.table.provenance'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state): ?string => $state?->getLabel())
+                    ->color(fn ($state): ?string => $state?->getColor())
+                    ->searchable(false)
+                    ->sortable(),
+
+                TextColumn::make('classification')
+                    ->label(__('evidence.table.classification'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state): ?string => $state?->getLabel())
+                    ->color(fn ($state): ?string => $state?->getColor())
+                    ->searchable(false)
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('payload_sha256')
                     ->label(__('evidence.table.hash'))
                     ->fontFamily('mono')
@@ -198,6 +215,11 @@ class EvidenceRecordResource extends Resource
                             ->fontFamily(FontFamily::Mono)
                             ->copyable(),
 
+                        TextEntry::make('observed_at')
+                            ->label(__('evidence.entries.observed_at'))
+                            ->dateTime('M j, Y H:i')
+                            ->placeholder(__('evidence.entries.not_recorded')),
+
                         TextEntry::make('collected_at')
                             ->label(__('evidence.entries.collected_at'))
                             ->dateTime('M j, Y H:i'),
@@ -205,6 +227,24 @@ class EvidenceRecordResource extends Resource
                         TextEntry::make('ingested_at')
                             ->label(__('evidence.entries.ingested_at'))
                             ->dateTime('M j, Y H:i'),
+
+                        TextEntry::make('provenance_status')
+                            ->label(__('evidence.entries.provenance'))
+                            ->badge()
+                            ->formatStateUsing(fn ($state): ?string => $state?->getLabel())
+                            ->color(fn ($state): ?string => $state?->getColor()),
+
+                        TextEntry::make('quality_status')
+                            ->label(__('evidence.entries.quality'))
+                            ->badge()
+                            ->formatStateUsing(fn ($state): ?string => $state?->getLabel())
+                            ->color(fn ($state): ?string => $state?->getColor()),
+
+                        TextEntry::make('classification')
+                            ->label(__('evidence.entries.classification'))
+                            ->badge()
+                            ->formatStateUsing(fn ($state): ?string => $state?->getLabel())
+                            ->color(fn ($state): ?string => $state?->getColor()),
                     ]),
 
                 Section::make(__('evidence.sections.mapping'))
@@ -239,6 +279,16 @@ class EvidenceRecordResource extends Resource
                 Section::make(__('evidence.sections.integrity'))
                     ->columns(2)
                     ->schema([
+                        TextEntry::make('integrity_status')
+                            ->label(__('evidence.entries.integrity'))
+                            ->badge()
+                            ->formatStateUsing(fn ($state): ?string => $state?->getLabel())
+                            ->color(fn ($state): ?string => $state?->getColor()),
+
+                        TextEntry::make('artifacts_count')
+                            ->label(__('evidence.entries.artifacts'))
+                            ->state(fn (EvidenceRecord $record): int => $record->artifacts()->count()),
+
                         TextEntry::make('payload_sha256')
                             ->label(__('evidence.entries.payload_hash'))
                             ->fontFamily(FontFamily::Mono)

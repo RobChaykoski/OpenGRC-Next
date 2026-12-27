@@ -116,6 +116,11 @@ that point at the record they replace.
   path fixed by connector code (ADR 0017).
 - Validation rules, findings, the evidence browser, and the PatchMon and Wazuh
   connectors are built; scheduled collection is not.
+- ADR 0072 adds explicit provenance/quality/integrity/classification metadata,
+  `observed_at` separate from collection time, first-class `evidence_artifacts`
+  stored on the private disk with a SHA-256, retention-policy references and
+  source health (`healthy`/`degraded`/`unhealthy`). Report-manifest imports
+  record artifact metadata without copying raw report bytes.
 
 ### PatchMon source
 
