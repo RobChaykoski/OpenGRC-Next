@@ -2,7 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\EvidenceSeverity;
+use App\Enums\FindingSource;
+use App\Enums\FindingStatus;
 use App\Enums\UserRole;
+use App\Models\Audit;
+use App\Models\Finding;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -52,7 +57,8 @@ class InterfaceStoryTest extends TestCase
             ->followingRedirects()
             ->get('/app')
             ->assertOk()
-            ->assertSee(__('story.hero.title'))
+            ->assertSee(__('dashboard.title'))
+            ->assertSee(__('story.hero.lead'))
             ->assertSee(__('story.pillars.compliance.summary'))
             ->assertSee(__('story.pillars.testing.summary'))
             ->assertSee(__('story.pillars.verification.summary'))
@@ -60,5 +66,33 @@ class InterfaceStoryTest extends TestCase
             ->assertSee(__('story.pillars.testing.action'))
             ->assertSee(__('story.pillars.verification.action'))
             ->assertSee(__('story.first_run.title'));
+    }
+
+    #[Test]
+    public function the_dashboard_renders_open_findings_and_audits(): void
+    {
+        $editor = User::factory()->create(['role' => UserRole::Editor]);
+
+        Finding::create([
+            'title' => 'Annual access review gap',
+            'description' => 'Condition and recommendation.',
+            'severity' => EvidenceSeverity::High,
+            'status' => FindingStatus::Open,
+            'source' => FindingSource::Automated,
+            'identified_at' => now(),
+            'due_at' => now()->subDay(),
+        ]);
+
+        Audit::factory()->inProgress()->withManager($editor)->create([
+            'title' => 'Annual access review audit',
+        ]);
+
+        $this->actingAs($editor)
+            ->followingRedirects()
+            ->get('/app')
+            ->assertOk()
+            ->assertSee('Annual access review gap')
+            ->assertSee('Annual access review audit')
+            ->assertSee(__('dashboard.sections.overdue'));
     }
 }

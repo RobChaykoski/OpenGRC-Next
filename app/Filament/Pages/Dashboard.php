@@ -2,43 +2,32 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Widgets\AuditListWidget;
-use App\Filament\Widgets\ComplianceOperationsWidget;
-use App\Filament\Widgets\ContinuousVerificationWidget;
-use App\Filament\Widgets\ControlsStatsWidget;
-use App\Filament\Widgets\ImplementationsStatsWidget;
-use App\Filament\Widgets\OutcomeMetricsWidget;
-use App\Filament\Widgets\StatsOverview;
-use App\Filament\Widgets\StoryWidget;
-use App\Filament\Widgets\ToDoListWidget;
+use App\Services\Dashboard\DashboardData;
+use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
 
-class Dashboard extends TabbedPage
+class Dashboard extends Page
 {
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-home';
 
     protected static ?string $navigationLabel = 'Dashboard';
 
-    protected static ?string $title = 'Dashboard';
-
     protected static ?int $navigationSort = -2;
 
-    public function getWidgets(): array
+    protected string $view = 'filament.pages.dashboard';
+
+    public function getTitle(): string|Htmlable
     {
-        return [
-            StoryWidget::class,
-            OutcomeMetricsWidget::class,
-            StatsOverview::class,
-            ComplianceOperationsWidget::class,
-            ContinuousVerificationWidget::class,
-            ControlsStatsWidget::class,
-            AuditListWidget::class,
-            ImplementationsStatsWidget::class,
-            ToDoListWidget::class,
-        ];
+        return __('dashboard.title');
     }
 
-    public function getColumns(): int|string|array
+    public function getHeading(): string|Htmlable|null
     {
-        return 3;
+        return null;
+    }
+
+    protected function getViewData(): array
+    {
+        return app(DashboardData::class)->forUser(auth()->user());
     }
 }
