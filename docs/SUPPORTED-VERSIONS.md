@@ -67,7 +67,10 @@ PostgreSQL 15 (14 EOL 12 Nov 2026). The Docker Compose stack and the MySQL CI
 job now run MySQL 8.4. The review also fixed two MySQL-only migration issues
 (an index identifier over 64 characters and a `utf8mb4` unique index over the
 3072-byte limit) and removed the PHPUnit XML overrides that had been forcing the
-MySQL CI preset back onto SQLite.
+MySQL CI preset back onto SQLite. CI actions were moved to Node 24-compatible
+releases after GitHub removed the Node 20 Actions runtime: checkout v7, cache
+v6, upload-artifact v7, setup-node v7, setup-buildx v4, build-push v7 and
+Trivy action v0.36.0.
 
 Extensions marked required in `versions.yaml` must be present or the application
 will fail in ways that look like application bugs. `php artisan opengrc:doctor`
