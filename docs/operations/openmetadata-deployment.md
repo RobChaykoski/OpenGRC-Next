@@ -152,22 +152,24 @@ OpenGRC has evidence source **7, `OpenMetadata (production)`**, with:
 | CA bundle | None; the API uses a publicly trusted Let's Encrypt certificate |
 | Timeout | 20 seconds |
 
-OpenGRC currently receives two `catalog-governance` services:
+OpenGRC currently receives three `catalog-governance` services:
 
 | Service | Tables | Columns | Owner | Classification | Status |
 |---|---:|---:|---:|---:|---|
-| `OpenMetadata Catalog PostgreSQL` | 301 | 2,838 | 0% | 0% | Failed |
-| `OpenCyberRange Lab PostgreSQL` | 203 | 2,207 | 0% | 0% | Failed |
+| `OpenMetadata Catalog PostgreSQL` | 301 | 2,838 | 100% | 100% | Effective |
+| `OpenCyberRange Lab PostgreSQL` | 203 | 2,207 | 100% | 100% | Effective |
+| `parallax` | 123 | 1,542 | 100% | 100% | Effective |
 
 On 28 December 2026 the OpenGRCReader bot applied an initial metadata-only
 governance baseline in OpenMetadata: `rob@swocts.com` owns every table, service,
 database and schema, and each table has a `PII` classification tag. The tag is
 derived from column metadata: direct identifier/credential columns are
-`PII.Sensitive`, indirect identifiers are `PII.NonSensitive`, and tables with
-neither are `PII.None`. The next collection shows 100% owner and classification
-coverage and the catalog governance evidence moves to Effective. This is an
-initial baseline for data-owner review, not a substitute for reviewing the
-classification with the business; the tag descriptions record that caveat.
+`PII.Sensitive` (28 tables), indirect identifiers are `PII.NonSensitive` (91
+tables), and tables with neither are `PII.None` (508 tables). The collection
+after this baseline shows 100% owner and classification coverage and the catalog
+governance evidence moved to Effective. This is an initial baseline for
+data-owner review, not a substitute for reviewing the classification with the
+business; the tag descriptions record that caveat.
 
 ### Catalog ingestion
 

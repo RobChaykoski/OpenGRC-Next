@@ -48,11 +48,11 @@ The pilot probes the following internal services through Nginx Proxy Manager wit
 the Let's Encrypt `swocts-internal-20261228` certificate:
 `https://opengrc.swocts.com/api/health`, `https://patchmon.swocts.com/api/v1/api/hosts`,
 `https://scanopy.swocts.com/api/health`, `https://reporting.swocts.com/`,
-`https://homepage.swocts.com/`, `https://nginx-proxy-manager.swocts.com/api/`,
-`https://opnsense.swocts.com/`, `https://wazuh-ui.swocts.com/` and the legacy
-`https://wazuh.swocts.com/` alias. The Wazuh manager API probe on
-`172.16.16.5:55000` remains self-signed and is the only registry endpoint with
-`verify_tls` disabled.
+`https://homepage.swocts.com/`, `https://nginx-proxy-manager.swocts.com/api/` and
+`https://opnsense.swocts.com/`. The Wazuh UI and the legacy `wazuh.swocts.com`
+alias are also served with verified TLS through NPM/Authentik, while the Wazuh
+manager API probe on `172.16.16.5:55000` remains self-signed and is the only
+registry endpoint with `verify_tls` disabled.
 
 Every registry entry uses the real accountable owner email `rob@swocts.com`
 instead of a generic shared mailbox, so the ABAC owner check and the
