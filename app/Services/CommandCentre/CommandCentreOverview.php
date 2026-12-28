@@ -47,6 +47,7 @@ final class CommandCentreOverview
         $catalog = $this->catalog();
         $posture = $this->posture();
         $policy = $this->policy($user, $services);
+        $zeroTrust = $this->zeroTrust($services);
 
         return [
             'services' => $services,
@@ -54,7 +55,8 @@ final class CommandCentreOverview
             'catalog' => $catalog,
             'posture' => $posture,
             'policy' => $policy,
-            'queue' => $this->actionQueue($services, $conversations, $catalog, $posture),
+            'zero_trust' => $zeroTrust,
+            'queue' => $this->actionQueue($services, $conversations, $catalog, $posture, $zeroTrust),
             'recent_actions' => $this->recentActions($user),
             'links' => [
                 'estate' => Estate::getUrl(),
@@ -113,6 +115,9 @@ final class CommandCentreOverview
                 'checked_at' => $snapshot?->checked_at,
                 'admin_url' => $service['admin_url'] ?? null,
                 'api_target' => $service['api_target'] ?? null,
+                'zero_trust' => is_array(config('command_centre.zero_trust.'.$key))
+                    ? config('command_centre.zero_trust.'.$key)
+                    : [],
                 'console' => $this->authorizer->decide($user, 'open_admin_console', $key)->toArray(),
             ];
         }
@@ -414,9 +419,10 @@ final class CommandCentreOverview
      * @param  array<string, mixed>  $conversations
      * @param  array<string, mixed>  $catalog
      * @param  array<string, mixed>  $posture
+     * @param  array<string, mixed>  $zeroTrust
      * @return array<int, array<string, mixed>>
      */
-    private function actionQueue(array $services, array $conversations, array $catalog, array $posture): array
+    private function actionQueue(array $services, array $conversations, array $catalog, array $posture, array $zeroTrust): array
     {
         $items = [];
 
@@ -515,9 +521,117 @@ final class CommandCentreOverview
             ];
         }
 
+        $zeroTrustGaps = (int) ($zeroTrust['services_with_gaps'] ?? 0);
+        if ($zeroTrustGaps > 0) {
+            $items[] = [
+                'severity' => 'warning',
+                'title' => __('command_centre.queue.zero_trust_gaps', ['count' => $zeroTrustGaps]),
+                'detail' => __('command_centre.queue.zero_trust_gaps_detail', ['score' => $zeroTrust['score'] ?? 0]),
+                'url' => '#cc-zero-trust',
+                'label' => __('command_centre.queue.view_zero_trust'),
+            ];
+        }
+
         usort($items, fn (array $a, array $b): int => array_search($a['severity'], ['critical', 'warning', 'info'], true) <=> array_search($b['severity'], ['critical', 'warning', 'info'], true));
 
         return $items;
+    }
+
+    /**
+     * Zero-trust assurance across identity, least-privilege API access, secret
+     * management, MFA obligations, transport, telemetry and ownership.
+     *
+     * @param  array<int, array<string, mixed>>  $services
+     * @return array<string, mixed>
+     */
+    private function zeroTrust(array $services): array
+    {
+        $dimensionKeys = ['identity', 'scoped_api', 'secrets', 'mfa', 'transport', 'telemetry', 'ownership'];
+        $dimensions = [];
+
+        foreach ($dimensionKeys as $key) {
+            $dimensions[$key] = [
+                'key' => $key,
+                'label' => __('command_centre.zero_trust.dimensions.'.$key),
+                'passed' => 0,
+                'total' => count($services),
+                'gaps' => [],
+            ];
+        }
+
+        $byService = [];
+        $servicesWithGaps = 0;
+        $fullyCovered = 0;
+
+        foreach ($services as $service) {
+            $attributes = is_array($service['zero_trust'] ?? null) ? $service['zero_trust'] : [];
+            $identity = (string) ($attributes['identity'] ?? 'local');
+            $secretStore = (string) ($attributes['secret_store'] ?? 'external');
+            $transport = (string) ($attributes['transport'] ?? 'internal-http');
+            $requiresMfa = $this->authorizer->requiresMfaForService($service);
+            $telemetryGood = $service['status'] === 'healthy'
+                && ! $service['stale']
+                && is_string($service['api_target'] ?? null)
+                && $service['api_target'] !== '';
+
+            $checks = [
+                'identity' => in_array($identity, ['authentik', 'token'], true),
+                'scoped_api' => (bool) ($attributes['scoped_api'] ?? false),
+                'secrets' => in_array($secretStore, ['openbao', 'internal'], true),
+                'mfa' => $requiresMfa || $identity === 'authentik',
+                'transport' => $transport === 'verified-tls',
+                'telemetry' => $telemetryGood,
+                'ownership' => trim((string) ($service['owner_label'] ?? '')) !== '',
+            ];
+
+            $missing = [];
+
+            foreach ($checks as $key => $passed) {
+                if ($passed) {
+                    $dimensions[$key]['passed']++;
+                } else {
+                    $dimensions[$key]['gaps'][] = $service['label'];
+                    $missing[] = __('command_centre.zero_trust.dimensions.'.$key);
+                }
+            }
+
+            $passedCount = count(array_filter($checks));
+            $totalCount = count($checks);
+            $byService[$service['key']] = [
+                'passed' => $passedCount,
+                'total' => $totalCount,
+                'missing' => $missing,
+            ];
+
+            if ($missing === []) {
+                $fullyCovered++;
+            } else {
+                $servicesWithGaps++;
+            }
+        }
+
+        $passed = 0;
+        $total = count($services) * count($dimensionKeys);
+
+        foreach ($dimensions as &$dimension) {
+            $passed += $dimension['passed'];
+            $dimension['percent'] = $dimension['total'] > 0
+                ? round($dimension['passed'] / $dimension['total'] * 100, 1)
+                : null;
+            $dimension['gaps'] = array_values($dimension['gaps']);
+        }
+        unset($dimension);
+
+        return [
+            'score' => $total > 0 ? round($passed / $total * 100, 1) : null,
+            'passed' => $passed,
+            'total' => $total,
+            'fully_covered' => $fullyCovered,
+            'services_total' => count($services),
+            'services_with_gaps' => $servicesWithGaps,
+            'dimensions' => array_values($dimensions),
+            'by_service' => $byService,
+        ];
     }
 
     /**

@@ -224,6 +224,42 @@ return [
         'catalog_gaps' => 'Catalog coverage gaps: :owner% owned, :classified% classified',
         'catalog_gaps_detail' => 'Assign owners and classification tags in OpenMetadata for the cataloged services.',
         'view_catalog' => 'Open data posture',
+        'zero_trust_gaps' => ':count service(s) have zero-trust assurance gaps',
+        'zero_trust_gaps_detail' => 'Overall zero-trust assurance coverage is :score%. Review identity, least privilege, secrets, MFA, transport, telemetry and ownership.',
+        'view_zero_trust' => 'Review assurance',
+    ],
+
+    'zero_trust' => [
+        'title' => 'Zero-trust assurance',
+        'description' => 'Continuous assurance across identity, least-privilege APIs, secrets, MFA, transport, telemetry and ownership. Gaps are visible, never hidden.',
+        'score' => 'Assurance coverage',
+        'covered' => ':covered of :total services fully covered',
+        'checks' => ':passed of :total assurance checks',
+        'gaps' => ':count service(s) with gaps',
+        'dimension_gaps' => 'Gaps: :services',
+        'no_gaps' => 'No gaps in this dimension.',
+        'tile' => 'Zero trust :passed/:total',
+        'tile_missing' => 'Missing: :checks',
+        'principles' => 'Evidence is live: service probes, API conversation metadata, policy decisions and the catalog consolidation all feed this view. Default is deny.',
+        'dimensions' => [
+            'identity' => 'Federated identity or scoped token',
+            'scoped_api' => 'Authenticated API boundary',
+            'secrets' => 'Managed secret store',
+            'mfa' => 'MFA-gated privileged access',
+            'transport' => 'Verified TLS transport',
+            'telemetry' => 'Fresh telemetry and probe',
+            'ownership' => 'Named accountable owner',
+        ],
+    ],
+
+    'nav' => [
+        'label' => 'Command centre sections',
+        'queue' => 'Action queue',
+        'services' => 'Services',
+        'catalog' => 'Catalog',
+        'conversations' => 'API traffic',
+        'policy' => 'Policy and SoD',
+        'zero_trust' => 'Zero trust',
     ],
 
     'catalog' => [

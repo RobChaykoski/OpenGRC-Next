@@ -5,6 +5,7 @@
     $catalog = $cc['catalog'];
     $posture = $cc['posture'];
     $policy = $cc['policy'];
+    $zeroTrust = $cc['zero_trust'];
     $queue = $cc['queue'];
     $links = $cc['links'];
 
@@ -94,6 +95,30 @@
         </div>
     </div>
 
+    <nav aria-label="{{ __('command_centre.nav.label') }}" class="flex flex-wrap items-center gap-2">
+        <a href="#cc-zero-trust" class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 ring-1 ring-inset ring-gray-200 hover:bg-gray-50 dark:bg-white/5 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/10">
+            {{ __('command_centre.nav.zero_trust') }}
+            <span class="tabular-nums text-grcblue-500 dark:text-grcblue-400">{{ $zeroTrust['score'] === null ? '—' : $zeroTrust['score'].'%' }}</span>
+        </a>
+        <a href="#cc-queue" class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 ring-1 ring-inset ring-gray-200 hover:bg-gray-50 dark:bg-white/5 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/10">
+            {{ __('command_centre.nav.queue') }}
+            <span class="tabular-nums text-gray-500 dark:text-gray-400">{{ count($queue) }}</span>
+        </a>
+        <a href="#cc-services" class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 ring-1 ring-inset ring-gray-200 hover:bg-gray-50 dark:bg-white/5 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/10">
+            {{ __('command_centre.nav.services') }}
+            <span class="tabular-nums text-gray-500 dark:text-gray-400">{{ $serviceCount }}</span>
+        </a>
+        <a href="#cc-catalog" class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 ring-1 ring-inset ring-gray-200 hover:bg-gray-50 dark:bg-white/5 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/10">
+            {{ __('command_centre.nav.catalog') }}
+        </a>
+        <a href="#cc-conversations" class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 ring-1 ring-inset ring-gray-200 hover:bg-gray-50 dark:bg-white/5 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/10">
+            {{ __('command_centre.nav.conversations') }}
+        </a>
+        <a href="#cc-policy" class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 ring-1 ring-inset ring-gray-200 hover:bg-gray-50 dark:bg-white/5 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/10">
+            {{ __('command_centre.nav.policy') }}
+        </a>
+    </nav>
+
     {{-- Summary cards --}}
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         <x-grc.stat-card
@@ -143,8 +168,55 @@
         />
     </div>
 
+    {{-- Zero-trust assurance --}}
+    <x-grc.card
+        id="cc-zero-trust"
+        class="scroll-mt-6"
+        :title="__('command_centre.zero_trust.title')"
+        :description="__('command_centre.zero_trust.description')"
+    >
+        <div class="grid gap-3 sm:grid-cols-3">
+            <div class="rounded-xl bg-gray-50 px-4 py-3 dark:bg-white/5">
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('command_centre.zero_trust.score') }}</p>
+                <p class="mt-1 text-2xl font-semibold tabular-nums text-gray-950 dark:text-white">{{ $zeroTrust['score'] === null ? '—' : $zeroTrust['score'].'%' }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('command_centre.zero_trust.covered', ['covered' => $zeroTrust['fully_covered'], 'total' => $zeroTrust['services_total']]) }}</p>
+            </div>
+            <div class="rounded-xl bg-gray-50 px-4 py-3 dark:bg-white/5">
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('command_centre.zero_trust.gaps') }}</p>
+                <p class="mt-1 text-2xl font-semibold tabular-nums {{ $zeroTrust['services_with_gaps'] > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' }}">{{ $zeroTrust['services_with_gaps'] }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('command_centre.zero_trust.checks', ['passed' => $zeroTrust['passed'], 'total' => $zeroTrust['total']]) }}</p>
+            </div>
+            <div class="rounded-xl bg-gray-50 px-4 py-3 text-xs leading-5 text-gray-600 dark:bg-white/5 dark:text-gray-300">
+                {{ __('command_centre.zero_trust.principles') }}
+            </div>
+        </div>
+
+        <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            @foreach ($zeroTrust['dimensions'] as $dimension)
+                <div class="rounded-xl border border-gray-200 p-3 dark:border-white/10">
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="text-xs font-semibold text-gray-800 dark:text-gray-200">{{ $dimension['label'] }}</p>
+                        <span class="shrink-0 tabular-nums text-xs font-semibold {{ $dimension['percent'] === 100.0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
+                            {{ $dimension['passed'] }}/{{ $dimension['total'] }}
+                        </span>
+                    </div>
+                    <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-white/10" role="img" aria-label="{{ $dimension['label'] }}: {{ $dimension['percent'] ?? 0 }}%">
+                        <div class="h-full rounded-full {{ $dimension['percent'] === 100.0 ? 'bg-emerald-500' : 'bg-amber-500' }}" style="width: {{ max(0, min(100, (float) ($dimension['percent'] ?? 0))) }}%"></div>
+                    </div>
+                    <p class="mt-2 text-[11px] leading-4 text-gray-500 dark:text-gray-400">
+                        @if ($dimension['gaps'] === [])
+                            {{ __('command_centre.zero_trust.no_gaps') }}
+                        @else
+                            {{ __('command_centre.zero_trust.dimension_gaps', ['services' => implode(', ', array_slice($dimension['gaps'], 0, 3)).(count($dimension['gaps']) > 3 ? ' +'.(count($dimension['gaps']) - 3) : '')]) }}
+                        @endif
+                    </p>
+                </div>
+            @endforeach
+        </div>
+    </x-grc.card>
+
     {{-- Action queue --}}
-    <x-grc.card :title="__('command_centre.sections.queue')" :description="__('command_centre.sections.queue_description')">
+    <x-grc.card id="cc-queue" class="scroll-mt-6" :title="__('command_centre.sections.queue')" :description="__('command_centre.sections.queue_description')">
         @if ($queue === [])
             <x-grc.empty-state icon="heroicon-o-check-circle" :title="__('command_centre.queue.empty_title')" :description="__('command_centre.queue.empty_description')" />
         @else
@@ -168,7 +240,10 @@
     </x-grc.card>
 
     {{-- Systems and services --}}
-    <x-grc.card :title="__('command_centre.sections.services')" :description="__('command_centre.sections.services_description')">
+    <x-grc.card id="cc-services" class="scroll-mt-6" :title="__('command_centre.sections.services')" :description="__('command_centre.sections.services_description')">
+        @if ($services === [])
+            <x-grc.empty-state icon="heroicon-o-server-stack" :title="__('command_centre.sections.services')" :description="__('command_centre.sections.services_description')" />
+        @else
         <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             @foreach ($services as $service)
                 @php
@@ -176,6 +251,7 @@
                     $traffic = $service['api_target'] ? ($conversations['by_target'][$service['api_target']] ?? null) : null;
                     $trafficUrl = $service['api_target'] ? \App\Filament\Pages\ApiConversations::getUrl(['target' => $service['api_target']]) : null;
                     $probeAllowed = $decision('probe_services')['allowed'];
+                    $zt = $zeroTrust['by_service'][$service['key']] ?? ['passed' => 0, 'total' => 7, 'missing' => []];
                 @endphp
                 <article class="flex flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/[0.03]">
                     <div class="flex items-start justify-between gap-3">
@@ -223,6 +299,17 @@
                                 @endif
                             </dd>
                         </div>
+                        <div class="col-span-2">
+                            <dd>
+                                <span @class([
+                                    'font-medium',
+                                    'text-emerald-600 dark:text-emerald-400' => $zt['missing'] === [],
+                                    'text-amber-600 dark:text-amber-400' => $zt['missing'] !== [],
+                                ]) @if ($zt['missing'] !== []) title="{{ __('command_centre.zero_trust.tile_missing', ['checks' => implode(', ', $zt['missing'])]) }}" @endif>
+                                    {{ __('command_centre.zero_trust.tile', ['passed' => $zt['passed'], 'total' => $zt['total']]) }}
+                                </span>
+                            </dd>
+                        </div>
                     </dl>
 
                     <div class="mt-auto flex flex-wrap items-center gap-2 pt-4">
@@ -242,7 +329,7 @@
                                 {{ __('command_centre.service_card.console') }}
                             </a>
                         @else
-                            <span class="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-semibold text-gray-500 dark:bg-white/5 dark:text-gray-400" title="{{ $console['reason_label'] }}">
+                            <span class="inline-flex items-center gap-1 rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-semibold text-gray-500 dark:bg-white/5 dark:text-gray-400" title="{{ $console['reason_label'] }}" aria-label="{{ __('command_centre.service_card.console_locked') }}: {{ $console['reason_label'] }}">
                                 <x-filament::icon icon="heroicon-o-lock-closed" class="h-3 w-3" aria-hidden="true" />
                                 {{ __('command_centre.service_card.console_locked') }}
                             </span>
@@ -254,16 +341,16 @@
                             </a>
                         @endif
                     </div>
-                    @if (! $console['allowed'])
-                        <p class="mt-2 text-[11px] leading-4 text-amber-700 dark:text-amber-400">{{ $console['reason_label'] }}</p>
-                    @endif
                 </article>
             @endforeach
         </div>
+        @endif
     </x-grc.card>
 
     {{-- OpenMetadata consolidation --}}
     <x-grc.card
+        id="cc-catalog"
+        class="scroll-mt-6"
         :title="__('command_centre.sections.catalog')"
         :description="__('command_centre.sections.catalog_description')"
         :href="$catalog['openmetadata_url'] ?? $links['data_posture']"
@@ -353,7 +440,7 @@
 
             @if ($catalog['services'] !== [])
                 <div class="mt-4 overflow-x-auto">
-                    <table class="w-full text-left text-sm">
+                    <table class="w-full text-left text-sm" aria-label="{{ __('command_centre.sections.catalog') }}">
                         <thead class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                             <tr>
                                 <th class="py-2 pr-3">{{ __('command_centre.catalog.source') }}</th>
@@ -388,6 +475,8 @@
 
     {{-- API conversations --}}
     <x-grc.card
+        id="cc-conversations"
+        class="scroll-mt-6"
         :title="__('command_centre.sections.conversations')"
         :description="__('command_centre.sections.conversations_description')"
         :href="$links['api_conversations']"
@@ -400,7 +489,7 @@
             <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{{ __('command_centre.conversations.metadata_note') }}</p>
         @else
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
+                <table class="w-full text-left text-sm" aria-label="{{ __('command_centre.sections.conversations') }}">
                     <thead class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                         <tr>
                             <th class="py-2 pr-3">{{ __('command_centre.conversations.when') }}</th>
@@ -428,7 +517,7 @@
     </x-grc.card>
 
     {{-- Access policy and separation of duties --}}
-    <x-grc.card :title="__('command_centre.sections.policy')" :description="__('command_centre.sections.policy_description')">
+    <x-grc.card id="cc-policy" class="scroll-mt-6" :title="__('command_centre.sections.policy')" :description="__('command_centre.sections.policy_description')">
         <div class="grid gap-3 md:grid-cols-3">
             <div class="rounded-xl bg-gray-50 p-3 text-xs leading-5 text-gray-600 dark:bg-white/5 dark:text-gray-300">{{ __('command_centre.policy.rbac_help') }}</div>
             <div class="rounded-xl bg-gray-50 p-3 text-xs leading-5 text-gray-600 dark:bg-white/5 dark:text-gray-300">{{ __('command_centre.policy.abac_help') }}</div>
@@ -439,7 +528,7 @@
             <div>
                 <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('command_centre.policy.capabilities') }}</h3>
                 <div class="mt-2 overflow-x-auto">
-                    <table class="w-full text-left text-xs">
+                    <table class="w-full text-left text-xs" aria-label="{{ __('command_centre.policy.capabilities') }}">
                         <thead class="text-gray-500 dark:text-gray-400">
                             <tr>
                                 <th class="py-1.5 pr-3">{{ __('command_centre.policy.capability') }}</th>
@@ -466,8 +555,12 @@
 
             <div>
                 <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('command_centre.policy.service_matrix') }}</h3>
-                <div class="mt-2 max-h-72 overflow-auto rounded-xl border border-gray-200 dark:border-white/10">
-                    <table class="w-full text-left text-xs">
+                <details class="mt-2 rounded-xl border border-gray-200 dark:border-white/10">
+                    <summary class="cursor-pointer px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-white/5">
+                        {{ __('command_centre.policy.service_matrix') }} ({{ count($services) }})
+                    </summary>
+                    <div class="max-h-72 overflow-auto border-t border-gray-200 dark:border-white/10">
+                    <table class="w-full text-left text-xs" aria-label="{{ __('command_centre.policy.service_matrix') }}">
                         <thead class="sticky top-0 bg-gray-50 text-gray-500 dark:bg-gray-900 dark:text-gray-400">
                             <tr>
                                 <th class="px-2 py-1.5">{{ __('command_centre.policy.service') }}</th>
@@ -506,7 +599,8 @@
                             @endforeach
                         </tbody>
                     </table>
-                </div>
+                    </div>
+                </details>
                 <p class="mt-2 text-[11px] leading-4 text-gray-500 dark:text-gray-400">{{ __('command_centre.policy.sod_help') }}</p>
             </div>
         </div>
@@ -522,7 +616,7 @@
             <div class="mt-4">
                 <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('command_centre.policy.recent_actions') }}</h3>
                 <div class="mt-2 overflow-x-auto">
-                    <table class="w-full text-left text-xs">
+                    <table class="w-full text-left text-xs" aria-label="{{ __('command_centre.policy.recent_actions') }}">
                         <thead class="text-gray-500 dark:text-gray-400">
                             <tr>
                                 <th class="py-1.5 pr-3">{{ __('command_centre.policy.when') }}</th>

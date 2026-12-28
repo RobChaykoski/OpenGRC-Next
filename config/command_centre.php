@@ -205,4 +205,37 @@ return [
             'api_target' => 'Homepage',
         ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Zero-trust assurance attributes
+    |--------------------------------------------------------------------------
+    |
+    | identity: authentik (federated SSO), token (scoped machine/admin token),
+    |           local (local account or break-glass login)
+    | scoped_api: API requires an authenticated, least-privilege credential
+    | secret_store: openbao, internal (platform-native vault/settings), external
+    | transport: verified-tls, self-signed-internal, internal-http
+    |
+    | The command centre derives MFA, telemetry and ownership checks from the
+    | policy, probe snapshot and registry so the assurance view stays live.
+    |
+    */
+    'zero_trust' => [
+        'opengrc' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'internal-http'],
+        'authentik' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'internal', 'transport' => 'verified-tls'],
+        'openbao' => ['identity' => 'token', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'verified-tls'],
+        'openmetadata' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'verified-tls'],
+        'wazuh' => ['identity' => 'local', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'self-signed-internal'],
+        'patchmon' => ['identity' => 'local', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'internal-http'],
+        'forgejo' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'external', 'transport' => 'internal-http'],
+        'gophish' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'internal-http'],
+        'opnsense' => ['identity' => 'local', 'scoped_api' => true, 'secret_store' => 'external', 'transport' => 'self-signed-internal'],
+        'nginx-proxy-manager' => ['identity' => 'local', 'scoped_api' => true, 'secret_store' => 'internal', 'transport' => 'internal-http'],
+        'grafana' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'internal', 'transport' => 'verified-tls'],
+        'scanopy' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'external', 'transport' => 'internal-http'],
+        'vaultwarden' => ['identity' => 'local', 'scoped_api' => true, 'secret_store' => 'internal', 'transport' => 'internal-http'],
+        'reporting' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'internal', 'transport' => 'internal-http'],
+        'homepage' => ['identity' => 'local', 'scoped_api' => false, 'secret_store' => 'external', 'transport' => 'internal-http'],
+    ],
 ];

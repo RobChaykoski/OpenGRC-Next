@@ -7,10 +7,19 @@ existing Dashboard page (`/app`) and combines:
 - policy-gated control actions (probe, validation, collection, OpenBao sync);
 - a prioritised action queue across services, APIs, findings, evidence,
   identities, patching and the catalog;
+- a zero-trust assurance score and dimension gaps across identity, API
+  authentication, secret management, MFA-gated access, transport, telemetry and
+  ownership, with per-service assurance badges;
 - OpenMetadata consolidation across catalog services;
 - actual app-to-app API conversation metadata;
 - an explainable access-policy and separation-of-duties panel with recent
   action audit metadata.
+
+The command centre is arranged as quick-jump sections (Zero trust, Action queue,
+Services, Catalog, API traffic, Policy and SoD), uses explicit labels alongside
+colour for every state, has dark/light and empty/stale/error states, shows a
+loading/disabled state while a browser action runs, and collapses the per-service
+policy matrix until needed so the primary actions stay easy to scan.
 
 It does not hide security behind buttons. Every action is authorised server-side
 by the command centre policy before executing and is recorded in
@@ -51,6 +60,72 @@ php artisan opengrc:command-centre:probe
 
 The scheduler runs the command every five minutes. Probe URLs come only from
 the allowlist; no credentials, bodies or query strings are sent or stored.
+
+## Zero-trust assurance
+
+`config/command_centre.php` carries a `zero_trust` attribute map per service:
+`identity` (`authentik`, `token`, `local`), `scoped_api`, `secret_store`
+(`openbao`, `internal`, `external`) and `transport` (`verified-tls`,
+`self-signed-internal`, `internal-http`).
+
+OpenGRC derives the remaining checks live:
+
+| Dimension | Pass condition |
+|---|---|
+| Federated identity or scoped token | `identity` is `authentik` or `token` |
+| Authenticated API boundary | `scoped_api` is true |
+| Managed secret store | `secret_store` is `openbao` or `internal` |
+| MFA-gated privileged access | policy requires MFA for the service or identity is Authentik |
+| Verified TLS transport | `transport` is `verified-tls` |
+| Fresh telemetry and probe | healthy, non-stale snapshot with an API conversation target |
+| Named accountable owner | service has an owner label/email attribute |
+
+The panel shows overall coverage, per-dimension passed/total counts and gap
+service names, and each service card shows its own `Zero trust x/7` badge with
+the missing checks in the title. Zero-trust gaps also add a prioritised item to
+the action queue. Gaps are intentionally visible rather than hidden; for example
+local-only consoles, internal HTTP endpoints and external-only secret storage
+show up until fixed.
+
+Zero-trust failure behaviour matches the rest of the command centre: policy
+decisions default deny, probes mark unknown or down rather than healthy,
+unhealthy sources and API failures enter the action queue, and every denied
+action is audited. There is no single unrestricted "god mode" account: the
+policy decision point, MFA obligation and separation-of-duties rules are
+enforced server-side on every action.
+
+## Zero-trust assurance
+
+`config/command_centre.php` carries a `zero_trust` attribute map per service:
+`identity` (`authentik`, `token`, `local`), `scoped_api`, `secret_store`
+(`openbao`, `internal`, `external`) and `transport` (`verified-tls`,
+`self-signed-internal`, `internal-http`).
+
+OpenGRC derives the remaining checks live:
+
+| Dimension | Pass condition |
+|---|---|
+| Federated identity or scoped token | `identity` is `authentik` or `token` |
+| Authenticated API boundary | `scoped_api` is true |
+| Managed secret store | `secret_store` is `openbao` or `internal` |
+| MFA-gated privileged access | policy requires MFA for the service or identity is Authentik |
+| Verified TLS transport | `transport` is `verified-tls` |
+| Fresh telemetry and probe | healthy, non-stale snapshot with an API conversation target |
+| Named accountable owner | service has an owner label/email attribute |
+
+The panel shows overall coverage, per-dimension passed/total counts and gap
+service names, and each service card shows its own `Zero trust x/7` badge with
+the missing checks in the title. Zero-trust gaps also add a prioritised item to
+the action queue. Gaps are intentionally visible rather than hidden; for example
+local-only consoles, internal HTTP endpoints and external-only secret storage
+show up until fixed.
+
+Zero-trust failure behaviour matches the rest of the command centre: policy
+decisions default deny, probes mark unknown or down rather than healthy,
+unhealthy sources and API failures enter the action queue, and every denied
+action is audited. There is no single unrestricted "god mode" account: the
+policy decision point, MFA obligation and separation-of-duties rules are
+enforced server-side on every action.
 
 ## Access control: RBAC + ABAC + PBAC + separation of duties
 

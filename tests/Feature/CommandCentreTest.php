@@ -15,6 +15,7 @@ use App\Models\EvidenceSource;
 use App\Models\ServiceStatusSnapshot;
 use App\Models\User;
 use App\Services\CommandCentre\CommandCentreAuthorizer;
+use App\Services\CommandCentre\CommandCentreOverview;
 use App\Services\CommandCentre\ServiceProbe;
 use App\Services\Connectivity\ApiConversationRecorder;
 use Filament\Facades\Filament;
@@ -39,6 +40,11 @@ class CommandCentreTest extends TestCase
 
         config(['command_centre.services' => $this->test_services()]);
         config(['command_centre.probe.stale_after_minutes' => 15]);
+        config(['command_centre.zero_trust' => [
+            'alpha' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'verified-tls'],
+            'beta' => ['identity' => 'local', 'scoped_api' => true, 'secret_store' => 'external', 'transport' => 'internal-http'],
+            'gamma' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'verified-tls'],
+        ]]);
 
         Filament::setCurrentPanel(Filament::getPanel('app'));
         $this->withoutMiddleware(RequireTwoFactorAuthentication::class);
@@ -265,6 +271,8 @@ class CommandCentreTest extends TestCase
             ->assertSee('RBAC')
             ->assertSee('ABAC')
             ->assertSee('PBAC')
+            ->assertSee(__('command_centre.zero_trust.title'))
+            ->assertSee(__('command_centre.nav.zero_trust'))
             ->assertDontSee('secret-token');
     }
 
@@ -297,6 +305,41 @@ class CommandCentreTest extends TestCase
         $action = CommandCentreAction::query()->sole();
         $this->assertSame('probe_services', $action->action);
         $this->assertSame('succeeded', $action->outcome);
+    }
+
+    #[Test]
+    public function zero_trust_assurance_reports_covered_services_and_dimension_gaps(): void
+    {
+        $editor = User::factory()->create(['role' => UserRole::Editor, 'email' => 'owner@example.test']);
+
+        foreach (['alpha', 'beta'] as $key) {
+            ServiceStatusSnapshot::create([
+                'service_key' => $key,
+                'status' => 'healthy',
+                'http_status' => 200,
+                'latency_ms' => 10,
+                'checked_at' => now(),
+            ]);
+        }
+
+        $overview = app(CommandCentreOverview::class)->forUser($editor);
+        $zeroTrust = $overview['zero_trust'];
+
+        $this->assertNotNull($zeroTrust['score']);
+        $this->assertSame(3, $zeroTrust['services_total']);
+        $this->assertSame(1, $zeroTrust['fully_covered']);
+
+        $alpha = $zeroTrust['by_service']['alpha'];
+        $this->assertSame([], $alpha['missing']);
+        $beta = $zeroTrust['by_service']['beta'];
+        $this->assertContains('Federated identity or scoped token', $beta['missing']);
+        $this->assertContains('Managed secret store', $beta['missing']);
+        $this->assertContains('Verified TLS transport', $beta['missing']);
+
+        $dimensions = collect($zeroTrust['dimensions'])->keyBy('key');
+        $this->assertSame(2, $dimensions['identity']['passed']);
+        $this->assertContains('Beta', $dimensions['identity']['gaps']);
+        $this->assertSame(3, $dimensions['scoped_api']['passed']);
     }
 
     #[Test]

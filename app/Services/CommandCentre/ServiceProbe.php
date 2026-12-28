@@ -9,6 +9,7 @@ use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use Illuminate\Support\Carbon;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -61,8 +62,8 @@ class ServiceProbe
             'allow_redirects' => false,
         ]);
 
-        /** @var array<string, float> $started */
-        $started = [];
+        /** @var array<string, int> $latencies */
+        $latencies = [];
         /** @var array<string, PromiseInterface> $promises */
         $promises = [];
 
@@ -79,7 +80,7 @@ class ServiceProbe
                 continue;
             }
 
-            $started[$key] = hrtime(true);
+            $startedAt = hrtime(true);
             $promises[$key] = $client->requestAsync('GET', $url, [
                 'http_errors' => false,
                 'allow_redirects' => false,
@@ -90,7 +91,18 @@ class ServiceProbe
                     'Accept' => 'application/json',
                     'User-Agent' => 'OpenGRC-CommandCentre-Probe/1.0',
                 ],
-            ]);
+            ])->then(
+                function ($response) use ($key, $startedAt, &$latencies) {
+                    $latencies[$key] = max(0, (int) round((hrtime(true) - $startedAt) / 1_000_000));
+
+                    return $response;
+                },
+                function ($reason) use ($key, $startedAt, &$latencies) {
+                    $latencies[$key] = max(0, (int) round((hrtime(true) - $startedAt) / 1_000_000));
+
+                    throw $reason instanceof Throwable ? $reason : new RuntimeException('Probe failed.');
+                },
+            );
         }
 
         $settled = $promises === [] ? [] : Utils::settle($promises)->wait();
@@ -103,7 +115,7 @@ class ServiceProbe
             }
 
             $service = $services[$key];
-            $latency = max(0, (int) round((hrtime(true) - ($started[$key] ?? hrtime(true))) / 1_000_000));
+            $latency = $latencies[$key] ?? null;
             $httpStatus = null;
             $error = null;
 
