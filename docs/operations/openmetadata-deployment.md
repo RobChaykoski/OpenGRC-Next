@@ -152,11 +152,30 @@ OpenGRC has evidence source **7, `OpenMetadata (production)`**, with:
 | CA bundle | None; the API uses a publicly trusted Let's Encrypt certificate |
 | Timeout | 20 seconds |
 
-The catalog is currently empty, so collection writes one
-`catalog-governance` record with status `unknown` and reason `no_tables`;
-OpenGRC does not invent coverage from an empty catalog. Configure OpenMetadata
-ingestion services/connectors (and ingestion credentials) before expecting
-owned/classified catalog metrics to appear.
+The catalog now contains the `OpenMetadata Catalog PostgreSQL` service
+(self-catalog baseline): 301 tables and 2,838 columns ingested from the
+OpenMetadata metadata database. No table owners or classification tags were
+assigned, so OpenGRC records `catalog-governance` as **Failed** with 0% owner
+and classification coverage; this is a real governance gap, not an integration
+error. Configure ingestion for the business data stores before expecting useful
+DSPM ownership/classification metrics.
+
+### Catalog ingestion
+
+- The one-off/CLI ingestion workflow is
+  `/opt/openmetadata/ingestion-workflows/openmetadata-postgres.yaml` (mode 600;
+  it contains the bot token and OpenMetadata DB password). Keep it root-only.
+- The `OpenGRCReader` bot user was granted `IngestionBotRole` so it can create
+  and update the service and assets.
+- A daily cron runs the ingestion at 03:00 UTC:
+  `/etc/cron.d/openmetadata-ingestion` logs to
+  `/var/log/openmetadata-ingestion.log`. The initial run processed 384 records
+  (380 assets) with 0 errors.
+- `ocr-prod` labdb was not connected: its `ocr-pg-gateway` intentionally
+  restricts TCP 5432 to `172.16.16.44/32`. Do not widen that allowlist without
+  an explicit owner decision. For future business databases, create a
+  read-only login (for example `openmetadata_reader`, `default_transaction_read_only
+  = on`) and a separate workflow after the source is approved.
 
 Run a collection from the OpenGRC host:
 
@@ -198,9 +217,13 @@ sudo docker compose exec -T postgresql pg_dump -U postgres airflow_db | gzip > ~
 sudo tar -czf ~/openmetadata-secrets-$(date +%F).tar.gz -C /opt/openmetadata certs secrets .env
 ```
 
-Store backups encrypted/restricted. Proxmox snapshots/backups of VM 1091 cover
-the Elasticsearch and volume state; restore a backup into a scratch stack before
-relying on it.
+Store backups encrypted/restricted. A daily backup cron is installed at
+`/etc/cron.d/openmetadata-backup` (03:30 UTC) running
+`/usr/local/sbin/openmetadata-backup.sh`; it writes database dumps and a
+root-only config/secrets archive into `/opt/openmetadata/backups` (mode 700)
+and keeps 14 days of files. It was run once on 28 Dec 2026 successfully.
+Proxmox snapshots/backups of VM 1091 cover the Elasticsearch and volume state;
+restore a backup into a scratch stack before relying on it.
 
 ### Rollback / removal
 
@@ -212,8 +235,12 @@ window. Delete the Authentik provider/application and policy binding as well.
 
 ## Remaining follow-ups
 
-1. Configure OpenMetadata ingestion connectors for the real data estate (and
-   keep their credentials in a secrets manager/OpenBao rather than this VM).
-2. Add backup/monitoring jobs and watch `FasterContainers` capacity.
-3. Remove the old private-CA certificate files and unused OpenGRC CA bundle
+1. Configure OpenMetadata ingestion connectors for approved business data
+   stores (read-only roles; keep credentials in a secrets manager/OpenBao where
+   possible). `ocr-prod` labdb needs an explicit allowlist decision first.
+2. Add monitoring/alerting for `FasterContainers` capacity and backup failure.
+3. Review the OpenGRC asset register (currently 0 assets against 19 discovered
+   hosts) and assign owners/criticality for in-scope systems.
+4. Enrol MFA for the OpenGRC `admin@swocts.com` account.
+5. Remove the old private-CA certificate files and unused OpenGRC CA bundle
    once the OIDC/Let's Encrypt deployment is no longer expected to roll back.
