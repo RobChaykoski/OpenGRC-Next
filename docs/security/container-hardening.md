@@ -18,6 +18,10 @@ one to copy when you write your own.
 | Separate queue worker | `worker` service | A fatal job cannot take the web tier down |
 | Bounded container logs | `logging: json-file`, `max-size: 10m`, `max-file: 5` | Prevents an unbounded Docker json log from filling the host disk |
 | Private cache headers | application | Evidence is not cacheable by shared proxies |
+| Server fingerprint reduction | `ServerTokens Prod`, `ServerSignature Off`, `TraceEnable Off`, `expose_php=Off` | Avoids advertising exact Apache/PHP versions or accepting TRACE |
+| OPcache | `opcache.validate_timestamps=0`, 256 MB, 20k files | The image is immutable; PHP does not stat files on every request |
+| Static asset delivery | `mod_deflate`, one-year immutable cache on `/build` | Compression and cache headers for Vite's content-hashed assets |
+| Framework and Filament caches | `php artisan optimize` + `filament:optimize` at startup | Precompiles config, events, routes, views, components, and Blade icons |
 
 ## Writable paths
 
@@ -113,8 +117,9 @@ on the model guard plus the verifier.
 ```bash
 docker inspect --format='{{.State.Health.Status}}' opengrc-local
 docker exec opengrc-local php artisan opengrc:doctor
-docker exec opengrc-local sh -c 'apache2ctl -M | grep security2'
+docker exec opengrc-local sh -c 'apache2ctl -M | grep -E "security2|deflate"'
 docker exec opengrc-local sh -c 'grep ^SecRuleEngine /etc/modsecurity/modsecurity.conf'
+curl -sSI http://127.0.0.1:8080/build/manifest.json | grep -iE 'server:|cache-control:'
 docker exec opengrc-local php artisan about
 ```
 

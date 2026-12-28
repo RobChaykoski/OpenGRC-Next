@@ -78,10 +78,27 @@ RUN sed -i 's/pm = dynamic/pm = ondemand/' /etc/php/${PHP_VERSION}/fpm/pool.d/ww
 RUN sed -i "s|;error_log = log/php${PHP_VERSION}-fpm.log|error_log = /var/log/php${PHP_VERSION}-fpm.log|" /etc/php/${PHP_VERSION}/fpm/php-fpm.conf \
     && sed -i 's|;catch_workers_output = yes|catch_workers_output = yes|' /etc/php/${PHP_VERSION}/fpm/pool.d/www.conf
 
-# Enable Apache modules for PHP-FPM
+# OPcache for the immutable production image and hide the PHP version.
+RUN printf '%s\n' \
+    'opcache.enable=1' \
+    'opcache.enable_cli=0' \
+    'opcache.memory_consumption=256' \
+    'opcache.interned_strings_buffer=32' \
+    'opcache.max_accelerated_files=20000' \
+    'opcache.validate_timestamps=0' \
+    'opcache.save_comments=1' \
+    'realpath_cache_size=4096K' \
+    'realpath_cache_ttl=600' \
+    'expose_php=Off' \
+    > /etc/php/${PHP_VERSION}/fpm/conf.d/99-opengrc.ini \
+    && sed -i 's/^expose_php = .*/expose_php = Off/' /etc/php/${PHP_VERSION}/fpm/php.ini \
+    && sed -i 's/^expose_php = .*/expose_php = Off/' /etc/php/${PHP_VERSION}/cli/php.ini
+
+# Enable Apache modules for PHP-FPM and compression.
 RUN a2enmod rewrite \
     && a2enmod headers \
     && a2enmod expires \
+    && a2enmod deflate \
     && a2enmod ssl \
     && a2enmod proxy \
     && a2enmod proxy_fcgi \
@@ -140,6 +157,25 @@ RUN echo '<VirtualHost *:80>\n\
 
 # Set ServerName to suppress warnings
 RUN echo "ServerName localhost" >> /etc/apache2/apache2.conf
+
+# Reduce server fingerprinting and cache hashed build assets for a year.
+RUN printf '%s\n' \
+    'ServerTokens Prod' \
+    'ServerSignature Off' \
+    'TraceEnable Off' \
+    > /etc/apache2/conf-available/zz-opengrc-hardening.conf \
+    && a2enconf zz-opengrc-hardening \
+    && printf '%s\n' \
+    '<Directory /var/www/html/public/build>' \
+    '    Options -Indexes' \
+    '    AllowOverride None' \
+    '    Require all granted' \
+    '    ExpiresActive On' \
+    '    ExpiresDefault "access plus 1 year"' \
+    '    Header set Cache-Control "public, max-age=31536000, immutable"' \
+    '</Directory>' \
+    > /etc/apache2/conf-available/opengrc-static-cache.conf \
+    && a2enconf opengrc-static-cache
 
 # Set working directory
 WORKDIR /var/www/html

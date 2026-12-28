@@ -121,10 +121,9 @@ fi
 # ---------------------------------------------------------------------------
 # Cache production configuration.
 # ---------------------------------------------------------------------------
-echo "Caching configuration..."
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
+echo "Caching configuration and Filament components..."
+php artisan optimize
+php artisan filament:optimize
 
 # ---------------------------------------------------------------------------
 # Permissions, runtime directories, and the public storage link.
@@ -192,7 +191,7 @@ echo "Starting cron..."
 service cron start || echo "Warning: cron did not start; scheduled tasks will not run."
 
 echo "Starting PHP-FPM..."
-service php8.4-fpm start
+service "php${PHP_VERSION:-8.6}-fpm" start
 
 echo "Starting Apache..."
 exec apache2ctl -D FOREGROUND
