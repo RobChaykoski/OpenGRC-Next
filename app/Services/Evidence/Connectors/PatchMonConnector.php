@@ -28,6 +28,14 @@ class PatchMonConnector implements EvidenceConnector
 {
     public const EVIDENCE_TYPE = 'patch-compliance';
 
+    public const PATCH_POLICY_EVIDENCE_TYPE = 'patch-policy';
+
+    private const LOGIN_PATH = '/api/v1/auth/login';
+
+    private const POLICIES_PATH = '/api/v1/patching/policies';
+
+    private const HOST_GROUPS_PATH = '/api/v1/host-groups';
+
     public function type(): EvidenceSourceType
     {
         return EvidenceSourceType::Patchmon;
@@ -35,6 +43,12 @@ class PatchMonConnector implements EvidenceConnector
 
     public function collect(EvidenceSource $source): iterable
     {
+        $collectPolicies = $this->collectPatchPolicies($source);
+
+        if ($collectPolicies) {
+            $this->policyCredentials($source);
+        }
+
         $client = $this->client($source);
         $hostsPayload = $this->get($client, '/hosts');
         $hosts = $hostsPayload['hosts'] ?? [];
@@ -42,6 +56,8 @@ class PatchMonConnector implements EvidenceConnector
         if (! is_array($hosts)) {
             throw new InvalidArgumentException('PatchMon returned an invalid hosts payload.');
         }
+
+        $hostNames = [];
 
         foreach ($hosts as $host) {
             if (! is_array($host)) {
@@ -55,6 +71,7 @@ class PatchMonConnector implements EvidenceConnector
             }
 
             $hostname = $this->string($host['hostname'] ?? null) ?? $hostId;
+            $hostNames[$hostId] = $this->string($host['friendly_name'] ?? null) ?? $hostname;
 
             try {
                 $stats = $this->get($client, "/hosts/{$hostId}/stats");
@@ -74,6 +91,12 @@ class PatchMonConnector implements EvidenceConnector
             }
 
             yield $this->normalise($source, $host, $hostname, $stats, $system, $reports, $queue);
+        }
+
+        if ($collectPolicies) {
+            foreach ($this->collectPatchPoliciesEvidence($source, $hostNames) as $record) {
+                yield $record;
+            }
         }
     }
 
@@ -259,6 +282,251 @@ class PatchMonConnector implements EvidenceConnector
         $identifier = $configuration['control_identifier'] ?? null;
 
         return is_string($identifier) && trim($identifier) !== '' ? trim($identifier) : null;
+    }
+
+    /**
+     * Optionally read PatchMon patch policies through its internal API.
+     *
+     * The integration API is deliberately host-scoped; policy reads need a
+     * PatchMon user token from /api/v1/auth/login. That is a separate read-only
+     * account, so it is opt-in and separate from the host API credential.
+     *
+     * @param  array<string, string>  $hostNames
+     * @return array<int, NormalisedEvidence>
+     */
+    protected function collectPatchPoliciesEvidence(EvidenceSource $source, array $hostNames): array
+    {
+        $configuration = is_array($source->configuration) ? $source->configuration : [];
+        $baseUrl = $configuration['base_url'] ?? null;
+
+        if (! is_string($baseUrl) || filter_var($baseUrl, FILTER_VALIDATE_URL) === false) {
+            throw new InvalidArgumentException('The PatchMon source needs a valid API base URL.');
+        }
+
+        [$username, $password] = $this->policyCredentials($source);
+        $root = $this->serverRoot($baseUrl);
+        $caBundle = $this->caBundle($configuration);
+        $timeout = (int) ($configuration['timeout'] ?? 15);
+
+        try {
+            $login = Http::grcAuthenticate($root, self::LOGIN_PATH, $caBundle)
+                ->withOptions(['verify' => $caBundle ?? true])
+                ->timeout($timeout)
+                ->connectTimeout(5)
+                ->post(self::LOGIN_PATH, [
+                    'username' => $username,
+                    'password' => $password,
+                ]);
+
+            $login->throw();
+
+            $token = $login->json('token');
+
+            if (! is_string($token) || $token === '') {
+                throw new InvalidArgumentException('PatchMon did not return a session token for patch policies.');
+            }
+
+            $client = Http::grcReadOnly($root, $token, [], $caBundle)
+                ->acceptJson()
+                ->timeout($timeout)
+                ->connectTimeout(5);
+
+            $list = $client->get(self::POLICIES_PATH)->throw()->json();
+
+            if (! is_array($list) || ! array_is_list($list)) {
+                throw new InvalidArgumentException('PatchMon returned an invalid patch policies payload.');
+            }
+
+            $groupNames = $this->hostGroupNames($client);
+            $policies = [];
+            $latestUpdated = null;
+
+            foreach ($list as $summary) {
+                if (! is_array($summary) || ! is_string($summary['id'] ?? null)) {
+                    continue;
+                }
+
+                $detail = $client->get(self::POLICIES_PATH.'/'.rawurlencode($summary['id']))->throw()->json();
+
+                if (! is_array($detail)) {
+                    continue;
+                }
+
+                $assignments = [];
+                $rawAssignments = is_array($detail['assignments'] ?? null) ? $detail['assignments'] : [];
+
+                foreach ($rawAssignments as $assignment) {
+                    if (! is_array($assignment)) {
+                        continue;
+                    }
+
+                    $targetType = $this->string($assignment['target_type'] ?? null) ?? 'unknown';
+                    $targetId = $this->string($assignment['target_id'] ?? null);
+                    $targetName = match ($targetType) {
+                        'host' => $targetId !== null ? ($hostNames[$targetId] ?? null) : null,
+                        'host_group' => $targetId !== null ? ($groupNames[$targetId] ?? null) : null,
+                        default => null,
+                    };
+
+                    $assignments[] = [
+                        'id' => $this->string($assignment['id'] ?? null),
+                        'targetType' => $targetType,
+                        'targetId' => $targetId,
+                        'targetName' => $targetName,
+                    ];
+                }
+
+                $exclusions = [];
+                $rawExclusions = is_array($detail['exclusions'] ?? null) ? $detail['exclusions'] : [];
+
+                foreach ($rawExclusions as $exclusion) {
+                    if (! is_array($exclusion)) {
+                        continue;
+                    }
+
+                    $exclusions[] = [
+                        'id' => $this->string($exclusion['id'] ?? null),
+                        'hostId' => $this->string($exclusion['host_id'] ?? null),
+                        'friendlyName' => $this->string(data_get($exclusion, 'hosts.friendly_name')),
+                        'hostname' => $this->string(data_get($exclusion, 'hosts.hostname')),
+                    ];
+                }
+
+                $updatedAt = $this->date($detail['updated_at'] ?? null);
+
+                if ($updatedAt !== null && ($latestUpdated === null || $updatedAt->greaterThan($latestUpdated))) {
+                    $latestUpdated = $updatedAt;
+                }
+
+                $policies[] = [
+                    'id' => $summary['id'],
+                    'name' => $this->string($detail['name'] ?? $summary['name'] ?? null) ?? $summary['id'],
+                    'description' => mb_substr($this->string($detail['description'] ?? null) ?? '', 0, 500),
+                    'patchDelayType' => $this->string($detail['patch_delay_type'] ?? null),
+                    'delayMinutes' => is_numeric($detail['delay_minutes'] ?? null) ? (int) $detail['delay_minutes'] : null,
+                    'fixedTimeUtc' => $this->string($detail['fixed_time_utc'] ?? null),
+                    'timezone' => $this->string($detail['timezone'] ?? null),
+                    'assignmentCount' => count($assignments),
+                    'exclusionCount' => count($exclusions),
+                    'assignments' => $assignments,
+                    'exclusions' => $exclusions,
+                    'createdAt' => $this->string($detail['created_at'] ?? null),
+                    'updatedAt' => $this->string($detail['updated_at'] ?? null),
+                ];
+            }
+
+            usort($policies, static fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
+
+            $assigned = count(array_filter($policies, static fn (array $policy): bool => $policy['assignmentCount'] > 0));
+            $unassigned = count($policies) - $assigned;
+
+            $status = match (true) {
+                $policies === [] => ControlStatus::Unknown,
+                $unassigned > 0 => ControlStatus::Failed,
+                default => ControlStatus::Effective,
+            };
+
+            $collectedAt = $latestUpdated ?? CarbonImmutable::now()->utc();
+
+            return [new NormalisedEvidence(
+                externalId: 'patchmon:patch-policy',
+                evidenceType: self::PATCH_POLICY_EVIDENCE_TYPE,
+                status: $status,
+                collectedAt: $collectedAt,
+                payload: [
+                    'source' => 'patchmon',
+                    'policyCount' => count($policies),
+                    'assignedPolicies' => $assigned,
+                    'unassignedPolicies' => $unassigned,
+                    'exclusionCount' => array_sum(array_column($policies, 'exclusionCount')),
+                    'policies' => $policies,
+                    'capturedAt' => CarbonImmutable::now()->utc()->toIso8601ZuluString(),
+                ],
+                controlIdentifier: $this->controlIdentifier($source),
+            )];
+        } catch (Throwable $exception) {
+            return [new NormalisedEvidence(
+                externalId: 'patchmon:patch-policy',
+                evidenceType: self::PATCH_POLICY_EVIDENCE_TYPE,
+                status: ControlStatus::Unknown,
+                collectedAt: CarbonImmutable::now()->utc(),
+                payload: [
+                    'source' => 'patchmon',
+                    'error' => $exception->getMessage(),
+                    'capturedAt' => CarbonImmutable::now()->utc()->toIso8601ZuluString(),
+                ],
+                controlIdentifier: $this->controlIdentifier($source),
+            )];
+        }
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    protected function policyCredentials(EvidenceSource $source): array
+    {
+        $configuration = is_array($source->configuration) ? $source->configuration : [];
+        $username = $configuration['patching_username'] ?? null;
+        $password = $configuration['patching_password'] ?? null;
+
+        if (! is_string($username) || trim($username) === ''
+            || ! is_string($password) || $password === '') {
+            throw new InvalidArgumentException(
+                'PatchMon patch policy collection needs a read-only PatchMon username and password.'
+            );
+        }
+
+        return [trim($username), $password];
+    }
+
+    protected function collectPatchPolicies(EvidenceSource $source): bool
+    {
+        $configuration = is_array($source->configuration) ? $source->configuration : [];
+        $value = $configuration['collect_patch_policies'] ?? false;
+
+        return filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? false;
+    }
+
+    protected function serverRoot(string $baseUrl): string
+    {
+        $base = rtrim(trim($baseUrl), '/');
+
+        return (string) preg_replace('#/api/v1/api$#', '', $base);
+    }
+
+    protected function caBundle(array $configuration): ?string
+    {
+        $value = $configuration['ca_bundle'] ?? null;
+
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function hostGroupNames(PendingRequest $client): array
+    {
+        try {
+            $payload = $client->get(self::HOST_GROUPS_PATH)->throw()->json();
+        } catch (Throwable) {
+            return [];
+        }
+
+        if (! is_array($payload)) {
+            return [];
+        }
+
+        $names = [];
+
+        foreach ($payload as $group) {
+            if (! is_array($group) || ! is_string($group['id'] ?? null) || ! is_string($group['name'] ?? null)) {
+                continue;
+            }
+
+            $names[$group['id']] = $group['name'];
+        }
+
+        return $names;
     }
 
     protected function date(mixed $value): ?CarbonImmutable

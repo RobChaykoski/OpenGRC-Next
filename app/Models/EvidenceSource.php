@@ -113,7 +113,7 @@ class EvidenceSource extends Model
      */
     public static function mergeConfiguration(array $existing, array $submitted): array
     {
-        foreach (['password', 'token'] as $secret) {
+        foreach (['password', 'token', 'patching_password'] as $secret) {
             if (blank($submitted[$secret] ?? null)) {
                 $submitted[$secret] = $existing[$secret] ?? null;
             }

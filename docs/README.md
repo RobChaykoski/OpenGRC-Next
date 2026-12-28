@@ -80,6 +80,7 @@ architecture, integrations, and the decisions behind them.
 | [integrations/security-testing.md](integrations/security-testing.md) | WSTG test coverage and results without copying the guide |
 | [integrations/sbom-osv.md](integrations/sbom-osv.md) | CycloneDX SBOM import and OSV vulnerability evidence |
 | [integrations/openbao.md](integrations/openbao.md) | Read-only OpenBao metadata sync for credential rotation dates |
+| [integrations/patchmon-policies.md](integrations/patchmon-policies.md) | PatchMon patch-policy evidence collection with a read-only policy user |
 | [integrations/assessment-sarif.md](integrations/assessment-sarif.md) | Import SARIF scanner reports as deduplicated findings |
 | [integrations/deps-dev.md](integrations/deps-dev.md) | Optional deps.dev license and OpenSSF Scorecard enrichment |
 | [integrations/observable-enrichment.md](integrations/observable-enrichment.md) | Cortex/TheHive boundary: opt-in, privacy-gated observable enrichment |

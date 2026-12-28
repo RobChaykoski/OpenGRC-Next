@@ -92,6 +92,45 @@ class EvidenceSourceUiTest extends TestCase
     }
 
     #[Test]
+    public function merging_a_blank_patch_policy_password_preserves_the_stored_one(): void
+    {
+        $merged = EvidenceSource::mergeConfiguration(
+            ['patching_password' => 'old-policy-secret'],
+            ['patching_username' => 'opengrc-reader']
+        );
+
+        $this->assertSame('old-policy-secret', $merged['patching_password']);
+        $this->assertSame('opengrc-reader', $merged['patching_username']);
+    }
+
+    #[Test]
+    public function the_patchmon_form_shows_policy_reader_fields_without_the_stored_password(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $source = EvidenceSource::create([
+            'name' => 'PatchMon policies test',
+            'type' => EvidenceSourceType::Patchmon,
+            'enabled' => true,
+            'configuration' => [
+                'base_url' => 'https://patchmon.test/api/v1/api',
+                'username' => 'opengrc',
+                'password' => 'super-secret-password',
+                'collect_patch_policies' => true,
+                'patching_username' => 'opengrc-reader',
+                'patching_password' => 'super-secret-policy-password',
+            ],
+        ]);
+
+        $this->actingAs($admin)
+            ->get(EvidenceSourceResource::getUrl('edit', ['record' => $source]))
+            ->assertOk()
+            ->assertDontSee('super-secret-policy-password')
+            ->assertSee(__('evidence.source.form.collect_patch_policies'))
+            ->assertSee(__('evidence.source.form.patching_username'))
+            ->assertSee(__('evidence.source.form.patching_password_help'));
+    }
+
+    #[Test]
     public function the_edit_form_does_not_leak_the_stored_token(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);

@@ -199,6 +199,37 @@ class EvidenceSourceResource extends Resource
                             ->visible(fn (Get $get): bool => self::isWazuh($get))
                             ->dehydrated(fn (Get $get): bool => self::isWazuh($get)),
 
+                        Toggle::make('configuration.collect_patch_policies')
+                            ->label(__('evidence.source.form.collect_patch_policies'))
+                            ->helperText(__('evidence.source.form.collect_patch_policies_help'))
+                            ->default(false)
+                            ->live()
+                            ->visible(fn (Get $get): bool => self::isPatchmon($get))
+                            ->dehydrated(fn (Get $get): bool => self::isPatchmon($get)),
+
+                        TextInput::make('configuration.patching_username')
+                            ->label(__('evidence.source.form.patching_username'))
+                            ->helperText(__('evidence.source.form.patching_username_help'))
+                            ->maxLength(255)
+                            ->visible(fn (Get $get): bool => self::isPatchmon($get) && self::collectsPatchPolicies($get))
+                            ->required(fn (Get $get): bool => self::isPatchmon($get) && self::collectsPatchPolicies($get))
+                            ->dehydrated(fn (Get $get): bool => self::isPatchmon($get) && self::collectsPatchPolicies($get)),
+
+                        TextInput::make('configuration.patching_password')
+                            ->label(__('evidence.source.form.patching_password'))
+                            ->helperText(__('evidence.source.form.patching_password_help'))
+                            ->password()
+                            ->revealable()
+                            ->visible(fn (Get $get): bool => self::isPatchmon($get) && self::collectsPatchPolicies($get))
+                            ->required(fn (string $operation, Get $get): bool => $operation === 'create'
+                                && self::isPatchmon($get)
+                                && self::collectsPatchPolicies($get))
+                            ->dehydrated(fn ($state): bool => filled($state))
+                            ->afterStateHydrated(function (TextInput $component): void {
+                                // Never send the stored policy password to the browser.
+                                $component->state(null);
+                            }),
+
                         TextInput::make('configuration.lookback_days')
                             ->label(__('evidence.source.form.lookback_days'))
                             ->helperText(__('evidence.source.form.lookback_days_help'))
@@ -408,6 +439,18 @@ class EvidenceSourceResource extends Resource
                                 : __('evidence.source.infolist.disabled'))
                             ->visible(fn (EvidenceSource $record): bool => $record->type === EvidenceSourceType::Wazuh),
 
+                        TextEntry::make('configuration.collect_patch_policies')
+                            ->label(__('evidence.source.form.collect_patch_policies'))
+                            ->state(fn (EvidenceSource $record): string => ($record->configuration['collect_patch_policies'] ?? false)
+                                ? __('evidence.source.infolist.enabled')
+                                : __('evidence.source.infolist.disabled'))
+                            ->visible(fn (EvidenceSource $record): bool => $record->type === EvidenceSourceType::Patchmon),
+
+                        TextEntry::make('configuration.patching_username')
+                            ->label(__('evidence.source.form.patching_username'))
+                            ->placeholder('—')
+                            ->visible(fn (EvidenceSource $record): bool => $record->type === EvidenceSourceType::Patchmon),
+
                         TextEntry::make('configuration.lookback_days')
                             ->label(__('evidence.source.form.lookback_days'))
                             ->placeholder((string) GophishConnector::DEFAULT_LOOKBACK_DAYS)
@@ -422,6 +465,7 @@ class EvidenceSourceResource extends Resource
                             ->label(__('evidence.source.infolist.credential'))
                             ->state(fn (EvidenceSource $record): string => filled($record->configuration['password'] ?? null)
                                 || filled($record->configuration['token'] ?? null)
+                                || filled($record->configuration['patching_password'] ?? null)
                                 ? __('evidence.source.infolist.configured')
                                 : __('evidence.source.infolist.not_set'))
                             ->badge()
@@ -531,6 +575,13 @@ class EvidenceSourceResource extends Resource
     protected static function isGophish(Get $get): bool
     {
         return self::isType($get, EvidenceSourceType::Gophish);
+    }
+
+    protected static function collectsPatchPolicies(Get $get): bool
+    {
+        $value = $get('configuration.collect_patch_policies');
+
+        return filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? false;
     }
 
     /**
