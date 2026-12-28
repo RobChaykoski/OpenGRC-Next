@@ -18,6 +18,7 @@ Other guests touched in the 14 December 2026 storage cleanup:
 |---|---|---|
 | 1088 | `OpenAEV` | OpenGRC pilot; disk on `SlowContainers` |
 | 1029 | `PatchMon` | PatchMon; disk on `FasterContainers` |
+| 1091 | `OpenMetadata` | OpenMetadata catalog (`172.16.16.89`); disk on `FasterContainers` |
 | 103 | `LabShock` | stopped; remaining VM disk on `Data` thin pool |
 
 Do not assume a VM's workload from its Proxmox name. Confirm with the owner or
