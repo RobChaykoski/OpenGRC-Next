@@ -6,6 +6,7 @@ use App\Enums\ApplicationStatus;
 use App\Enums\EvidenceSourceType;
 use App\Filament\Admin\Resources\EvidenceSourceResource;
 use App\Filament\Pages\AccessGovernance;
+use App\Filament\Pages\ApiConversations;
 use App\Filament\Pages\DataPosture;
 use App\Filament\Pages\MissedAssets;
 use App\Filament\Resources\ApplicationResource;
@@ -81,6 +82,7 @@ final class EstateOverview
                 'coverage' => $canAssets ? MissedAssets::getUrl() : null,
                 'data_posture' => DataPosture::getUrl(),
                 'access' => AccessGovernance::getUrl(),
+                'api_conversations' => ApiConversations::getUrl(),
                 'evidence_sources' => $user !== null && $user->isAdmin()
                     ? EvidenceSourceResource::getUrl()
                     : null,

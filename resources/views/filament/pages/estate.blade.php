@@ -19,6 +19,11 @@
             <a href="{{ $links['access'] }}" class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-white">
                 {{ __('access_governance.navigation.label') }}
             </a>
+            @if ($links['api_conversations'])
+                <a href="{{ $links['api_conversations'] }}" class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-white">
+                    {{ __('pages.api_conversations.title') }}
+                </a>
+            @endif
         </x-grc.page-hero>
 
         @php

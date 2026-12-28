@@ -112,6 +112,12 @@ class Kernel extends ConsoleKernel
         $schedule->command('opengrc:evidence:retention'.(config('evidence.retention_scheduled_apply') ? ' --apply' : ''))
             ->dailyAt('02:15')
             ->withoutOverlapping();
+
+        // API conversation metadata is an operational log, not evidence. Keep
+        // its growth bounded by the configured retention window.
+        $schedule->command('opengrc:api-conversations:prune')
+            ->dailyAt('02:30')
+            ->withoutOverlapping();
     }
 
     /**

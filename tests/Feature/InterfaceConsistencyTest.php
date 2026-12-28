@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\UserRole;
 use App\Filament\Pages\AccessGovernance;
+use App\Filament\Pages\ApiConversations;
 use App\Filament\Pages\CrosswalkReport;
 use App\Filament\Pages\DataMap;
 use App\Filament\Pages\DataPosture;
@@ -54,6 +55,7 @@ class InterfaceConsistencyTest extends TestCase
 
         foreach ([
             AccessGovernance::class => __('access_governance.title'),
+            ApiConversations::class => __('pages.api_conversations.title'),
             DataPosture::class => __('dspm.title'),
             DlpQuality::class => __('pages.detection_quality.title'),
             RiskHeatMap::class => __('pages.risk_heat_map.title'),

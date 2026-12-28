@@ -36,6 +36,11 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+Route::get('/health', fn () => response()->json([
+    'status' => 'ok',
+    'service' => 'opengrc',
+]));
+
 Route::middleware(['auth:sanctum', 'access.rules'])->get('/user', function (Request $request) {
     return $request->user();
 });

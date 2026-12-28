@@ -6,6 +6,7 @@ use App\Listeners\ExtendAuthentikSocialite;
 use App\Listeners\LogFailedLogin;
 use App\Listeners\LogSuccessfulLogin;
 use App\Listeners\LogSuccessfulLogout;
+use App\Listeners\RecordApiConversationEvent;
 use App\Listeners\RecordMigrationChecksums;
 use App\Listeners\SendCommentMentionNotification;
 use Illuminate\Auth\Events\Failed;
@@ -15,6 +16,9 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
+use Illuminate\Http\Client\Events\ConnectionFailed;
+use Illuminate\Http\Client\Events\RequestSending;
+use Illuminate\Http\Client\Events\ResponseReceived;
 use Illuminate\Support\Facades\Event;
 use Kirschbaum\Commentions\Events\UserWasMentionedEvent;
 use SocialiteProviders\Auth0\Auth0ExtendSocialite;
@@ -55,6 +59,15 @@ class EventServiceProvider extends ServiceProvider
         ],
         MigrationsEnded::class => [
             RecordMigrationChecksums::class,
+        ],
+        RequestSending::class => [
+            RecordApiConversationEvent::class.'@requestSent',
+        ],
+        ResponseReceived::class => [
+            RecordApiConversationEvent::class.'@responseReceived',
+        ],
+        ConnectionFailed::class => [
+            RecordApiConversationEvent::class.'@connectionFailed',
         ],
     ];
 

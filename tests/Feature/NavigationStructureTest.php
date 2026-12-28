@@ -47,6 +47,7 @@ class NavigationStructureTest extends TestCase
         ], $navigation['My work']);
         $this->assertSame([
             'Estate and access',
+            'API conversations',
             'Programs',
             'Policies',
             'Policy gaps',

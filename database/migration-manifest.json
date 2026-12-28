@@ -760,6 +760,10 @@
         {
             "name": "2026_12_27_170000_use_json_for_notifications_data_on_postgres",
             "sha256": "3cac896193512938fe7015c9bea645eb5cebce8584e28f59b52411cd13bf8676"
+        },
+        {
+            "name": "2026_12_28_180000_create_api_conversation_events_table",
+            "sha256": "e15a0fa56c7dfc521e0818f7dce63e3ae9b1f0e9125b00a330c7384923665a7e"
         }
     ]
 }

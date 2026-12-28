@@ -792,6 +792,78 @@
             "nullable": true
         }
     ],
+    "api_conversation_events": [
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "direction",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "error_class",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "error_message",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "host",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "latency_ms",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "method",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "occurred_at",
+            "type": "datetime",
+            "nullable": false
+        },
+        {
+            "name": "path",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "source_app",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "status_code",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "success",
+            "type": "tinyint",
+            "nullable": false
+        },
+        {
+            "name": "target_app",
+            "type": "varchar",
+            "nullable": true
+        }
+    ],
     "application_asset": [
         {
             "name": "application_id",

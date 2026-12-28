@@ -67,4 +67,14 @@ return [
         'require_verified_email' => env('AUTHENTIK_REQUIRE_VERIFIED_EMAIL', true),
     ],
 
+    /*
+    | Metadata-only API conversation recording. No bodies, headers, query
+    | strings or credentials are stored. Disable for a quiet deployment.
+    */
+    'api_conversations' => [
+        'enabled' => (bool) env('API_CONVERSATION_RECORDING', true),
+        'capture_in_tests' => false,
+        'retention_days' => (int) env('API_CONVERSATION_RETENTION_DAYS', 30),
+    ],
+
 ];

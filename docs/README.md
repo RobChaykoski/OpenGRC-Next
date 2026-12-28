@@ -15,6 +15,7 @@ architecture, integrations, and the decisions behind them.
 | [operations/gophish-sso.md](operations/gophish-sso.md) | GoPhish behind Authentik on ocr-prod and ocr-dev: proxy shape, groups, rotation and verification |
 | [operations/openmetadata-deployment.md](operations/openmetadata-deployment.md) | Dedicated OpenMetadata VM on pve3: stack, TLS, secrets, OpenGRC source, backup and follow-ups |
 | [operations/openbao-deployment.md](operations/openbao-deployment.md) | Single-node OpenBao VM on pve3: TLS, Raft, scoped metadata token, keys, backups and OpenGRC wiring |
+| [operations/api-connectivity.md](operations/api-connectivity.md) | Internal app-to-app API matrix, metadata-only API conversation log and Grafana API connectivity probes |
 | [../DEVELOPMENT.md](../DEVELOPMENT.md) | Local development setup, including Windows |
 
 ## Architecture and decisions
