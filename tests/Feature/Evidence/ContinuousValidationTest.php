@@ -118,6 +118,60 @@ class ContinuousValidationTest extends TestCase
     }
 
     #[Test]
+    public function legacy_evidence_without_an_asset_link_still_links_the_finding(): void
+    {
+        $control = $this->control('SI-3');
+        [$source, $job] = $this->sourceAndJob();
+        $asset = Asset::create([
+            'asset_tag' => 'NGXPM',
+            'name' => 'NGINXProxyManager',
+            'hostname' => 'NGXPM',
+            'ip_address' => '172.16.16.11',
+        ]);
+
+        EvidenceRecord::create([
+            'source_id' => $source->getKey(),
+            'job_id' => $job->getKey(),
+            'external_id' => 'wazuh:rootcheck:002',
+            'asset_id' => null,
+            'evidence_type' => 'rootcheck-compliance',
+            'status' => ControlStatus::Unknown,
+            'collected_at' => CarbonImmutable::parse('2026-11-17T09:00:00Z'),
+            'payload' => [
+                'source' => 'wazuh',
+                'agent' => ['id' => '002', 'name' => 'NGinxPM', 'ip' => '172.16.16.11'],
+                'agentActive' => true,
+                'outstanding' => 3,
+            ],
+            'payload_sha256' => hash('sha256', 'legacy-rootcheck-payload'),
+            'idempotency_key' => hash('sha256', 'legacy-rootcheck-idempotency'),
+            'ingested_at' => now(),
+        ]);
+
+        $rule = ControlValidationRule::create([
+            'control_id' => $control->getKey(),
+            'source_id' => $source->getKey(),
+            'definition' => [
+                'match' => ['evidence_type' => 'rootcheck-compliance'],
+                'assert' => [
+                    ['path' => 'agentActive', 'op' => 'eq', 'value' => true],
+                    ['path' => 'outstanding', 'op' => 'eq', 'value' => 0],
+                ],
+            ],
+            'severity' => EvidenceSeverity::High,
+            'enabled' => true,
+            'version' => 1,
+        ]);
+
+        app(ControlValidator::class)->validateRule($rule);
+
+        $finding = Finding::query()->sole();
+
+        $this->assertSame($asset->getKey(), $finding->asset_id);
+        $this->assertSame('SI-3: NGINXProxyManager rootcheck check failed', $finding->title);
+    }
+
+    #[Test]
     public function a_wazuh_finding_uses_the_agent_name_and_a_readable_evidence_label(): void
     {
         $control = $this->control('CM-6');

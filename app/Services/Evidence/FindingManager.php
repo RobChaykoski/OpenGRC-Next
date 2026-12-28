@@ -5,6 +5,7 @@ namespace App\Services\Evidence;
 use App\Enums\EvidenceSeverity;
 use App\Enums\FindingSource;
 use App\Enums\FindingStatus;
+use App\Models\Asset;
 use App\Models\ControlValidation;
 use App\Models\ControlValidationRule;
 use App\Models\EvidenceRecord;
@@ -21,6 +22,10 @@ use Illuminate\Support\Facades\DB;
  */
 class FindingManager
 {
+    public function __construct(
+        protected EvidenceIngestor $ingestor,
+    ) {}
+
     public function raise(
         ControlValidationRule $rule,
         ControlValidation $validation,
@@ -44,7 +49,7 @@ class FindingManager
                 $finding->forceFill([
                     'title' => $this->title($rule, $record),
                     'severity' => $severity,
-                    'asset_id' => $record->asset_id ?? $finding->asset_id,
+                    'asset_id' => $this->assetId($record) ?? $finding->asset_id,
                     'description' => $this->describe($validation),
                     'last_seen_at' => now(),
                     'occurrences' => $finding->occurrences + 1,
@@ -60,7 +65,7 @@ class FindingManager
                 'status' => FindingStatus::Open,
                 'source' => FindingSource::Automated,
                 'control_id' => $rule->control_id,
-                'asset_id' => $record->asset_id,
+                'asset_id' => $this->assetId($record),
                 'evidence_source_id' => $record->source_id,
                 'rule_id' => $rule->getKey(),
                 'owner_id' => $this->ownerId($rule, $record),
@@ -110,12 +115,11 @@ class FindingManager
     protected function title(ControlValidationRule $rule, EvidenceRecord $record): string
     {
         $rule->loadMissing('control');
-        $record->loadMissing('asset');
 
         $controlCode = $rule->control?->getAttribute('code');
         $prefix = is_string($controlCode) && $controlCode !== '' ? "{$controlCode}: " : '';
 
-        $host = $record->asset?->getAttribute('name')
+        $host = $this->asset($record)?->getAttribute('name')
             ?? data_get($record->payload, 'agent.name')
             ?? data_get($record->payload, 'host.friendlyName')
             ?? data_get($record->payload, 'host.hostname')
@@ -168,13 +172,43 @@ class FindingManager
     protected function ownerId(ControlValidationRule $rule, EvidenceRecord $record): ?int
     {
         $rule->loadMissing('control');
-        $record->loadMissing('asset');
 
         $controlOwner = $rule->control?->getAttribute('control_owner_id');
-        $assetOwner = $record->asset?->getAttribute('assigned_to_user_id');
+        $assetOwner = $this->asset($record)?->getAttribute('assigned_to_user_id');
         $owner = $controlOwner ?? $assetOwner;
 
         return is_numeric($owner) ? (int) $owner : null;
+    }
+
+    /**
+     * Resolve the asset for older evidence rows that were ingested before
+     * payload identifiers were linked. Evidence records stay immutable; the
+     * finding takes the link so old rows are reconciled without rewriting the
+     * ledger.
+     */
+    protected function assetId(EvidenceRecord $record): ?int
+    {
+        if ($record->asset_id !== null) {
+            return (int) $record->asset_id;
+        }
+
+        return $this->ingestor->matchAssetId(
+            $record->external_id,
+            is_array($record->payload) ? $record->payload : [],
+        );
+    }
+
+    protected function asset(EvidenceRecord $record): ?Asset
+    {
+        if ($record->asset_id !== null) {
+            $record->loadMissing('asset');
+
+            return $record->asset;
+        }
+
+        $assetId = $this->assetId($record);
+
+        return $assetId === null ? null : Asset::query()->find($assetId);
     }
 
     protected function dueAt(EvidenceSeverity $severity): Carbon

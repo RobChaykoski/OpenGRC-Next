@@ -51,7 +51,7 @@ class EvidenceIngestor
             'job_id' => $job->getKey(),
             'external_id' => $evidence->externalId,
             'client_id' => $evidence->clientId,
-            'asset_id' => $this->resolveAssetId($evidence->assetIdentifier, $payload),
+            'asset_id' => $this->matchAssetId($evidence->assetIdentifier, $payload),
             'control_id' => $this->resolveControlId($evidence->controlIdentifier),
             'evidence_type' => $evidence->evidenceType,
             'status' => $evidence->status,
@@ -107,7 +107,7 @@ class EvidenceIngestor
      *
      * @param  array<string, mixed>  $payload
      */
-    protected function resolveAssetId(?string $identifier, array $payload = []): ?int
+    public function matchAssetId(?string $identifier, array $payload = []): ?int
     {
         $identifiers = array_values(array_unique(array_filter([
             $identifier,
