@@ -2,10 +2,15 @@
 
 namespace Tests\Feature\Metrics;
 
+use App\Enums\ControlStatus;
+use App\Enums\EvidenceSourceType;
 use App\Enums\OutcomeMetricStatus;
 use App\Enums\UserRole;
 use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\RequireTwoFactorAuthentication;
+use App\Models\Asset;
+use App\Models\EvidenceRecord;
+use App\Models\EvidenceSource;
 use App\Models\Policy;
 use App\Models\PolicyAcknowledgement;
 use App\Models\User;
@@ -15,6 +20,7 @@ use App\Services\Metrics\OutcomeMetricResolver;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -43,6 +49,59 @@ class OutcomeMetricProjectorTest extends TestCase
 
         $this->assertSame(OutcomeMetricStatus::Unknown, $result->status);
         $this->assertNull($result->value);
+    }
+
+    #[Test]
+    public function patch_health_counts_a_required_reboot_as_pending(): void
+    {
+        $source = EvidenceSource::create([
+            'name' => 'PatchMon test',
+            'type' => EvidenceSourceType::Patchmon,
+            'enabled' => true,
+            'configuration' => [],
+        ]);
+
+        foreach ([
+            ['host-1', true],
+            ['host-2', false],
+        ] as [$host, $reboot]) {
+            Asset::create([
+                'asset_tag' => 'AT-'.$host,
+                'name' => $host,
+            ]);
+
+            $payload = [
+                'source' => 'patchmon',
+                'host' => ['hostname' => $host],
+                'agentReporting' => true,
+                'reportStatus' => 'success',
+                'reportAgeDays' => 0,
+                'securityUpdates' => 0,
+                'outdatedPackages' => 0,
+                'needsReboot' => $reboot,
+            ];
+
+            EvidenceRecord::create([
+                'source_id' => $source->getKey(),
+                'external_id' => 'patchmon:'.$host,
+                'evidence_type' => 'patch-compliance',
+                'status' => $reboot ? ControlStatus::Failed : ControlStatus::Effective,
+                'collected_at' => now(),
+                'payload' => $payload,
+                'payload_sha256' => hash('sha256', json_encode($payload) ?: ''),
+                'idempotency_key' => Str::uuid()->toString(),
+                'ingested_at' => now(),
+                'created_at' => now(),
+            ]);
+        }
+
+        $result = app(OutcomeMetricProjector::class)->forKey('patching.pending', force: true);
+
+        $this->assertSame(1, $result->numerator);
+        $this->assertSame(2, $result->denominator);
+        $this->assertSame(1.0, $result->value);
+        $this->assertSame(1, $result->breakdown['needs_reboot']);
+        $this->assertSame(OutcomeMetricStatus::Watch, $result->status);
     }
 
     #[Test]

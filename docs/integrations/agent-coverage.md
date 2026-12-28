@@ -66,6 +66,13 @@ The report matches by:
 3. hostname and IP from the Wazuh or PatchMon payload;
 4. hostname, management address, or `network:<hostname>` from the network-posture payload.
 
+Evidence ingestion links an asset by exact name, hostname, asset tag, or
+`endpoint_agent_id`. The coverage report additionally falls back to the host IP
+for a source payload; if a host is matched only by IP, the evidence record can
+remain unlinked (`asset_id` null) while the coverage row shows that source.
+Review that host and set a matching name, hostname, asset tag, or
+`endpoint_agent_id` so the evidence browser and coverage agree.
+
 IP is a weak key because of DHCP. A host matched only by IP should be reviewed
 before it is trusted. The network-posture ingest itself never claims an asset by
 management IP; it only matches the register's names.
@@ -111,8 +118,9 @@ php artisan opengrc:evidence:collect --source=<patchmon-id>
 php artisan opengrc:discovery:sync
 ```
 
-Every enabled source is also collected daily at 05:15 by the scheduler, before
-the 06:15 assurance snapshot. A deployment with no enabled sources is a no-op.
+Every enabled source is also collected hourly at :15 by the scheduler, validated
+at :45, and outcome metrics are refreshed at :50, before the 06:15 assurance
+snapshot. A deployment with no enabled sources is a no-op.
 
 Then open **Discovery → Missed assets**. The report updates from the latest
 evidence; there is no separate job.

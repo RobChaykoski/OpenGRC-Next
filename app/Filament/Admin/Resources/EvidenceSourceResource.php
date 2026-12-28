@@ -185,6 +185,20 @@ class EvidenceSourceResource extends Resource
                             ->visible(fn (Get $get): bool => self::isWazuh($get))
                             ->dehydrated(fn (Get $get): bool => self::isWazuh($get)),
 
+                        Toggle::make('configuration.collect_fim')
+                            ->label(__('evidence.source.form.collect_fim'))
+                            ->helperText(__('evidence.source.form.collect_fim_help'))
+                            ->default(true)
+                            ->visible(fn (Get $get): bool => self::isWazuh($get))
+                            ->dehydrated(fn (Get $get): bool => self::isWazuh($get)),
+
+                        Toggle::make('configuration.collect_rootcheck')
+                            ->label(__('evidence.source.form.collect_rootcheck'))
+                            ->helperText(__('evidence.source.form.collect_rootcheck_help'))
+                            ->default(true)
+                            ->visible(fn (Get $get): bool => self::isWazuh($get))
+                            ->dehydrated(fn (Get $get): bool => self::isWazuh($get)),
+
                         TextInput::make('configuration.lookback_days')
                             ->label(__('evidence.source.form.lookback_days'))
                             ->helperText(__('evidence.source.form.lookback_days_help'))
@@ -378,6 +392,20 @@ class EvidenceSourceResource extends Resource
                         TextEntry::make('configuration.max_agents')
                             ->label(__('evidence.source.form.max_agents'))
                             ->placeholder('10,000')
+                            ->visible(fn (EvidenceSource $record): bool => $record->type === EvidenceSourceType::Wazuh),
+
+                        TextEntry::make('configuration.collect_fim')
+                            ->label(__('evidence.source.form.collect_fim'))
+                            ->state(fn (EvidenceSource $record): string => ($record->configuration['collect_fim'] ?? true)
+                                ? __('evidence.source.infolist.enabled')
+                                : __('evidence.source.infolist.disabled'))
+                            ->visible(fn (EvidenceSource $record): bool => $record->type === EvidenceSourceType::Wazuh),
+
+                        TextEntry::make('configuration.collect_rootcheck')
+                            ->label(__('evidence.source.form.collect_rootcheck'))
+                            ->state(fn (EvidenceSource $record): string => ($record->configuration['collect_rootcheck'] ?? true)
+                                ? __('evidence.source.infolist.enabled')
+                                : __('evidence.source.infolist.disabled'))
                             ->visible(fn (EvidenceSource $record): bool => $record->type === EvidenceSourceType::Wazuh),
 
                         TextEntry::make('configuration.lookback_days')

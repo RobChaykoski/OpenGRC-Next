@@ -58,8 +58,10 @@ return new class extends Migration
             $table->dropColumn(['source', 'external_key', 'discovered_at', 'last_seen_at']);
         });
 
-        if (DB::getDriverName() === 'mysql') {
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
             DB::statement("ALTER TABLE applications MODIFY status ENUM('Approved','Rejected','Limited','Expired') NOT NULL DEFAULT 'Approved'");
+        } elseif (DB::getDriverName() === 'pgsql') {
+            $this->setPostgresStatusConstraint(['Approved', 'Rejected', 'Limited', 'Expired']);
         } else {
             Schema::table('applications', function (Blueprint $table) {
                 $table->enum('status', ['Approved', 'Rejected', 'Limited', 'Expired'])
@@ -76,16 +78,41 @@ return new class extends Migration
 
     private function widenStatusEnum(): void
     {
-        if (DB::getDriverName() === 'mysql') {
+        $values = array_column(ApplicationStatus::cases(), 'value');
+
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
             DB::statement("ALTER TABLE applications MODIFY status ENUM('Approved','Rejected','Limited','Expired','Discovered') NOT NULL DEFAULT 'Approved'");
 
             return;
         }
 
-        Schema::table('applications', function (Blueprint $table) {
-            $table->enum('status', array_column(ApplicationStatus::cases(), 'value'))
+        if (DB::getDriverName() === 'pgsql') {
+            // Laravel's change() emits an inline CHECK in ALTER COLUMN TYPE,
+            // which PostgreSQL rejects. The initial enum created a named
+            // applications_status_check constraint, so replace it directly.
+            $this->setPostgresStatusConstraint($values);
+
+            return;
+        }
+
+        Schema::table('applications', function (Blueprint $table) use ($values) {
+            $table->enum('status', $values)
                 ->default(ApplicationStatus::APPROVED->value)
                 ->change();
         });
+    }
+
+    /**
+     * @param  array<int, string>  $values
+     */
+    private function setPostgresStatusConstraint(array $values): void
+    {
+        $quoted = implode(',', array_map(
+            static fn (string $value): string => "'".str_replace("'", "''", $value)."'",
+            $values,
+        ));
+
+        DB::statement('ALTER TABLE applications DROP CONSTRAINT IF EXISTS applications_status_check');
+        DB::statement("ALTER TABLE applications ADD CONSTRAINT applications_status_check CHECK (status IN ({$quoted}))");
     }
 };

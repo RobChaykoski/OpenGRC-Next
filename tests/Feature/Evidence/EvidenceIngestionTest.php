@@ -86,6 +86,10 @@ class EvidenceIngestionTest extends TestCase
     #[Test]
     public function the_database_trigger_blocks_a_direct_update(): void
     {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            $this->markTestSkipped('PostgreSQL relies on the model guard and verifier; append-only triggers are not installed there.');
+        }
+
         [$source, $job] = $this->sourceAndJob();
         $record = app(EvidenceIngestor::class)->ingest($source, $job, $this->evidence());
 
@@ -156,6 +160,25 @@ class EvidenceIngestionTest extends TestCase
             $source,
             $job,
             $this->evidence(assetIdentifier: 'web-01'),
+        );
+
+        $this->assertSame($asset->getKey(), $record->asset_id);
+    }
+
+    #[Test]
+    public function it_maps_an_endpoint_agent_id_to_the_asset(): void
+    {
+        [$source, $job] = $this->sourceAndJob();
+        $asset = Asset::create([
+            'asset_tag' => 'AT-2',
+            'name' => 'router',
+            'endpoint_agent_id' => 'wazuh-001',
+        ]);
+
+        $record = app(EvidenceIngestor::class)->ingest(
+            $source,
+            $job,
+            $this->evidence(assetIdentifier: 'wazuh-001'),
         );
 
         $this->assertSame($asset->getKey(), $record->asset_id);

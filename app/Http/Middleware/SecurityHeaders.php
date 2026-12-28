@@ -4,6 +4,8 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
@@ -12,10 +14,17 @@ class SecurityHeaders
      * Handle an incoming request.
      *
      * Adds security headers to responses including CSP, X-Content-Type-Options, etc.
-     * CSP is configured for compatibility with Filament, Livewire, and Alpine.js.
+     * A fresh per-request nonce is shared with Vite, Filament, and Livewire so
+     * every framework-rendered script tag receives it automatically. Alpine's
+     * normal build still requires 'unsafe-eval' (Filament and Livewire evaluate
+     * expression strings), but inline script elements without the nonce and
+     * inline event-handler attributes are refused.
      */
     public function handle(Request $request, Closure $next): Response
     {
+        $nonce = Str::random(40);
+        Vite::useCspNonce($nonce);
+
         $response = $next($request);
 
         // Security headers for all responses
@@ -40,7 +49,7 @@ class SecurityHeaders
 
         // CSP only for HTML responses
         if ($this->shouldAddCsp($response)) {
-            $response->headers->set('Content-Security-Policy', $this->buildPolicy($request));
+            $response->headers->set('Content-Security-Policy', $this->buildPolicy($request, $nonce));
         }
 
         return $response;
@@ -93,7 +102,7 @@ class SecurityHeaders
     /**
      * Build the Content-Security-Policy directive string.
      */
-    protected function buildPolicy(Request $request): string
+    protected function buildPolicy(Request $request, string $nonce): string
     {
         $storageEndpoints = $this->getStorageEndpoints();
         $formAction = $this->getFormAction($request);
@@ -102,8 +111,12 @@ class SecurityHeaders
             // Default fallback - restrict to same origin
             "default-src 'self'",
 
-            // Scripts: self + unsafe-inline/eval required for Livewire/Alpine.js
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+            // Scripts: same-origin modules and nonce-bearing inline bootstrap
+            // scripts. 'unsafe-eval' remains required by Livewire/Filament's
+            // Alpine expression evaluator. Inline event handler attributes are
+            // refused outright.
+            "script-src 'self' 'nonce-{$nonce}' 'unsafe-eval'",
+            "script-src-attr 'none'",
 
             // Styles: self + unsafe-inline required for Filament's dynamic styles
             "style-src 'self' 'unsafe-inline'",

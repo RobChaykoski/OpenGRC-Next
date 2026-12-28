@@ -9,7 +9,13 @@ use App\Services\Metrics\OutcomeMetricResolver;
 use Carbon\CarbonImmutable;
 
 /**
- * How many reporting systems still need security updates.
+ * How many reporting systems still need security updates or a reboot.
+ *
+ * A host is pending when it has a fresh PatchMon report with a numeric update
+ * count and either at least one security update or a required reboot. That is
+ * the same condition as the PatchMon connector's Failed status and the SI-2
+ * validation rule, so the dashboard cannot show a green patch metric while
+ * control validation is failing the same hosts.
  *
  * Only hosts with a fresh PatchMon report and a numeric update count are in
  * the denominator. A host with no report is Unknown, not "patched".
@@ -51,14 +57,18 @@ final class PatchComplianceResolver implements OutcomeMetricResolver
             $securityUpdates += (int) $security;
             $outdatedPackages += (int) ($patch['outdated_packages'] ?? 0);
 
-            if ((bool) ($patch['needs_reboot'] ?? false)) {
+            $rebootRequired = (bool) ($patch['needs_reboot'] ?? false);
+
+            if ($rebootRequired) {
                 $needsReboot++;
             }
 
-            if ((int) $security > 0) {
+            if ((int) $security > 0 || $rebootRequired) {
                 $pending++;
 
-                if (in_array($row['priority'] ?? null, ['critical', 'high'], true)) {
+                $criticality = strtolower(trim((string) ($row['criticality'] ?? null)));
+
+                if (in_array($criticality, ['critical', 'high'], true)) {
                     $criticalPending++;
                 }
             }

@@ -9,19 +9,28 @@ use App\Models\EvidenceSource;
 use App\Support\Evidence\NormalisedEvidence;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 
 /**
- * Wazuh SCA pull connector (ADR 0009, ADR 0017).
+ * Wazuh SCA and host-monitoring pull connector (ADR 0009, ADR 0017).
  *
  * Wazuh's Security Configuration Assessment checks an agent against one or more
  * policies (CIS benchmark, PCI DSS, NIST, ...) and reports pass/fail/invalid
  * counts and a score. The connector emits one measurement per agent because the
  * validator reduces the latest record per asset: one record per policy would
  * silently discard every policy but the newest.
+ *
+ * It also reads the manager API's File Integrity Monitoring (FIM) last-scan
+ * timestamp and Rootcheck scan summary when the read-only Wazuh user has
+ * `syscheck:read` and `rootcheck:read`. Those capabilities are optional: a 403
+ * or 404 (permission not granted or endpoint absent on this manager version)
+ * skips only that capability for the rest of the run, while SCA collection
+ * continues. Vulnerability-detector results are not on the Wazuh 4.x manager
+ * API; they live in the Wazuh indexer and are not read by this connector.
  *
  * The manager API mints a short-lived JWT with a POST to one fixed path; every
  * data request is GET. A disconnected agent or an incomplete scan is Unknown,
@@ -31,7 +40,16 @@ class WazuhConnector implements EvidenceConnector
 {
     public const EVIDENCE_TYPE = 'sca-compliance';
 
+    public const FIM_EVIDENCE_TYPE = 'fim-compliance';
+
+    public const ROOTCHECK_EVIDENCE_TYPE = 'rootcheck-compliance';
+
     public const AUTHENTICATION_PATH = '/security/user/authenticate';
+
+    /** A scan older than this is stale, not an Effective measurement. */
+    public const FIM_STALE_DAYS = 2;
+
+    public const ROOTCHECK_STALE_DAYS = 2;
 
     /** Page size Wazuh applies by default to list endpoints. */
     protected const PAGE_SIZE = 500;
@@ -54,6 +72,10 @@ class WazuhConnector implements EvidenceConnector
     protected ?string $agentGroup = null;
 
     protected int $maxAgents = 10000;
+
+    protected bool $collectFim = true;
+
+    protected bool $collectRootcheck = true;
 
     public function type(): EvidenceSourceType
     {
@@ -84,6 +106,9 @@ class WazuhConnector implements EvidenceConnector
             return;
         }
 
+        $fimAvailable = $this->collectFim;
+        $rootcheckAvailable = $this->collectRootcheck;
+
         foreach ($agents as $agent) {
             $agentId = $this->string($agent['id'] ?? null);
 
@@ -93,21 +118,62 @@ class WazuhConnector implements EvidenceConnector
 
             try {
                 $payload = $this->get('/sca/'.rawurlencode($agentId));
+                $policies = $payload['data']['affected_items'] ?? null;
+
+                if (! is_array($policies) || $policies === []) {
+                    yield $this->unknown($source, $agent, 'no_sca_policy', null);
+                } else {
+                    yield $this->normalise($source, $agent, $policies);
+                }
             } catch (Throwable $exception) {
                 yield $this->unknown($source, $agent, 'sca_unavailable', $exception->getMessage());
-
-                continue;
             }
 
-            $policies = $payload['data']['affected_items'] ?? null;
-
-            if (! is_array($policies) || $policies === []) {
-                yield $this->unknown($source, $agent, 'no_sca_policy', null);
-
-                continue;
+            if ($fimAvailable) {
+                try {
+                    $lastScan = $this->get('/syscheck/'.rawurlencode($agentId).'/last_scan');
+                    yield $this->normaliseFim($source, $agent, $lastScan);
+                } catch (Throwable $exception) {
+                    if ($this->isCapabilityUnavailable($exception)) {
+                        $fimAvailable = false;
+                    } else {
+                        yield $this->unknownScan(
+                            $source,
+                            $agent,
+                            self::FIM_EVIDENCE_TYPE,
+                            'wazuh:fim:'.$agentId,
+                            'fim_unavailable',
+                            $exception->getMessage(),
+                            fixedTime: false,
+                        );
+                    }
+                }
             }
 
-            yield $this->normalise($source, $agent, $policies);
+            if ($rootcheckAvailable) {
+                try {
+                    $lastScan = $this->get('/rootcheck/'.rawurlencode($agentId).'/last_scan');
+                    $counts = $this->get('/rootcheck/'.rawurlencode($agentId), [
+                        'limit' => 1,
+                        'status' => 'outstanding',
+                    ]);
+                    yield $this->normaliseRootcheck($source, $agent, $lastScan, $counts);
+                } catch (Throwable $exception) {
+                    if ($this->isCapabilityUnavailable($exception)) {
+                        $rootcheckAvailable = false;
+                    } else {
+                        yield $this->unknownScan(
+                            $source,
+                            $agent,
+                            self::ROOTCHECK_EVIDENCE_TYPE,
+                            'wazuh:rootcheck:'.$agentId,
+                            'rootcheck_unavailable',
+                            $exception->getMessage(),
+                            fixedTime: false,
+                        );
+                    }
+                }
+            }
         }
     }
 
@@ -121,6 +187,8 @@ class WazuhConnector implements EvidenceConnector
         $this->caBundle = $this->caBundle($configuration);
         $this->agentGroup = $this->string($configuration['agent_group'] ?? null);
         $this->maxAgents = $this->maxAgents($configuration);
+        $this->collectFim = $this->boolean($configuration['collect_fim'] ?? null, true);
+        $this->collectRootcheck = $this->boolean($configuration['collect_rootcheck'] ?? null, true);
 
         if ($this->username === null || $this->password === null) {
             throw new InvalidArgumentException('The Wazuh source needs an API username and password.');
@@ -373,6 +441,205 @@ class WazuhConnector implements EvidenceConnector
 
     /**
      * @param  array<string, mixed>  $agent
+     * @param  array<string, mixed>  $payload
+     */
+    protected function normaliseFim(EvidenceSource $source, array $agent, array $payload): NormalisedEvidence
+    {
+        $agentId = $this->string($agent['id'] ?? null) ?? 'unknown';
+        $agentName = $this->string($agent['name'] ?? null) ?? $agentId;
+        $agentActive = $this->string($agent['status'] ?? null) === 'active';
+        $scan = $this->scanDates($payload);
+        $endedAt = $scan['end'] ?? $scan['start'] ?? null;
+
+        if ($scan === null || $endedAt === null) {
+            return $this->unknownScan(
+                $source,
+                $agent,
+                self::FIM_EVIDENCE_TYPE,
+                'wazuh:fim:'.$agentId,
+                'no_fim_scan',
+                null,
+                fixedTime: true,
+            );
+        }
+
+        $scanAgeDays = $this->ageDays($endedAt);
+        $scanFresh = $scanAgeDays <= self::FIM_STALE_DAYS;
+        $status = match (true) {
+            ! $agentActive => ControlStatus::Unknown,
+            ! $scanFresh => ControlStatus::Unknown,
+            default => ControlStatus::Effective,
+        };
+
+        return new NormalisedEvidence(
+            externalId: 'wazuh:fim:'.$agentId,
+            evidenceType: self::FIM_EVIDENCE_TYPE,
+            status: $status,
+            collectedAt: $endedAt,
+            payload: [
+                'source' => 'wazuh',
+                'capability' => 'fim',
+                'agent' => $this->agentPayload($agent, $agentName),
+                'agentActive' => $agentActive,
+                'scanStartedAt' => $scan['start']?->toIso8601ZuluString(),
+                'scanEndedAt' => $endedAt->toIso8601ZuluString(),
+                'scanAgeDays' => $scanAgeDays,
+                'scanFresh' => $scanFresh,
+                'capturedAt' => CarbonImmutable::now()->utc()->toIso8601ZuluString(),
+            ],
+            assetIdentifier: $agentName,
+            controlIdentifier: $this->controlIdentifier($source),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $agent
+     * @param  array<string, mixed>  $lastScanPayload
+     * @param  array<string, mixed>  $countsPayload
+     */
+    protected function normaliseRootcheck(
+        EvidenceSource $source,
+        array $agent,
+        array $lastScanPayload,
+        array $countsPayload,
+    ): NormalisedEvidence {
+        $agentId = $this->string($agent['id'] ?? null) ?? 'unknown';
+        $agentName = $this->string($agent['name'] ?? null) ?? $agentId;
+        $agentActive = $this->string($agent['status'] ?? null) === 'active';
+        $scan = $this->scanDates($lastScanPayload);
+        $endedAt = $scan['end'] ?? $scan['start'] ?? null;
+
+        if ($scan === null || $endedAt === null) {
+            return $this->unknownScan(
+                $source,
+                $agent,
+                self::ROOTCHECK_EVIDENCE_TYPE,
+                'wazuh:rootcheck:'.$agentId,
+                'no_rootcheck_scan',
+                null,
+                fixedTime: true,
+            );
+        }
+
+        $outstanding = $this->intOrNull($countsPayload['data']['total_affected_items'] ?? null);
+
+        if ($outstanding === null) {
+            return $this->unknownScan(
+                $source,
+                $agent,
+                self::ROOTCHECK_EVIDENCE_TYPE,
+                'wazuh:rootcheck:'.$agentId,
+                'rootcheck_counts_unavailable',
+                'Wazuh did not return a rootcheck result count.',
+                fixedTime: false,
+            );
+        }
+
+        $scanAgeDays = $this->ageDays($endedAt);
+        $scanFresh = $scanAgeDays <= self::ROOTCHECK_STALE_DAYS;
+        $status = match (true) {
+            ! $agentActive => ControlStatus::Unknown,
+            ! $scanFresh => ControlStatus::Unknown,
+            $outstanding > 0 => ControlStatus::Failed,
+            default => ControlStatus::Effective,
+        };
+
+        return new NormalisedEvidence(
+            externalId: 'wazuh:rootcheck:'.$agentId,
+            evidenceType: self::ROOTCHECK_EVIDENCE_TYPE,
+            status: $status,
+            collectedAt: $endedAt,
+            payload: [
+                'source' => 'wazuh',
+                'capability' => 'rootcheck',
+                'agent' => $this->agentPayload($agent, $agentName),
+                'agentActive' => $agentActive,
+                'scanStartedAt' => $scan['start']?->toIso8601ZuluString(),
+                'scanEndedAt' => $endedAt->toIso8601ZuluString(),
+                'scanAgeDays' => $scanAgeDays,
+                'scanFresh' => $scanFresh,
+                'outstanding' => $outstanding,
+                'capturedAt' => CarbonImmutable::now()->utc()->toIso8601ZuluString(),
+            ],
+            assetIdentifier: $agentName,
+            controlIdentifier: $this->controlIdentifier($source),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{start: ?CarbonImmutable, end: ?CarbonImmutable}|null
+     */
+    protected function scanDates(array $payload): ?array
+    {
+        $items = $payload['data']['affected_items'] ?? null;
+
+        if (! is_array($items) || $items === []) {
+            return null;
+        }
+
+        $item = $items[0] ?? null;
+
+        if (! is_array($item)) {
+            return null;
+        }
+
+        $start = $this->date($item['start'] ?? null);
+        $end = $this->date($item['end'] ?? null);
+
+        if ($start === null && $end === null) {
+            return null;
+        }
+
+        return ['start' => $start, 'end' => $end];
+    }
+
+    /**
+     * @param  array<string, mixed>  $agent
+     */
+    protected function unknownScan(
+        EvidenceSource $source,
+        array $agent,
+        string $evidenceType,
+        string $externalId,
+        string $reason,
+        ?string $error,
+        bool $fixedTime,
+    ): NormalisedEvidence {
+        $agentId = $this->string($agent['id'] ?? null) ?? 'unknown';
+        $agentName = $this->string($agent['name'] ?? null) ?? $agentId;
+        $anchor = $fixedTime
+            ? ($this->date($agent['dateAdd'] ?? null))
+            : ($this->date($agent['lastKeepAlive'] ?? null));
+        $collectedAt = $anchor ?? CarbonImmutable::now()->utc();
+
+        return new NormalisedEvidence(
+            externalId: $externalId,
+            evidenceType: $evidenceType,
+            status: ControlStatus::Unknown,
+            collectedAt: $collectedAt,
+            payload: [
+                'source' => 'wazuh',
+                'capability' => $evidenceType === self::FIM_EVIDENCE_TYPE ? 'fim' : 'rootcheck',
+                'agent' => $this->agentPayload($agent, $agentName),
+                'agentActive' => $this->string($agent['status'] ?? null) === 'active',
+                'reason' => $reason,
+                'error' => $error,
+                'capturedAt' => CarbonImmutable::now()->utc()->toIso8601ZuluString(),
+            ],
+            assetIdentifier: $agentName,
+            controlIdentifier: $this->controlIdentifier($source),
+        );
+    }
+
+    protected function isCapabilityUnavailable(Throwable $exception): bool
+    {
+        return $exception instanceof RequestException
+            && in_array($exception->response->status(), [403, 404], true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $agent
      */
     protected function unknown(
         EvidenceSource $source,
@@ -398,6 +665,7 @@ class WazuhConnector implements EvidenceConnector
             payload: [
                 'source' => 'wazuh',
                 'agent' => $this->agentPayload($agent, $agentName),
+                'agentActive' => $this->string($agent['status'] ?? null) === 'active',
                 'reason' => $reason,
                 'error' => $error,
                 'capturedAt' => CarbonImmutable::now()->utc()->toIso8601ZuluString(),
@@ -565,6 +833,17 @@ class WazuhConnector implements EvidenceConnector
     protected function intOrNull(mixed $value): ?int
     {
         return is_numeric($value) ? (int) $value : null;
+    }
+
+    protected function boolean(mixed $value, bool $default): bool
+    {
+        if ($value === null || $value === '') {
+            return $default;
+        }
+
+        $parsed = filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
+
+        return $parsed ?? $default;
     }
 
     protected function string(mixed $value): ?string

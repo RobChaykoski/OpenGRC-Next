@@ -24,8 +24,8 @@ return [
 
         'patching.pending' => [
             'label' => 'Patch health',
-            'business' => ':pending of :reporting reporting systems need security updates.',
-            'technical' => 'Hosts with a fresh PatchMon report and at least one pending security update.',
+            'business' => ':pending of :reporting reporting systems need security updates or a reboot.',
+            'technical' => 'Hosts with a fresh PatchMon report and at least one pending security update or a required reboot.',
             'action' => 'Review patching gaps',
         ],
 

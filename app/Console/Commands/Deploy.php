@@ -15,7 +15,7 @@ class Deploy extends Command
      * @var string
      */
     protected $signature = 'opengrc:deploy
-                            {--db-driver=mysql : Database driver (mysql, pgsql, or sqlite)}
+                            {--db-driver=mysql : Database driver (mysql, mariadb, pgsql, or sqlite)}
                             {--db-host=127.0.0.1 : Database host}
                             {--db-port= : Database port (3306 for MySQL, 5432 for PostgreSQL)}
                             {--db-name=opengrc : Database name}
@@ -115,8 +115,8 @@ class Deploy extends Command
 
         // Validate database driver
         $dbDriver = $this->option('db-driver');
-        if (! in_array($dbDriver, ['mysql', 'pgsql', 'sqlite'])) {
-            $errors[] = 'Database driver must be either "mysql", "pgsql", or "sqlite"';
+        if (! in_array($dbDriver, ['mysql', 'mariadb', 'pgsql', 'sqlite'], true)) {
+            $errors[] = 'Database driver must be "mysql", "mariadb", "pgsql", or "sqlite"';
         }
 
         // Validate required database parameters (skip for sqlite)
@@ -209,7 +209,7 @@ class Deploy extends Command
         $dbDriver = $this->option('db-driver');
 
         // Set default port based on database driver (not needed for sqlite)
-        $defaultPort = $dbDriver === 'mysql' ? '3306' : '5432';
+        $defaultPort = in_array($dbDriver, ['mysql', 'mariadb'], true) ? '3306' : '5432';
         $dbPort = $this->option('db-port') ?: $defaultPort;
 
         $config = [

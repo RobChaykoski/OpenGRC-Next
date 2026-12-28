@@ -1,4 +1,4 @@
-<script>
+<script @if (filled($cspNonce = \Illuminate\Support\Facades\Vite::cspNonce())) nonce="{{ $cspNonce }}" @endif>
     document.addEventListener('livewire:init', () => {
         Livewire.interceptRequest(({ onError }) => {
             onError(({ response, preventDefault }) => {

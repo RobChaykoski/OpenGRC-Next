@@ -31,9 +31,13 @@ by the group binding.
 
 - `gophish` (`gophish/gophish:0.12.1`) with only the landing-page port published
   (`8080` on ocr-prod, `8081` on ocr-dev) and admin `3333` exposed on the
-  Compose network only.
-- `gophish-proxy` (`nginx:1.27-alpine`) publishing the admin port
-  (`3333` on ocr-prod, `3334` on ocr-dev) and proxying `/` to `gophish:3333`.
+  Compose network only. Verified on 28 December 2026 that `0.12.1` is still the
+  latest upstream release and its digest matches the Docker Hub `latest` tag
+  (`sha256:8a57cd171999dcd1fa33f346d6898440913ae14be114ffc850cc678354672d29`);
+  there is no newer official Gophish image to upgrade to.
+- `gophish-proxy` (`nginx:1.30.9-alpine`, updated from EOL `1.27-alpine` on
+  28 December 2026) publishing the admin port (`3333` on ocr-prod, `3334` on
+  ocr-dev) and proxying `/` to `gophish:3333`.
 
 The proxy config is `~/gophish/proxy/nginx.conf` on each host. It:
 
@@ -77,7 +81,12 @@ another machine.
 - The primary Gophish admin password and admin API key were rotated on
   2026-12-27; the new admin password is in `~/gophish/admin-password.txt`
   (mode 600) on `ocr-prod`. The reader password is in
-  `~/gophish/reader-password.txt` (mode 600).
+  `~/gophish/reader-password.txt` (mode 600). On 28 December 2026 the admin
+  password file was verified against the stored bcrypt hash for the `admin`
+  user; the Authentik user `swocts` (`rob@swocts.com`) is a member of the
+  allowed `swocts-platform-admins` group. Sign in to
+  `https://gophish.swocts.com` with Authentik, then use the local Gophish
+  `admin` credentials from that file.
 - The ocr-dev admin password and API key were rotated on 2026-12-27; the new
   password is in `~/gophish/admin-password.txt` on `ocr-dev`.
 

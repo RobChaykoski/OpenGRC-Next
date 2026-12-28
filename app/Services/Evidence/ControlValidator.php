@@ -161,6 +161,12 @@ class ControlValidator
 
                 $payload = is_array($record->payload) ? $record->payload : [];
                 $payload = $this->enricher->enrich($definition, $payload, (string) $record->external_id);
+                // Age fields in a stored payload are a snapshot from capture time.
+                // The same measurement is reused while it is a duplicate, so the
+                // rule must evaluate the record's age now, not the age it had
+                // when it was first ingested. Keep the payload immutable and
+                // compute the age fields on the evaluation copy only.
+                $payload = $this->withCurrentAges($payload, $record);
 
                 try {
                     $evaluation = $this->evaluator->evaluate($definition, $payload);
@@ -206,8 +212,16 @@ class ControlValidator
         $sourceId = $rule->source_id ?? $onlySource?->getKey();
         $benchmarkSlugs = $this->benchmarkSlugs($rule);
 
-        return EvidenceRecord::query()
-            ->with('source')
+        // The external id is the connector's stable identity for the unit it
+        // measured (host, agent, service, campaign). It does not change when
+        // an operator later links the measurement to an Asset row, so using
+        // it here keeps a host's pre-register and post-register records from
+        // being validated as two different assets. Resolve the latest row per
+        // external id in SQL so validation does not load every historical
+        // measurement into PHP as the evidence ledger grows.
+        $ranked = EvidenceRecord::query()
+            ->select('id')
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY external_id ORDER BY collected_at DESC, id DESC) as latest_rank')
             ->when(is_numeric($sourceId), fn ($query) => $query->where('source_id', (int) $sourceId))
             ->when(
                 is_string($evidenceType) && $evidenceType !== '',
@@ -224,17 +238,45 @@ class ControlValidator
             ->when(
                 $benchmarkSlugs !== [],
                 fn ($query) => $query->whereIn('payload->benchmark->slug', $benchmarkSlugs)
-            )
+            );
+
+        $latestIds = EvidenceRecord::query()
+            ->fromSub($ranked, 'ranked_evidence')
+            ->where('latest_rank', 1)
+            ->pluck('id');
+
+        return EvidenceRecord::query()
+            ->with('source')
+            ->whereIn('id', $latestIds)
             ->orderByDesc('collected_at')
             ->orderByDesc('id')
-            ->get()
-            // The external id is the connector's stable identity for the unit it
-            // measured (host, agent, service, campaign). It does not change when
-            // an operator later links the measurement to an Asset row, so using
-            // it here keeps a host's pre-register and post-register records from
-            // being validated as two different assets.
-            ->unique(fn (EvidenceRecord $record) => $record->external_id)
-            ->values();
+            ->get();
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    protected function withCurrentAges(array $payload, EvidenceRecord $record): array
+    {
+        $collectedAt = $record->collected_at;
+
+        if ($collectedAt === null) {
+            return $payload;
+        }
+
+        $ageDays = max(0, (int) floor((now()->getTimestamp() - $collectedAt->getTimestamp()) / 86400));
+        $payload['evidenceAgeDays'] = $ageDays;
+
+        // Preserve the established rule paths but evaluate them against the
+        // record's collected_at rather than the frozen capture-time value.
+        foreach (['reportAgeDays', 'scanAgeDays'] as $field) {
+            if (array_key_exists($field, $payload)) {
+                $payload[$field] = $ageDays;
+            }
+        }
+
+        return $payload;
     }
 
     /**

@@ -107,6 +107,7 @@ class EvidenceIngestor
             ->where('name', $identifier)
             ->orWhere('hostname', $identifier)
             ->orWhere('asset_tag', $identifier)
+            ->orWhere('endpoint_agent_id', $identifier)
             ->first();
 
         return $asset?->getKey();

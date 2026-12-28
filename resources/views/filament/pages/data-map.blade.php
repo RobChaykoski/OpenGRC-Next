@@ -1,4 +1,5 @@
 @vite('resources/js/data-map.js')
+@php($cspNonce = \Illuminate\Support\Facades\Vite::cspNonce())
 
 <x-filament-panels::page>
     <div class="grid gap-6">
@@ -80,8 +81,8 @@
                 </aside>
             </div>
 
-            <script type="application/json" id="data-map-labels">@json($labels)</script>
-            <script type="application/json" id="data-map-graph-data">@json($graph)</script>
+            <script type="application/json" id="data-map-labels" @if (filled($cspNonce)) nonce="{{ $cspNonce }}" @endif>@json($labels)</script>
+            <script type="application/json" id="data-map-graph-data" @if (filled($cspNonce)) nonce="{{ $cspNonce }}" @endif>@json($graph)</script>
         </x-filament::section>
 
         <x-filament::section :heading="__('data_map.graph.table_heading')">
@@ -159,7 +160,7 @@
                     {{ __('data_map.analytics.unknown_volume') }}
                 </p>
 
-                <script type="application/json" id="data-map-sankey-data">@json($flows)</script>
+                <script type="application/json" id="data-map-sankey-data" @if (filled($cspNonce)) nonce="{{ $cspNonce }}" @endif>@json($flows)</script>
             @else
                 <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">
                     {{ __('data_map.analytics.no_source') }}

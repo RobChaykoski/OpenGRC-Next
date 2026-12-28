@@ -59,12 +59,12 @@ class Install extends Command
             // Interactive mode: prompt for database driver.
             $db_driver = select(
                 label: 'Choose a database driver',
-                options: ['mysql', 'sqlite', 'pgsql'],
+                options: ['mysql', 'mariadb', 'sqlite', 'pgsql'],
                 default: 'sqlite',
                 hint: 'SQLite is the simplest option for most users'
             );
 
-            if ($db_driver === 'mysql') {
+            if (in_array($db_driver, ['mysql', 'mariadb'], true)) {
                 $db_host = $this->ask('Enter the database host', '127.0.0.1');
                 $db_port = $this->ask('Enter the database port', '3306');
                 $db_database = $this->ask('Enter the database name', 'opengrc');

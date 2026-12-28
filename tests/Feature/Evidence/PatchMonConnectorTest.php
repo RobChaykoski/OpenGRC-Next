@@ -101,6 +101,54 @@ class PatchMonConnectorTest extends TestCase
     }
 
     #[Test]
+    public function a_failed_agent_queue_is_unknown_not_a_clean_host(): void
+    {
+        $this->fakePatchMon([
+            'https://patchmon.test/api/hosts/h1/stats' => Http::response([
+                'security_updates' => 0,
+                'outdated_packages' => 0,
+                'total_installed_packages' => 10,
+            ]),
+            'https://patchmon.test/api/hosts/h1/system' => Http::response([
+                'needs_reboot' => false,
+            ]),
+            'https://patchmon.test/api/hosts/h1/package_reports' => Http::response([
+                'reports' => [[
+                    'date' => '2026-11-17T09:00:00Z',
+                    'status' => 'success',
+                ]],
+            ]),
+            'https://patchmon.test/api/hosts/h1/agent_queue' => Http::response([
+                'queue_status' => ['failed' => 2],
+            ]),
+        ]);
+
+        $records = iterator_to_array(
+            app(PatchMonConnector::class)->collect($this->source())
+        );
+
+        $this->assertSame(ControlStatus::Unknown, $records[0]->status);
+        $this->assertFalse($records[0]->payload['agentReporting']);
+    }
+
+    #[Test]
+    public function missing_package_statistics_are_unknown_not_effective(): void
+    {
+        $this->fakePatchMon([
+            'https://patchmon.test/api/hosts/h1/stats' => Http::response([
+                'total_installed_packages' => 10,
+            ]),
+        ]);
+
+        $records = iterator_to_array(
+            app(PatchMonConnector::class)->collect($this->source())
+        );
+
+        $this->assertSame(ControlStatus::Unknown, $records[0]->status);
+        $this->assertArrayHasKey('error', $records[0]->payload);
+    }
+
+    #[Test]
     public function a_source_without_a_base_url_is_rejected(): void
     {
         $source = $this->source(['base_url' => null]);

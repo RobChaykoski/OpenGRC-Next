@@ -188,7 +188,10 @@ class AgentCoverageReport
             $rowKey = $this->resolveRowKey($record->asset_id, $keys, $assetLookup, $rows);
             $rowKey ??= $this->ensureObserved($rows, $keys[0] ?? $record->external_id, $hostname);
 
-            $reporting = (bool) ($payload['agentReporting'] ?? true);
+            // A failed host call yields an Unknown record without the reporting
+            // fields. Missing is not reporting; defaulting to true counted an
+            // unreachable host as fresh coverage.
+            $reporting = (bool) ($payload['agentReporting'] ?? false);
             $reportAge = is_numeric($payload['reportAgeDays'] ?? null) ? (int) $payload['reportAgeDays'] : null;
             $collected = $record->collected_at;
             $stale = $this->isStale($collected, self::PATCHMON_STALE_DAYS)
@@ -599,13 +602,18 @@ class AgentCoverageReport
      */
     private function latestEvidence(string $type): Collection
     {
-        $ids = EvidenceRecord::query()
-            ->selectRaw('max(id)')
-            ->where('evidence_type', $type)
-            ->groupBy('external_id');
+        $ranked = EvidenceRecord::query()
+            ->select('id')
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY external_id ORDER BY collected_at DESC, id DESC) as latest_rank')
+            ->where('evidence_type', $type);
+
+        $latestIds = EvidenceRecord::query()
+            ->fromSub($ranked, 'ranked_evidence')
+            ->where('latest_rank', 1)
+            ->pluck('id');
 
         return EvidenceRecord::query()
-            ->whereIn('id', $ids)
+            ->whereIn('id', $latestIds)
             ->orderByDesc('collected_at')
             ->orderByDesc('id')
             ->get();

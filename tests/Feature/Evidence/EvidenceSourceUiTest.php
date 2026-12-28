@@ -132,6 +132,29 @@ class EvidenceSourceUiTest extends TestCase
     }
 
     #[Test]
+    public function the_wazuh_form_shows_the_optional_monitoring_capabilities(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $source = EvidenceSource::create([
+            'name' => 'Wazuh test',
+            'type' => EvidenceSourceType::Wazuh,
+            'enabled' => true,
+            'configuration' => [
+                'base_url' => 'https://wazuh.test:55000',
+                'username' => 'opengrc',
+                'password' => 'super-secret-password',
+            ],
+        ]);
+
+        $this->actingAs($admin)
+            ->get(EvidenceSourceResource::getUrl('edit', ['record' => $source]))
+            ->assertOk()
+            ->assertDontSee('super-secret-password')
+            ->assertSee(__('evidence.source.form.collect_fim'))
+            ->assertSee(__('evidence.source.form.collect_rootcheck'));
+    }
+
+    #[Test]
     public function a_new_token_replaces_the_stored_one(): void
     {
         $merged = EvidenceSource::mergeConfiguration(

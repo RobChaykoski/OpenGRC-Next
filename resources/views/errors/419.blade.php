@@ -6,7 +6,7 @@
     <title>{{ __('Page Expired') }}</title>
 </head>
 <body>
-    <script>
+    <script @if (filled($cspNonce = \Illuminate\Support\Facades\Vite::cspNonce())) nonce="{{ $cspNonce }}" @endif>
         window.location.href = "{{ route('filament.app.auth.login') }}";
     </script>
     <p>{{ __('Your session has expired. Redirecting to login...') }}</p>

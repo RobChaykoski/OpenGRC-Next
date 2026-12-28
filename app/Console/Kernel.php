@@ -78,25 +78,25 @@ class Kernel extends ConsoleKernel
             ->withoutOverlapping();
 
         // Machine evidence is only useful if it is current. Collect every
-        // enabled read-only source once a day, before the assurance snapshot
-        // reads the latest measurements. A deployment with no sources is a
-        // no-op, so the schedule can ship ahead of the first connector.
+        // enabled read-only source hourly, before the assurance snapshot reads
+        // the latest measurements. A deployment with no sources is a no-op, so
+        // the schedule can ship ahead of the first connector.
         $schedule->command('opengrc:evidence:collect')
-            ->dailyAt('05:15')
+            ->hourlyAt(15)
             ->withoutOverlapping();
 
         // Rules are only useful if they run. Validate after collection and after
         // the network posture drop folder has had time to land, so a rule result
         // exists before the assurance snapshot reads it.
         $schedule->command('opengrc:evidence:validate')
-            ->dailyAt('05:45')
+            ->hourlyAt(45)
             ->withoutOverlapping();
 
         // The dashboard reads the latest outcome metric snapshot. Warm it after
         // validation so a number is never computed from last night's evidence
         // while the ledger already holds a newer measurement.
         $schedule->command('opengrc:metrics:refresh')
-            ->dailyAt('05:50')
+            ->hourlyAt(50)
             ->withoutOverlapping();
 
         // A hash chain nobody checks is a claim, not a control. Persist a run per

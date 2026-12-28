@@ -69,7 +69,213 @@ class WazuhConnectorTest extends TestCase
             && ! str_ends_with((string) parse_url($request->url(), PHP_URL_PATH), '/security/user/authenticate'));
         Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
             && $request->hasHeader('Authorization', 'Bearer jwt-token'));
-        Http::assertSentCount(3);
+        // Auth, agents, SCA, and one permission probe each for the two optional
+        // monitoring capabilities (404 on the test double means unavailable).
+        Http::assertSentCount(5);
+    }
+
+    #[Test]
+    public function it_ingests_fim_and_rootcheck_summaries_when_permitted(): void
+    {
+        $end = now()->subHour()->utc()->format('Y-m-d\TH:i:s\Z');
+        $start = now()->subHours(2)->utc()->format('Y-m-d\TH:i:s\Z');
+
+        Http::fake(function (Request $request) use ($start, $end) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            if (str_ends_with($path, '/security/user/authenticate')) {
+                return Http::response(['data' => ['token' => 'jwt-token'], 'error' => 0]);
+            }
+
+            if ($path === '/agents') {
+                return Http::response([
+                    'data' => [
+                        'affected_items' => [array_merge($this->agent('001', 'web-01'), [
+                            'lastKeepAlive' => $end,
+                            'dateAdd' => now()->subYear()->utc()->format('Y-m-d\TH:i:s\Z'),
+                        ])],
+                        'total_affected_items' => 1,
+                    ],
+                    'error' => 0,
+                ]);
+            }
+
+            if ($path === '/sca/001') {
+                return Http::response([
+                    'data' => ['affected_items' => [$this->passingPolicy()]],
+                    'error' => 0,
+                ]);
+            }
+
+            if ($path === '/syscheck/001/last_scan' || $path === '/rootcheck/001/last_scan') {
+                return Http::response([
+                    'data' => [
+                        'affected_items' => [['start' => $start, 'end' => $end]],
+                        'total_affected_items' => 1,
+                    ],
+                    'error' => 0,
+                ]);
+            }
+
+            if ($path === '/rootcheck/001') {
+                return Http::response([
+                    'data' => [
+                        'affected_items' => [],
+                        'total_affected_items' => ($query['status'] ?? null) === 'outstanding' ? 2 : 5,
+                    ],
+                    'error' => 0,
+                ]);
+            }
+
+            return Http::response([], 404);
+        });
+
+        $records = collect(iterator_to_array(
+            app(WazuhConnector::class)->collect($this->source())
+        ))->keyBy('evidenceType');
+
+        $this->assertCount(3, $records);
+        $this->assertSame(ControlStatus::Effective, $records[WazuhConnector::EVIDENCE_TYPE]->status);
+
+        $fim = $records[WazuhConnector::FIM_EVIDENCE_TYPE];
+        $this->assertSame('wazuh:fim:001', $fim->externalId);
+        $this->assertSame(ControlStatus::Effective, $fim->status);
+        $this->assertSame('fim', $fim->payload['capability']);
+        $this->assertTrue($fim->payload['agentActive']);
+        $this->assertTrue($fim->payload['scanFresh']);
+        $this->assertSame($end, $fim->payload['scanEndedAt']);
+
+        $rootcheck = $records[WazuhConnector::ROOTCHECK_EVIDENCE_TYPE];
+        $this->assertSame('wazuh:rootcheck:001', $rootcheck->externalId);
+        $this->assertSame(ControlStatus::Failed, $rootcheck->status);
+        $this->assertSame('rootcheck', $rootcheck->payload['capability']);
+        $this->assertSame(2, $rootcheck->payload['outstanding']);
+        $this->assertSame($end, $rootcheck->payload['scanEndedAt']);
+
+        Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/rootcheck/001?')
+            && str_contains($request->url(), 'status=outstanding')
+            && str_contains($request->url(), 'limit=1'));
+        Http::assertNotSent(fn (Request $request): bool => $request->method() !== 'GET'
+            && ! str_ends_with((string) parse_url($request->url(), PHP_URL_PATH), '/security/user/authenticate'));
+    }
+
+    #[Test]
+    public function missing_monitoring_permissions_skip_only_that_capability(): void
+    {
+        Http::fake(function (Request $request) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+
+            if (str_ends_with($path, '/security/user/authenticate')) {
+                return Http::response(['data' => ['token' => 'jwt-token'], 'error' => 0]);
+            }
+
+            if ($path === '/agents') {
+                return Http::response([
+                    'data' => [
+                        'affected_items' => [$this->agent('001', 'web-01')],
+                        'total_affected_items' => 1,
+                    ],
+                    'error' => 0,
+                ]);
+            }
+
+            if ($path === '/sca/001') {
+                return Http::response([
+                    'data' => ['affected_items' => [$this->passingPolicy()]],
+                    'error' => 0,
+                ]);
+            }
+
+            return Http::response([], 403);
+        });
+
+        $records = iterator_to_array(
+            app(WazuhConnector::class)->collect($this->source())
+        );
+
+        $this->assertCount(1, $records);
+        $this->assertSame(WazuhConnector::EVIDENCE_TYPE, $records[0]->evidenceType);
+        Http::assertSent(fn (Request $request): bool => str_ends_with((string) parse_url($request->url(), PHP_URL_PATH), '/syscheck/001/last_scan'));
+        Http::assertSent(fn (Request $request): bool => str_ends_with((string) parse_url($request->url(), PHP_URL_PATH), '/rootcheck/001/last_scan'));
+    }
+
+    #[Test]
+    public function extended_monitoring_can_be_disabled_per_source(): void
+    {
+        $this->fakeWazuh([$this->passingPolicy()]);
+
+        $records = iterator_to_array(
+            app(WazuhConnector::class)->collect($this->source([
+                'collect_fim' => false,
+                'collect_rootcheck' => false,
+            ]))
+        );
+
+        $this->assertCount(1, $records);
+        $this->assertSame(WazuhConnector::EVIDENCE_TYPE, $records[0]->evidenceType);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'syscheck'));
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'rootcheck'));
+    }
+
+    #[Test]
+    public function an_old_monitoring_scan_is_unknown_not_effective(): void
+    {
+        $end = now()->subDays(5)->utc()->format('Y-m-d\TH:i:s\Z');
+        $start = now()->subDays(5)->subMinutes(5)->utc()->format('Y-m-d\TH:i:s\Z');
+
+        Http::fake(function (Request $request) use ($start, $end) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+
+            if (str_ends_with($path, '/security/user/authenticate')) {
+                return Http::response(['data' => ['token' => 'jwt-token'], 'error' => 0]);
+            }
+
+            if ($path === '/agents') {
+                return Http::response([
+                    'data' => [
+                        'affected_items' => [$this->agent('001', 'web-01')],
+                        'total_affected_items' => 1,
+                    ],
+                    'error' => 0,
+                ]);
+            }
+
+            if ($path === '/sca/001') {
+                return Http::response([
+                    'data' => ['affected_items' => [$this->passingPolicy()]],
+                    'error' => 0,
+                ]);
+            }
+
+            if ($path === '/syscheck/001/last_scan' || $path === '/rootcheck/001/last_scan') {
+                return Http::response([
+                    'data' => [
+                        'affected_items' => [['start' => $start, 'end' => $end]],
+                        'total_affected_items' => 1,
+                    ],
+                    'error' => 0,
+                ]);
+            }
+
+            if ($path === '/rootcheck/001') {
+                return Http::response([
+                    'data' => ['affected_items' => [], 'total_affected_items' => 0],
+                    'error' => 0,
+                ]);
+            }
+
+            return Http::response([], 404);
+        });
+
+        $records = collect(iterator_to_array(
+            app(WazuhConnector::class)->collect($this->source())
+        ))->keyBy('evidenceType');
+
+        $this->assertSame(ControlStatus::Unknown, $records[WazuhConnector::FIM_EVIDENCE_TYPE]->status);
+        $this->assertFalse($records[WazuhConnector::FIM_EVIDENCE_TYPE]->payload['scanFresh']);
+        $this->assertSame(ControlStatus::Unknown, $records[WazuhConnector::ROOTCHECK_EVIDENCE_TYPE]->status);
+        $this->assertFalse($records[WazuhConnector::ROOTCHECK_EVIDENCE_TYPE]->payload['scanFresh']);
     }
 
     #[Test]

@@ -133,6 +133,33 @@ class AgentCoverageReportTest extends TestCase
     }
 
     #[Test]
+    public function an_unreachable_patchmon_host_is_not_counted_as_covered(): void
+    {
+        $owner = User::factory()->create(['role' => UserRole::Admin]);
+        Asset::factory()->create([
+            'name' => 'patch-01',
+            'hostname' => 'patch-01',
+            'asset_tag' => 'AT-PATCH-01',
+            'assigned_to_user_id' => $owner->getKey(),
+        ]);
+
+        $patchmon = $this->source('PatchMon', EvidenceSourceType::Patchmon);
+
+        $this->evidence($patchmon, 'patchmon:patch-01', AgentCoverageReport::PATCHMON_EVIDENCE, [
+            'source' => 'patchmon',
+            'host' => ['hostname' => 'patch-01'],
+            'error' => 'PatchMon returned 500',
+        ]);
+
+        $report = app(AgentCoverageReport::class)->build();
+        $row = collect($report['rows'])->firstWhere('asset_name', 'patch-01');
+
+        $this->assertFalse($row['patchmon']['reporting']);
+        $this->assertContains('stale_patchmon', $row['gaps']);
+        $this->assertSame(0, $report['summary']['patchmon_covered']);
+    }
+
+    #[Test]
     public function a_network_device_is_agentless_and_uses_network_posture_instead(): void
     {
         $owner = User::factory()->create(['role' => UserRole::Admin]);

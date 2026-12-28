@@ -67,6 +67,12 @@ class PatchMonConnector implements EvidenceConnector
                 continue;
             }
 
+            if (! is_numeric($stats['security_updates'] ?? null) || ! is_numeric($stats['outdated_packages'] ?? null)) {
+                yield $this->unknown($source, $host, $hostname, 'PatchMon returned no package statistics for this host.');
+
+                continue;
+            }
+
             yield $this->normalise($source, $host, $hostname, $stats, $system, $reports, $queue);
         }
     }
@@ -141,7 +147,7 @@ class PatchMonConnector implements EvidenceConnector
         $agentReporting = $reportStatus === 'success' && $queueFailed === 0;
 
         $status = match (true) {
-            $reportStatus !== 'success' => ControlStatus::Unknown,
+            ! $agentReporting => ControlStatus::Unknown,
             $securityUpdates > 0, $needsReboot => ControlStatus::Failed,
             default => ControlStatus::Effective,
         };

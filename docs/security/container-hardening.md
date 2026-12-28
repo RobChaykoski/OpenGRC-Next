@@ -107,10 +107,13 @@ on the model guard plus the verifier.
   publishing images publicly.
 - **Secrets are environment variables.** For anything beyond a lab, use Docker
   secrets or your orchestrator's secret store.
-- **CSP still permits `unsafe-inline` and `unsafe-eval`.** Livewire and Alpine
-  require them today. Moving to nonces and Alpine's CSP build is a planned
-  project, not a config change; the trust center also loads two CDN scripts that
-  should be self-hosted first.
+- **CSP scripts use per-request nonces, but `unsafe-eval` and inline styles
+  remain.** Vite, Filament, and Livewire populate the response nonce on their
+  bootstrap scripts, and `script-src-attr 'none'` blocks inline event handlers.
+  Livewire/Filament's Alpine expression evaluator still requires
+  `'unsafe-eval'`; moving to Alpine's CSP build is a larger upstream-coupled
+  change. `style-src` still permits inline styles for Filament's dynamic
+  styling.
 
 ## Verifying a running deployment
 

@@ -114,8 +114,9 @@ that point at the record they replace.
 - Collection is read-only: `Http::grcReadOnly()` refuses anything but GET/HEAD
   and does not follow redirects. The one exception is a token-minting POST to a
   path fixed by connector code (ADR 0017).
-- Validation rules, findings, the evidence browser, and the PatchMon and Wazuh
-  connectors are built; scheduled collection is not.
+- Validation rules, findings, the evidence browser, the PatchMon and Wazuh
+  connectors, and hourly scheduled collection/validation/metrics are built
+  (`app/Console/Kernel.php`).
 - ADR 0072 adds explicit provenance/quality/integrity/classification metadata,
   `observed_at` separate from collection time, first-class `evidence_artifacts`
   stored on the private disk with a SHA-256, retention-policy references and
@@ -164,11 +165,20 @@ lists agents with `GET /agents` and reads one SCA summary per agent with
 `pass`/`fail`/`invalid` counts in the payload. A disconnected agent or an
 incomplete scan is Unknown; a policy failure is Failed.
 
+It can also ingest File Integrity Monitoring and Rootcheck scan evidence:
+`GET /syscheck/{agent_id}/last_scan` produces one `fim-compliance` record per
+agent and `GET /rootcheck/{agent_id}/last_scan` plus the outstanding-result count
+produces one `rootcheck-compliance` record per agent. Those two capabilities are
+optional and enabled by default; if the API user lacks `syscheck:read` or
+`rootcheck:read` (403/404), that capability is skipped for the run while SCA
+collection continues. Each capability can also be disabled on the source.
+
 Configure it with a read-only Wazuh user that has `agent:read` and `sca:read` on
-`agent:id:*`. Wazuh's default API certificate is self-signed for `localhost`, so
-the source needs a CA bundle (a PEM path on the OpenGRC host) and a certificate
-with a matching SAN. TLS verification is never disabled. The full runbook,
-including the certificate and RBAC commands, is
+`agent:id:*` (plus `syscheck:read` and `rootcheck:read` for the optional
+monitoring records). Wazuh's default API certificate is self-signed for
+`localhost`, so the source needs a CA bundle (a PEM path on the OpenGRC host) and
+a certificate with a matching SAN. TLS verification is never disabled. The full
+runbook, including the certificate and RBAC commands, is
 `docs/integrations/wazuh-evidence.md`.
 
 ### OpenMetadata source
@@ -294,6 +304,13 @@ rule and asset, marks drift when the status changes, and opens or resolves a
 finding. A missing value is Unknown and never closes a finding; only a passing
 check does. Supported operators: `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`,
 `not_in`, `contains`, `exists`, `missing`.
+
+The payload age fields (`reportAgeDays`, `scanAgeDays`) are a snapshot from when
+the measurement was captured. During validation the same measurement may be
+deduplicated for days, so the validator evaluates them against the record's
+`collected_at` at run time and also provides `evidenceAgeDays`. An old report
+therefore stops passing its age assertion even though its immutable payload has
+not changed.
 
 `opengrc:doctor` warns when an enabled source has no registered connector, has
 never run, or is older than `evidence.stale_after_days`.

@@ -699,7 +699,7 @@
         },
         {
             "name": "2026_12_03_190000_add_posture_inventory_fields",
-            "sha256": "a2f04ae9ce0ad4cc9956130e8f5ae0a560f09dc3f4d10d7d2cec8d1de763077d"
+            "sha256": "8faf31f5ce122bb2d4ab98bfceee5ea5fea9158d13c2434b05c5007c4c62b8f9"
         },
         {
             "name": "2026_12_03_210000_create_data_assets_table",
@@ -748,6 +748,18 @@
         {
             "name": "2026_12_27_140000_repair_mysql_migration_checksums",
             "sha256": "8d493421487e56cefc54a192c6c76645bfe5c59e5fdb17e6457a817afefc4bbe"
+        },
+        {
+            "name": "2026_12_27_150000_add_evidence_query_indexes",
+            "sha256": "c7b148e9f2c02e80029edc7b19204d72ff9988b270171a710182d67177e49478"
+        },
+        {
+            "name": "2026_12_27_160000_repair_postgres_posture_migration_checksum",
+            "sha256": "2a5c55d1881dd58bccdcddfc8e59c71f482ecafd0bb16ad994d9e9b06323e8b3"
+        },
+        {
+            "name": "2026_12_27_170000_use_json_for_notifications_data_on_postgres",
+            "sha256": "3cac896193512938fe7015c9bea645eb5cebce8584e28f59b52411cd13bf8676"
         }
     ]
 }

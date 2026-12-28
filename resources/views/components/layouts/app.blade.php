@@ -27,7 +27,7 @@
         @filamentScripts
         @vite('resources/js/app.js')
     </body>
-    <script>
+    <script @if (filled($cspNonce = \Illuminate\Support\Facades\Vite::cspNonce())) nonce="{{ $cspNonce }}" @endif>
         function riskColorGradient(value) {
             if (value < 0 || value > 25) {
                 return '#000000'; // Default to black for invalid values

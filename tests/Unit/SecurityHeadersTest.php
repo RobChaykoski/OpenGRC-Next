@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Vite;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -47,6 +48,30 @@ class SecurityHeadersTest extends TestCase
             'max-age=31536000; includeSubDomains',
             $response->headers->get('Strict-Transport-Security')
         );
+    }
+
+    #[Test]
+    public function it_uses_a_per_request_script_nonce_shared_with_vite(): void
+    {
+        $captured = null;
+        $middleware = new SecurityHeaders;
+        $request = Request::create('https://grc.example.com/app/login', 'GET');
+        $response = new Response('<html></html>', 200, ['Content-Type' => 'text/html']);
+
+        $result = $middleware->handle($request, function () use (&$captured, $response): Response {
+            $captured = Vite::cspNonce();
+
+            return $response;
+        });
+
+        $csp = (string) $result->headers->get('Content-Security-Policy');
+
+        $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-([A-Za-z0-9]{40})' 'unsafe-eval'/", $csp);
+        preg_match("/script-src 'self' 'nonce-([^']+)'/", $csp, $matches);
+
+        $this->assertSame($matches[1] ?? null, $captured);
+        $this->assertStringContainsString("script-src-attr 'none'", $csp);
+        $this->assertStringNotContainsString("script-src 'self' 'unsafe-inline'", $csp);
     }
 
     #[Test]

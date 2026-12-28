@@ -1,12 +1,15 @@
-# Wazuh SCA evidence
+# Wazuh evidence (SCA, FIM and Rootcheck)
 
 This is the operator runbook for the Wazuh connector, written for the test
 platform at `172.16.16.5`. It covers the read-only Wazuh user, TLS, the OpenGRC
 source, validation, deployment, and the screenshots worth taking.
 
 The connector reads Wazuh's **Security Configuration Assessment (SCA)** results
-from the manager API on port `55000`. It does not read the indexer, alerts, File
-Integrity Monitoring, rootcheck, or vulnerability detection.
+from the manager API on port `55000`, plus the last-scan summary for **File
+Integrity Monitoring (FIM)** and the **Rootcheck** scan/outstanding-finding
+counts when the read-only API user has those permissions. It does not read raw
+FIM file content, rootcheck logs, alerts, the indexer, or the indexer-only
+vulnerability-detector store.
 
 ## Deployment status (26 December 2026)
 
@@ -17,12 +20,12 @@ The pipeline is live on the pilot host:
 | Wazuh manager | `172.16.16.5:55000`, v4.14.11 |
 | API certificate | Self-signed with `CN=172.16.16.5`, SAN `IP:172.16.16.5,DNS:wazuh.local,DNS:wazuh,DNS:localhost`, expiring 30 March 2029 |
 | CA bundle on OpenGRC | `/var/www/html/storage/app/private/certs/wazuh-172.16.16.5.pem` (persistent `opengrc_storage` volume) |
-| Wazuh API user | `opengrc` with `opengrc_read` policy/role (`agent:read`, `sca:read` on `agent:id:*`); read-only |
+| Wazuh API user | `opengrc` with `opengrc_read` policy/role (`agent:read`, `sca:read` on `agent:id:*`); read-only. Add `syscheck:read` and `rootcheck:read` to collect the optional FIM and Rootcheck records (skipped cleanly while absent). |
 | OpenGRC source | `Wazuh 172.16.16.5`, id `4`, type `Wazuh`, enabled, primary control `CM-6`, timeout `30` |
 | Validation rule | id `1`, control `CM-6`, `sca-compliance`, severity `high`, version `1` |
 | First collection | 11 records created, 0 failed; 10 agents `failed`, 1 agent `unknown` (`no_sca_policy` for `Home-OPNFW.swocts.com`) |
 | First validation | 11 validations written, 10 findings opened (one per failing agent), 0 effective |
-| Schedule | daily at 05:15 (`opengrc:evidence:collect`), 05:45 (`opengrc:evidence:validate`), 05:50 (`opengrc:metrics:refresh`) |
+| Schedule | hourly at :15 (`opengrc:evidence:collect`), :45 (`opengrc:evidence:validate`), :50 (`opengrc:metrics:refresh`) |
 | Network access | UFW on the manager: SSH/443/1514/1515 from `172.16.16.0/24`; API 55000 only from OpenGRC `172.16.16.88`; SSH uses the dedicated `wazuh_ops_ed25519` key |
 
 The ten failing agents are real CIS baseline failures (`fail > 0`), not a
@@ -40,9 +43,16 @@ detail in the payload.
 |---|---|---|
 | `external_id` | `wazuh:sca:001` | Stable per agent |
 | `evidence_type` | `sca-compliance` | Used by validation rules |
-| `asset` | `web-01` | Wazuh agent name; matched to `Asset.name`, `hostname`, or `asset_tag` |
+| `asset` | `web-01` | Wazuh agent name; matched to `Asset.name`, `hostname`, `asset_tag`, or `endpoint_agent_id` |
 | `collected_at` | newest `end_scan` | The scan that produced the measurement |
 | `status` | `effective`, `failed`, `unknown` | See the rules below |
+
+The optional monitoring records follow the same per-agent shape:
+
+| Record | `external_id` | `evidence_type` | Payload summary | Status |
+|---|---|---|---|---|
+| FIM last scan | `wazuh:fim:001` | `fim-compliance` | `agent`, `agentActive`, `scanStartedAt`, `scanEndedAt`, `scanAgeDays`, `scanFresh` | `effective` when the agent is active and the scan is at most 2 days old; otherwise `unknown` |
+| Rootcheck scan | `wazuh:rootcheck:001` | `rootcheck-compliance` | `agent`, `agentActive`, `scanStartedAt`, `scanEndedAt`, `scanAgeDays`, `scanFresh`, `outstanding` | `failed` when `outstanding > 0`; `effective` when active, fresh and zero outstanding; `unknown` when inactive/stale/no scan |
 
 Status rules:
 
@@ -54,6 +64,11 @@ Status rules:
 | Every policy is complete with `fail = 0`, `invalid = 0`, `pass = total_checks` | `effective` |
 | No SCA policy on the agent | `unknown`, reason `no_sca_policy` |
 | SCA endpoint fails for one agent | `unknown`, reason `sca_unavailable`; the rest of the fleet continues |
+
+`scanAgeDays` in a stored payload is a capture-time snapshot. Validation
+recomputes `scanAgeDays` and `reportAgeDays` from the record's `collected_at` at
+evaluation time and also exposes `evidenceAgeDays`, so a deduplicated old
+measurement stops passing its freshness assertion when it ages out.
 
 Payload shape:
 
@@ -90,11 +105,18 @@ Payload shape:
 
 ## 1. Create a read-only Wazuh API user
 
-Do not use an administrator account in OpenGRC. The connector needs exactly two
-actions on all agents:
+Do not use an administrator account in OpenGRC. The connector needs two read
+actions on all agents for SCA, plus two optional read actions for monitoring:
 
 - `agent:read` — list agents and their status
 - `sca:read` — read SCA summaries
+- `syscheck:read` — optional: read FIM last-scan timestamps
+- `rootcheck:read` — optional: read Rootcheck last scan and outstanding count
+
+When the optional actions are absent the connector sees a 403 and skips that
+capability for the run; SCA evidence still collects normally. The source form
+also has `collect_fim` and `collect_rootcheck` toggles if you want to keep the
+permissions but disable one capability.
 
 ### Dashboard
 
@@ -104,7 +126,7 @@ actions on all agents:
 {
   "name": "opengrc_read",
   "policy": {
-    "actions": ["agent:read", "sca:read"],
+    "actions": ["agent:read", "sca:read", "syscheck:read", "rootcheck:read"],
     "resources": ["agent:id:*"],
     "effect": "allow"
   }
@@ -127,7 +149,7 @@ TOKEN=$(curl -sk -u '<admin-user>:<admin-password>' \
 # 1. Policy
 curl -sk -X POST "https://172.16.16.5:55000/security/policies" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"name":"opengrc_read","policy":{"actions":["agent:read","sca:read"],"resources":["agent:id:*"],"effect":"allow"}}'
+  -d '{"name":"opengrc_read","policy":{"actions":["agent:read","sca:read","syscheck:read","rootcheck:read"],"resources":["agent:id:*"],"effect":"allow"}}'
 
 # 2. Role
 curl -sk -X POST "https://172.16.16.5:55000/security/roles" \
@@ -410,6 +432,11 @@ Run these against a lab agent before trusting the source in production.
 | SCA endpoint error | Revoke `sca:read` for one agent group | `unknown`, reason `sca_unavailable`, other agents unaffected |
 | Token expiry | Lower `auth_token_exp_timeout` to 60s and collect a large fleet | Connector re-authenticates and completes |
 | Pagination | More than 500 agents | Every agent is read; a truncated list fails loudly |
+| FIM monitoring | `syscheck:read` granted, recent FIM scan | `fim-compliance` record, `effective`, `scanFresh = true` |
+| FIM permission missing | Remove `syscheck:read` | FIM skipped for the run (no failing records); SCA still collected |
+| Rootcheck failure | An outstanding rootcheck result on a lab agent | `rootcheck-compliance` record, `failed`, `outstanding > 0` |
+| Rootcheck clean | No outstanding results and a fresh scan | `rootcheck-compliance` record, `effective`, `outstanding = 0` |
+| Stale monitoring scan | Stop FIM/Rootcheck scans for >2 days | `fim-compliance` / `rootcheck-compliance` becomes `unknown`, `scanFresh = false` |
 | Wrong password | Change the source password | Job fails with `401`, no evidence written |
 | Wrong CA / hostname | Use the default certificate with the IP URL | Job fails with a TLS error; no `verify=false` escape |
 | API down | Stop `wazuh-manager` | Job fails; old evidence remains and `opengrc:doctor` reports staleness |
@@ -447,11 +474,11 @@ list shows both `effective` and `failed`, plus one disconnected agent for
 
 - Run a queue worker; the UI action queues a job. `queue:restart` after every
   deploy so workers do not keep old connector code in memory.
-- The application scheduler now runs collection daily at 05:15 for every enabled
-  source, validation at 05:45 and metrics refresh at 05:50. The scheduler lives
-  in `app/Console/Kernel.php`; no external cron entry is required beyond
-  running Laravel's scheduler. If you want a shorter interval, add a separate
-  cron entry that calls `php artisan opengrc:evidence:collect`:
+- The application scheduler runs collection hourly at :15 for every enabled
+  source, validation at :45 and metrics refresh at :50. The scheduler lives in
+  `app/Console/Kernel.php`; no external cron entry is required beyond running
+  Laravel's scheduler. If you want a different interval, add a separate cron
+  entry that calls `php artisan opengrc:evidence:collect`:
 
   ```cron
   */30 * * * * cd /var/www/opengrc && php artisan opengrc:evidence:collect >> storage/logs/evidence.log 2>&1
@@ -477,6 +504,8 @@ list shows both `effective` and `failed`, plus one disconnected agent for
 | `401 Unauthorized` on collection | Wrong password, token expired and re-auth failed | Verify the read-only user with `curl`; re-enter the password |
 | `403 Forbidden` on `/sca/...` | User lacks `sca:read` | Fix the Wazuh role/policy |
 | `403` on `/agents` | User lacks `agent:read` | Fix the Wazuh role/policy |
+| Monitoring records absent, job succeeds | User lacks `syscheck:read` / `rootcheck:read`, or the source toggles are off | Add the read action to the policy and re-run; no FIM/rootcheck records are expected while absent |
+| `unknown` monitoring record with `fim_unavailable` / `rootcheck_unavailable` | Endpoint error other than a permission denial | Check the Wazuh manager logs and agent status; the rest of the fleet continues |
 | `0` agents | Wrong API, filtered user, or empty manager | Check `/agents` with the same user; the connector writes an `unknown` inventory record instead of a false pass |
 | All records `unknown`, `no_sca_policy` | SCA is not configured on the agents | Enable SCA on the agent group |
 | All records `unknown`, `sca_unavailable` | SCA endpoint error or agent not active | Check the agent status and `wazuh-manager` logs |
@@ -500,11 +529,21 @@ list shows both `effective` and `failed`, plus one disconnected agent for
 
 Not implemented in this slice:
 
-- Vulnerability detector results (`/vulnerability/{agent_id}`) for RA-5.
-- File Integrity Monitoring and rootcheck summaries.
+- Vulnerability detector results for RA-5. Wazuh 4.14's manager API has no
+  `/vulnerability/{agent_id}` endpoint; vulnerability findings live in the
+  Wazuh indexer (`wazuh-states-vulnerabilities-*`) and would need a separate
+  read-only indexer connection and credentials.
+- Raw FIM diffs and Rootcheck logs. Only last-scan timestamps, freshness and the
+  outstanding Rootcheck count are stored; file paths, hashes and log text are
+  not copied.
+- Syscollector package inventory (`/syscollector/{agent_id}/packages`). PatchMon
+  already supplies package counts and update state; pulling full package lists
+  would multiply per-agent request and payload size.
 - Alert and detection-coverage summaries from the indexer.
 - Per-policy validation rules (the aggregate `fail` covers all policies).
-- Scheduled collection inside Laravel (use cron for now).
+- Rate-limited concurrency for very large fleets: collection is sequential, and
+  each enabled monitoring capability adds up to one or two GETs per agent.
+  Disable a capability on the source for a large fleet or use `max_agents`.
 
 The Wazuh connector is registered for `EvidenceSourceType::Wazuh`; `opengrc:doctor`
 will treat a Wazuh source without this code as an operator error rather than

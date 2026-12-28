@@ -315,6 +315,69 @@ class ContinuousValidationTest extends TestCase
         $this->assertSame(1, Finding::query()->count());
     }
 
+    #[Test]
+    public function age_assertions_use_the_collection_time_not_a_frozen_payload_value(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-27T12:00:00Z'));
+
+        $control = $this->control('SI-2');
+        [$source, $job] = $this->sourceAndJob();
+        $asset = $this->asset('web-01');
+
+        $rule = ControlValidationRule::create([
+            'control_id' => $control->getKey(),
+            'source_id' => $source->getKey(),
+            'definition' => [
+                'match' => ['evidence_type' => 'patch-compliance'],
+                'assert' => [
+                    ['path' => 'reportAgeDays', 'op' => 'lt', 'value' => 2],
+                    ['path' => 'evidenceAgeDays', 'op' => 'eq', 'value' => 10],
+                ],
+            ],
+            'severity' => EvidenceSeverity::High,
+            'enabled' => true,
+            'version' => 1,
+        ]);
+
+        $this->ingest(
+            $source,
+            $job,
+            $control,
+            $asset,
+            ['securityUpdates' => 0, 'reportAgeDays' => 0],
+            '2026-12-17T12:00:00Z',
+        );
+
+        $run = app(ControlValidator::class)->validateRule($rule);
+        $validation = ControlValidation::query()->sole();
+
+        $this->assertSame(1, $run->failed);
+        $this->assertSame(ControlStatus::Failed, $validation->status);
+        $this->assertSame(10, $validation->result['checks'][0]['actual']);
+        $this->assertSame(10, $validation->result['checks'][1]['actual']);
+        $this->assertSame('failed', $validation->result['checks'][0]['result']);
+    }
+
+    #[Test]
+    public function it_validates_the_newest_collection_when_records_arrive_out_of_order(): void
+    {
+        $control = $this->control('SI-2');
+        [$source, $job] = $this->sourceAndJob();
+        $asset = $this->asset('web-01');
+        $rule = $this->rule($control, $source);
+
+        // The newer collection is inserted first; an older measurement arriving
+        // later must not replace it just because it has a higher row id.
+        $this->ingest($source, $job, $control, $asset, $this->passingPayload(), '2026-12-18T09:00:00Z');
+        $this->ingest($source, $job, $control, $asset, $this->failingPayload(), '2026-12-17T09:00:00Z');
+
+        $run = app(ControlValidator::class)->validateRule($rule);
+
+        $this->assertSame(1, $run->effective);
+        $this->assertSame(0, $run->failed);
+        $this->assertSame(ControlStatus::Effective, ControlValidation::query()->sole()->status);
+    }
+
     protected function control(string $code, ?User $owner = null): Control
     {
         return Control::factory()->create([
