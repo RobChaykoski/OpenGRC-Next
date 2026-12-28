@@ -24,7 +24,7 @@ newest release that satisfies the three conditions together.
 
 | Tier | Component | Floor | Tested against | Notes |
 |---|---|---|---|---|
-| Runtime | PHP | 8.4 | 8.4, 8.5 | 8.3 and below are unsupported; Laravel 13 requires 8.4+. PHP 8.4 active support ends 31 Dec 2026; security fixes continue to 31 Dec 2028 |
+| Runtime | PHP | 8.4 | 8.4, 8.5, 8.6 | 8.3 and below are unsupported; Laravel 13 requires 8.4+. PHP 8.4 active support ends 31 Dec 2026; security fixes continue to 31 Dec 2028. The production and test container images run PHP 8.6 |
 | Runtime | Composer | 2.11 | 2.11 | Composer 2.9 and older are out of security support |
 | Runtime | Node.js | 22.12 | 24 LTS, 26 LTS | Node 20 reached EOL on 30 Apr 2026. Node 22 is in maintenance until 30 Apr 2027, Node 24 until 30 Apr 2028, and Node 26 is Active LTS until 30 Apr 2029 |
 | Runtime | npm | 10 | 11 | npm 9 shipped with EOL Node 20; Node 22.12+ bundles npm 10+ |
@@ -70,7 +70,9 @@ job now run MySQL 8.4. The review also fixed two MySQL-only migration issues
 MySQL CI preset back onto SQLite. CI actions were moved to Node 24-compatible
 releases after GitHub removed the Node 20 Actions runtime: checkout v7, cache
 v6, upload-artifact v7, setup-node v7, setup-buildx v4, build-push v7 and
-Trivy action v0.36.0.
+Trivy action v0.36.0. PHP 8.6 was added to the test matrix and both container
+images after a full suite pass on PHP 8.6.1 and successful image builds on
+PHP 8.6.
 
 Extensions marked required in `versions.yaml` must be present or the application
 will fail in ways that look like application bugs. `php artisan opengrc:doctor`

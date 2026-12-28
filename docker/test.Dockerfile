@@ -4,7 +4,7 @@
 # mounts the working tree so you can run the suite in a container without
 # installing PHP, Composer, or extensions on the host.
 
-FROM php:8.4-cli
+FROM php:8.6-cli
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git \

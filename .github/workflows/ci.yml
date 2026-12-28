@@ -22,7 +22,7 @@ jobs:
       matrix:
         # The floor is what we support; the next minor is what we are about to
         # support. Testing both is how a framework upgrade stops being a surprise.
-        php: ['8.4', '8.5']
+        php: ['8.4', '8.5', '8.6']
 
     steps:
       - uses: actions/checkout@v7
