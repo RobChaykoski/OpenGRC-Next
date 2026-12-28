@@ -5,8 +5,30 @@ non-human identity register, purpose and ownership; OpenBao owns the secret
 value. OpenGRC reads **KV v2 metadata only** (see
 `docs/integrations/openbao.md` and ADR 0029).
 
-This runbook describes the single-node pilot deployment on `pve3`. It replaces
-the retired Infisical VM.
+## Current runtime (updated 28 December 2026, 22:25 UTC)
+
+OpenBao is currently served by the Docker container `openbao` on **CT111 / NGXPM**
+(`172.16.16.11:8200`), deployed from `/opt/openbao`:
+
+- `docker-compose.yml` builds `openbao:local`, binds `172.16.16.11:8200:8200`,
+  runs read-only with dropped capabilities, and mounts `/opt/openbao/openbao.hcl`,
+  `/opt/openbao/tls`, and `/opt/openbao/raft`.
+- `/opt/openbao/secrets/` holds the init payload, unseal keys, OpenGRC metadata
+  token and raft backup token (mode-restricted root files).
+- DNS `openbao.swocts.com` resolves to `172.16.16.11` on both TechDNS servers; TLS
+  verification succeeds for the API (`https://openbao.swocts.com:8200/v1/sys/health`).
+- The earlier VM `1038` deployment on `pve3` (`172.16.16.90`) was stopped when
+  the container was cut over and is left `onboot=0` as a rollback copy. Do not
+  start it while DNS points at CT111; both copies share the same Raft cluster ID
+  and would cause a split-brain write divergence.
+- The `pve3` cron `/usr/local/sbin/openbao-backup.sh` and the OpenGRC
+  `OPENBAO_URL=https://openbao.swocts.com:8200` wiring continue to work through
+  the container endpoint. The offline copy of the root token, recovery shares
+  4-5, metadata token and raft backup token remains in `/root/openbao-offline/`
+  on `pve3` (mode 600).
+
+The rest of this runbook records the original VM deployment details and remains
+useful for recovery/rollback. Prefer the container runtime while it is active.
 
 ## Host
 
