@@ -35,6 +35,13 @@ class EstatePageTest extends TestCase
     #[Test]
     public function the_estate_control_plane_joins_cmdb_catalog_and_integrations_without_secrets(): void
     {
+        config([
+            'services.authentik.base_url' => 'https://auth.example.test',
+            'services.authentik.client_id' => 'opengrc',
+            'services.openbao.base_url' => 'https://secrets.example.test:8200',
+            'services.openbao.token' => 'metadata-token',
+        ]);
+
         $editor = User::factory()->create(['role' => UserRole::Editor]);
 
         Asset::create([
@@ -53,6 +60,18 @@ class EstatePageTest extends TestCase
             'configuration' => [
                 'base_url' => 'https://wazuh.test:55000',
                 'password' => 'do-not-render-this-secret',
+            ],
+            'health_status' => EvidenceSourceHealth::Healthy,
+            'last_successful_at' => now(),
+        ]);
+
+        EvidenceSource::create([
+            'name' => 'OpenMetadata (production)',
+            'type' => EvidenceSourceType::OpenMetadata,
+            'enabled' => true,
+            'configuration' => [
+                'base_url' => 'https://catalog.example.test/api',
+                'token' => 'catalog-reader-token',
             ],
             'health_status' => EvidenceSourceHealth::Healthy,
             'last_successful_at' => now(),
@@ -93,7 +112,12 @@ class EstatePageTest extends TestCase
             ->assertSee('25%')
             ->assertSee('OpenBao')
             ->assertSee('Forgejo')
-            ->assertDontSee('do-not-render-this-secret');
+            ->assertSee('https://auth.example.test')
+            ->assertSee('https://secrets.example.test:8200/ui/')
+            ->assertSee('https://catalog.example.test')
+            ->assertDontSee('do-not-render-this-secret')
+            ->assertDontSee('catalog-reader-token')
+            ->assertDontSee('metadata-token');
     }
 
     #[Test]

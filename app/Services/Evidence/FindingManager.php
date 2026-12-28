@@ -124,7 +124,7 @@ class FindingManager
             ?? data_get($record->payload, 'host.friendlyName')
             ?? data_get($record->payload, 'host.hostname')
             ?? data_get($record->payload, 'host.name')
-            ?? $record->external_id;
+            ?? ($record->evidence_type === 'patch-policy' ? 'PatchMon patch policies' : $record->external_id);
 
         return "{$prefix}{$host} {$this->evidenceLabel($record->evidence_type)} check failed";
     }

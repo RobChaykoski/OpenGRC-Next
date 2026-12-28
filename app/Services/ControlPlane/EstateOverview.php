@@ -334,6 +334,10 @@ final class EstateOverview
         $wazuh = $sourceStatus(EvidenceSourceType::Wazuh);
         $patchmon = $sourceStatus(EvidenceSourceType::Patchmon);
         $network = $sourceStatus(EvidenceSourceType::NetworkPosture);
+        $authentikUrl = $this->safeHttpUrl(config('services.authentik.base_url'));
+        $openBaoBase = $this->safeHttpUrl(config('services.openbao.base_url'));
+        $openBaoUrl = $openBaoBase !== null ? rtrim($openBaoBase, '/').'/ui/' : null;
+        $metadataUrl = $this->openMetadataUrl();
 
         return array_values(array_filter([
             [
@@ -343,7 +347,7 @@ final class EstateOverview
                 'status' => $authentik ? __('pages.estate.platform_status.configured') : __('pages.estate.platform_status.not_connected'),
                 'tone' => $authentik ? 'success' : 'warning',
                 'detail' => $authentik ? __('pages.estate.platforms.authentik_ready') : __('pages.estate.platforms.not_configured'),
-                'url' => null,
+                'url' => $authentikUrl,
             ],
             [
                 'key' => 'openbao',
@@ -354,7 +358,7 @@ final class EstateOverview
                 'detail' => $openBao
                     ? __('pages.estate.platforms.openbao_ready', ['count' => $identities['with_reference'] ?? 0])
                     : __('pages.estate.platforms.openbao_missing'),
-                'url' => null,
+                'url' => $openBaoUrl,
             ],
             [
                 'key' => 'opnsense',
@@ -374,7 +378,7 @@ final class EstateOverview
                 'detail' => $catalog['configured'] ?? false
                     ? __('pages.estate.platforms.catalog_ready', ['services' => $catalog['services'], 'tables' => number_format($catalog['tables'])])
                     : $metadata['detail'],
-                'url' => DataPosture::getUrl(),
+                'url' => $metadataUrl ?? DataPosture::getUrl(),
             ],
             [
                 'key' => 'wazuh',
@@ -404,5 +408,40 @@ final class EstateOverview
                 'url' => null,
             ],
         ]));
+    }
+
+    private function openMetadataUrl(): ?string
+    {
+        $source = EvidenceSource::query()
+            ->where('type', EvidenceSourceType::OpenMetadata)
+            ->first();
+
+        $configuration = $source?->configuration;
+        $baseUrl = is_array($configuration) ? ($configuration['base_url'] ?? null) : null;
+
+        if (! is_string($baseUrl) || trim($baseUrl) === '') {
+            return null;
+        }
+
+        $ui = (string) preg_replace('#/api(?:/v1)?/?$#i', '', rtrim(trim($baseUrl), '/'));
+
+        return $this->safeHttpUrl($ui);
+    }
+
+    private function safeHttpUrl(mixed $value): ?string
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        $url = trim($value);
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+
+        if (! in_array($scheme, ['http', 'https'], true)
+            || filter_var($url, FILTER_VALIDATE_URL) === false) {
+            return null;
+        }
+
+        return $url;
     }
 }
