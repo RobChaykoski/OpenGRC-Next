@@ -14,15 +14,17 @@ console; OpenGRC reads it only through the read-only connector described in
 | VM | `1091`, name `OpenMetadata` |
 | Resources | 8 vCPU, 24 GiB RAM, 100 GiB disk, `FasterContainers` |
 | Address | `172.16.16.89/24`, gateway `172.16.16.16` |
+| Internal DNS | `openmetadata.swocts.com → 172.16.16.89` on TechDNS1/2 (`172.16.16.36`, `172.16.16.46`) |
 | OS | Ubuntu 24.04 cloud image, Docker 29, Compose v5 |
 | Version | OpenMetadata 2.1.2 (`docker.getcollate.io/openmetadata/server:2.1.2`) |
-| Console/API | `https://172.16.16.89/` and `https://172.16.16.89/api` (certificate also covers `openmetadata.swocts.com`, which is not yet in DNS) |
-| Access | UFW allows 22/80/443 only from `172.16.16.0/24` |
+| Console/API | `https://openmetadata.swocts.com/` and `https://openmetadata.swocts.com/api` |
+| TLS | Let's Encrypt certificate via Cloudflare DNS-01, renewed by `certbot.timer` |
+| Access | UFW allows 22/80/443 only from `172.16.16.0/24`; no public DNS A record |
 
 The service is internal-only. Ports `8585` (server), `8586` (admin/health),
 `8080` (Airflow API), `5432` and `9200` are bound to `127.0.0.1` or only on the
 Docker network; only Nginx on 80/443 is published. `opengrc-prod` reaches the
-API at `https://172.16.16.89/api` with TLS verification against the private CA.
+API at `https://openmetadata.swocts.com/api` using normal system CA trust.
 
 `FasterContainers` was 92% after allocating the VM disk, then dropped to
 64.53% on 28 Dec 2026 after removing Nextcloud's stale unused 200 GiB disk and
@@ -39,17 +41,19 @@ The stack lives in `/opt/openmetadata/docker-compose.yml` and runs:
 - Elasticsearch 9.3.0 with X-Pack security enabled and a generated password;
 - the OpenMetadata server and migration job, plus the Airflow 3 ingestion
   service;
-- Nginx on the VM terminating TLS with a private CA certificate at
-  `/opt/openmetadata/certs/server.crt` (SANs include `172.16.16.89`,
-  `127.0.0.1`, `openmetadata.swocts.com`, `openmetadata`, `localhost`).
+- Nginx on the VM terminating public ACME TLS with the Let's Encrypt
+  certificate at `/etc/letsencrypt/live/openmetadata.swocts.com/`. The old
+  private CA remains at `/opt/openmetadata/certs/` and its Nginx config backup
+  is `/etc/nginx/sites-available/openmetadata.bak-private-ca-20261228`.
 
 Hardening applied on first boot:
 
-- the default `admin` password for `admin@swocts.com` was rotated; the new
-  password is in `/opt/openmetadata/secrets/admin-password.txt` (mode 600,
-  root-only);
-- self-signup is disabled, registration is restricted to `swocts.com`, and
-  `admin@swocts.com` is the only basic-auth administrator;
+- the initial basic `admin` password for `admin@swocts.com` was rotated, then
+  basic authentication was replaced with Authentik OIDC; the old local password
+  is retained only in `/opt/openmetadata/secrets/admin-password.txt` for the
+  rollback path;
+- self-signup is disabled, and admin access is limited to `admin@swocts.com`
+  and `rob@swocts.com` with sign-in domains restricted to `swocts.com`;
 - JWT signing uses a generated RSA key pair
   (`/opt/openmetadata/secrets/private_key.der` and `public_key.der`), not the
   image defaults;
@@ -57,14 +61,84 @@ Hardening applied on first boot:
   `/opt/openmetadata/.env` (mode 600, root-only);
 - session cookies are forced secure and HSTS is enabled at the application.
 
-The admin password and bot token must not be posted in tickets or chat. Read
-them from the VM when needed:
+The bot token, Authentik client secret and service secrets must not be posted
+in tickets or chat. Read them from the owning host when needed:
 
 ```bash
 ssh openmetadata
-sudo cat /opt/openmetadata/secrets/admin-password.txt
 sudo cat /opt/openmetadata/secrets/opengrc-bot-token.txt
+# OIDC client credentials are in /opt/openmetadata/.env and on ocr-prod at
+# /home/rchaykoski/authentik/openmetadata-oidc-client.json (mode 600).
 ```
+
+## Authentik OIDC
+
+OpenMetadata uses Authentik as its only interactive login:
+
+- Authentik provider **OpenMetadata** (`pk=12`, confidential client, authorization
+  code + refresh token) and application **openmetadata**;
+- redirect URI: `https://openmetadata.swocts.com/callback`;
+- discovery: `https://auth.swocts.com/application/o/openmetadata/.well-known/openid-configuration`;
+- application policy binding to group `swocts-platform-admins`, matching
+  GoPhish; a user outside the group cannot complete sign-in;
+- a provider-specific `email` scope mapping named **OpenMetadata email
+  verified** supplies `email_verified: true`; default Authentik mappings emit
+  `false`, which OpenMetadata rejects for administrator-managed accounts;
+- server env: `AUTHENTICATION_PROVIDER=custom-oidc`,
+  `AUTHENTICATION_*`/`OIDC_*` pointing at Authentik, `SECURITY_CONFIG_SOURCE=ENV`
+  so compose is authoritative, and `AUTHENTICATION_PUBLIC_KEYS` containing
+  Authentik's JWKS plus the server's own JWKS for bot tokens.
+
+`rob@swocts.com` was pre-created as an OpenMetadata admin and `admin@swocts.com`
+already existed, so existing-account OIDC matching works with self-signup off.
+The OIDC flow was verified headlessly with Edge: `Sign in with Authentik` →
+Authentik username/password → consent → OpenMetadata home as
+`authentik Default Admin` (`admin@swocts.com`). The `swocts` Authentik user has
+TOTP enrolled and was not used for an automated login.
+
+Authentik backup before this change:
+`/home/rchaykoski/authentik/authentik-db-before-openmetadata-oidc-20261228.sql`.
+Its admin password and OIDC client record are root/owner-only on the respective
+hosts.
+
+### Break-glass rollback to basic auth
+
+Assets saved on the OpenMetadata VM before the OIDC switch:
+
+- `/opt/openmetadata/docker-compose.yml.bak-basic-auth-20261228`
+- `/opt/openmetadata/.env.bak-basic-auth-20261228`
+- `/opt/openmetadata/backups/openmetadata-db-before-oidc-20261228.sql.gz`
+
+To recover access if Authentik is unavailable:
+
+```bash
+cd /opt/openmetadata
+sudo cp docker-compose.yml.bak-basic-auth-20261228 docker-compose.yml
+sudo cp .env.bak-basic-auth-20261228 .env
+sudo docker compose run --rm openmetadata-server ./bootstrap/openmetadata-ops.sh remove-security-config --force
+sudo docker compose up -d --force-recreate openmetadata-server
+```
+
+Then sign in with `admin@swocts.com` and the password in
+`/opt/openmetadata/secrets/admin-password.txt`. Re-apply the OIDC compose/env
+changes and restart the server after Authentik is healthy again.
+
+## Internal DNS and certificate
+
+Both internal Technitium servers (TechDNS1 `172.16.16.36` and TechDNS2
+`172.16.16.46`) answer the authoritative `swocts.com` zone. The
+`openmetadata.swocts.com` A record points to `172.16.16.89` on both. The
+Technitium admin credentials were reset during this change and the resulting
+password is in `/root/techdns-admin-password.txt` on `pve3` (mode 600); the
+previous auth files are kept as `auth.config.bak-20261228` in each container's
+config volume.
+
+The VM's Nginx certificate is issued by Let's Encrypt using the Cloudflare
+DNS-01 challenge. Cloudflare credentials are in
+`/etc/letsencrypt/cloudflare.ini` on the OpenMetadata VM (mode 600). Certbot's
+system timer renews the certificate and
+`/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh` reloads Nginx. The
+renewal dry run succeeded on 28 Dec 2026. No public DNS record is required.
 
 ## OpenGRC source
 
@@ -72,10 +146,10 @@ OpenGRC has evidence source **7, `OpenMetadata (production)`**, with:
 
 | Field | Value |
 |---|---|
-| API base URL | `https://172.16.16.89/api` |
+| API base URL | `https://openmetadata.swocts.com/api` |
 | Bot | `OpenGRCReader` / `opengrcreader` (`opengrc-reader@swocts.com`) |
 | Token | 90-day JWT, stored encrypted by OpenGRC and also at `/opt/openmetadata/secrets/opengrc-bot-token.txt` on the VM; expires around 2027-03-28 |
-| CA bundle | `/var/www/html/storage/app/private/certs/openmetadata-ca.pem` inside the OpenGRC app container (persistent `opengrc_storage` volume) |
+| CA bundle | None; the API uses a publicly trusted Let's Encrypt certificate |
 | Timeout | 20 seconds |
 
 The catalog is currently empty, so collection writes one
@@ -92,6 +166,11 @@ docker compose exec -T -e HOME=/tmp app php artisan opengrc:evidence:collect --s
 docker compose exec -T -e HOME=/tmp app php artisan opengrc:evidence:collect --source=7
 ```
 
+The old private CA copy
+`/var/www/html/storage/app/private/certs/openmetadata-ca.pem` may be removed
+from the OpenGRC storage volume once no rollback to the private-CA deployment is
+needed.
+
 ## Operations
 
 ```bash
@@ -104,14 +183,13 @@ sudo nginx -t && sudo systemctl reload nginx
 ```
 
 The VM boots on start (`onboot=1`), Docker is enabled, containers use
-`restart: unless-stopped`, and Nginx is enabled. A reboot on 28 December 2026
-was used to load the pending kernel update and verify the stack, TLS and the
-OpenGRC source returned after boot.
+`restart: unless-stopped`, and Nginx is enabled. Reboots on 28 December 2026
+verified the stack, TLS and OpenGRC source after boot.
 
 ### Backup
 
-At minimum, dump the OpenMetadata database and preserve the private CA and
-secrets:
+At minimum, dump the OpenMetadata database and preserve certificates, secrets
+and `.env`:
 
 ```bash
 cd /opt/openmetadata
@@ -128,18 +206,14 @@ relying on it.
 
 The service is not a dependency of OpenGRC; disabling source 7 stops catalog
 evidence collection without affecting the console. To remove the deployment,
-disable the source in OpenGRC, stop and back up VM 1091, then remove the VM and
-its `FasterContainers` disk during a maintenance window.
+disable the source in OpenGRC, stop and back up VM 1091, then remove the VM, its
+`FasterContainers` disk and the internal DNS A record during a maintenance
+window. Delete the Authentik provider/application and policy binding as well.
 
 ## Remaining follow-ups
 
-1. Move the console login to Authentik OIDC/SSO and remove or tightly control
-   the basic-auth administrator; OpenMetadata cannot use Basic Auth and SSO at
-   the same time, so test the break-glass basic path first.
-2. Configure OpenMetadata ingestion connectors for the real data estate (and
+1. Configure OpenMetadata ingestion connectors for the real data estate (and
    keep their credentials in a secrets manager/OpenBao rather than this VM).
-3. Add `openmetadata.swocts.com` to internal DNS if the hostname is preferred
-   over the IP; the certificate SAN already covers it.
-4. Consider an NPM front door or private CA distribution for browser users;
-   OpenGRC already trusts the private CA through the bundle above.
-5. Add backup/monitoring jobs and watch `FasterContainers` capacity.
+2. Add backup/monitoring jobs and watch `FasterContainers` capacity.
+3. Remove the old private-CA certificate files and unused OpenGRC CA bundle
+   once the OIDC/Let's Encrypt deployment is no longer expected to roll back.
