@@ -152,30 +152,41 @@ OpenGRC has evidence source **7, `OpenMetadata (production)`**, with:
 | CA bundle | None; the API uses a publicly trusted Let's Encrypt certificate |
 | Timeout | 20 seconds |
 
-The catalog now contains the `OpenMetadata Catalog PostgreSQL` service
-(self-catalog baseline): 301 tables and 2,838 columns ingested from the
-OpenMetadata metadata database. No table owners or classification tags were
-assigned, so OpenGRC records `catalog-governance` as **Failed** with 0% owner
-and classification coverage; this is a real governance gap, not an integration
-error. Configure ingestion for the business data stores before expecting useful
-DSPM ownership/classification metrics.
+OpenGRC currently receives two `catalog-governance` services:
+
+| Service | Tables | Columns | Owner | Classification | Status |
+|---|---:|---:|---:|---:|---|
+| `OpenMetadata Catalog PostgreSQL` | 301 | 2,838 | 0% | 0% | Failed |
+| `OpenCyberRange Lab PostgreSQL` | 203 | 2,207 | 0% | 0% | Failed |
+
+No table owners or classification tags have been curated yet, so these are
+honest governance findings, not integration errors. Configure ownership and
+classification in OpenMetadata (or map tags to OpenGRC) before expecting green
+DSPM metrics.
 
 ### Catalog ingestion
 
-- The one-off/CLI ingestion workflow is
+- The self-catalog workflow is
   `/opt/openmetadata/ingestion-workflows/openmetadata-postgres.yaml` (mode 600;
   it contains the bot token and OpenMetadata DB password). Keep it root-only.
 - The `OpenGRCReader` bot user was granted `IngestionBotRole` so it can create
-  and update the service and assets.
-- A daily cron runs the ingestion at 03:00 UTC:
+  and update services and assets.
+- A daily cron runs the self-catalog ingestion at 03:00 UTC:
   `/etc/cron.d/openmetadata-ingestion` logs to
   `/var/log/openmetadata-ingestion.log`. The initial run processed 384 records
   (380 assets) with 0 errors.
-- `ocr-prod` labdb was not connected: its `ocr-pg-gateway` intentionally
-  restricts TCP 5432 to `172.16.16.44/32`. Do not widen that allowlist without
-  an explicit owner decision. For future business databases, create a
-  read-only login (for example `openmetadata_reader`, `default_transaction_read_only
-  = on`) and a separate workflow after the source is approved.
+- **OpenCyberRange labdb** was cataloged through the existing read-only
+  `openmetadata_reader` role (`default_transaction_read_only = on`; CONNECT and
+  USAGE on `public`, SELECT on the 134 public tables/views). The password is in
+  `/home/rchaykoski/openmetadata-ocr-db-password.txt` (mode 600) on `ocr-prod`.
+  Because `ocr-pg-gateway` intentionally allows only `172.16.16.44/32`, the
+  ingestion workflow was run once from `ocr-dev` (the allowed host) against
+  `172.16.16.41:5432`; it processed 509 records with 0 errors. The workflow
+  uses a read-only login and fetches metadata only.
+- The OCR labdb workflow is not scheduled; refresh it by rerunning the same
+  ingestion command from `ocr-dev` (or revisit the gateway allowlist through an
+  explicit production change). For additional business databases, create a
+  similarly scoped read-only role and workflow after owner approval.
 
 Run a collection from the OpenGRC host:
 
@@ -239,8 +250,10 @@ window. Delete the Authentik provider/application and policy binding as well.
    stores (read-only roles; keep credentials in a secrets manager/OpenBao where
    possible). `ocr-prod` labdb needs an explicit allowlist decision first.
 2. Add monitoring/alerting for `FasterContainers` capacity and backup failure.
-3. Review the OpenGRC asset register (currently 0 assets against 19 discovered
-   hosts) and assign owners/criticality for in-scope systems.
+3. Connect a discovery scan source: the OpenGRC asset register has 19 assets,
+   all provisionally owned by `rob@swocts.com` and active, but
+   `assets.coverage` remains `0/19` because the metric counts assets with a
+   fresh discovery capture and no discovery source is connected.
 4. Enrol MFA for the OpenGRC `admin@swocts.com` account.
 5. Remove the old private-CA certificate files and unused OpenGRC CA bundle
    once the OIDC/Let's Encrypt deployment is no longer expected to roll back.
