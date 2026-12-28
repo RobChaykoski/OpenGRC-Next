@@ -19,6 +19,7 @@ return [
         'posture_inventory' => 'Host posture inventory',
         'network_posture' => 'Network posture',
         'catalog_governance' => 'Catalog governance',
+        'catalog_inventory' => 'Catalog inventory',
         'phishing_campaign' => 'Phishing campaign',
         'stig' => 'STIG validation',
     ],

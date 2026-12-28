@@ -35,4 +35,9 @@ return [
     'max_pages' => (int) env('OPENMETADATA_MAX_PAGES', 50),
 
     'stale_after_days' => (int) env('OPENMETADATA_STALE_AFTER_DAYS', 7),
+
+    // Consolidate catalog inventory (database services, databases, schemas,
+    // pipelines, dashboards, topics, ML models, domains, glossaries) in
+    // addition to per-service table governance evidence.
+    'collect_inventory' => (bool) env('OPENMETADATA_COLLECT_INVENTORY', true),
 ];

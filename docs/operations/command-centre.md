@@ -1,0 +1,147 @@
+# Command centre
+
+The OpenGRC dashboard is the estate command centre. It sits at the top of the
+existing Dashboard page (`/app`) and combines:
+
+- live health of the registered systems and services;
+- policy-gated control actions (probe, validation, collection, OpenBao sync);
+- a prioritised action queue across services, APIs, findings, evidence,
+  identities, patching and the catalog;
+- OpenMetadata consolidation across catalog services;
+- actual app-to-app API conversation metadata;
+- an explainable access-policy and separation-of-duties panel with recent
+  action audit metadata.
+
+It does not hide security behind buttons. Every action is authorised server-side
+by the command centre policy before executing and is recorded in
+`command_centre_actions`.
+
+## Service registry and health probes
+
+`config/command_centre.php` is the allowlist of systems and services. Each entry
+carries:
+
+| Attribute | Purpose |
+|---|---|
+| `health_url` | Unauthenticated GET to a health endpoint or auth boundary |
+| `expected_statuses` | Accepted status codes (for example `[401]` for a Wazuh auth boundary) |
+| `verify_tls` | `false` only for the explicit Wazuh/OPNsense self-signed endpoints |
+| `admin_url` | Console link, only rendered when policy allows it |
+| `owner_email`, `owner_label` | ABAC ownership attribute |
+| `criticality`, `category`, `environment` | ABAC attributes used by policy obligations |
+| `api_target` | Label matching the API conversation recorder so the tile can link to traffic |
+
+The current registry covers OpenGRC, Authentik, OpenBao, OpenMetadata, Wazuh,
+PatchMon, Forgejo, GoPhish, OPNsense, Nginx Proxy Manager, Grafana/Prometheus,
+Scanopy, Vaultwarden, RCCMS Reporting and Homepage.
+
+`App\Services\CommandCentre\ServiceProbe` probes the endpoints concurrently with
+a raw Guzzle client (not the Laravel HTTP facade) so health checks never appear
+as business API conversations. It stores the latest snapshot in
+`service_status_snapshots` with status `healthy`, `degraded`, `down` or
+`unknown`, HTTP status, latency, sanitised error and checked time. A snapshot
+older than `stale_after_minutes` (default 15) is shown as stale.
+
+Run probes from the browser with **Refresh service status** (or the per-service
+**Probe** button) or from the scheduler:
+
+```bash
+php artisan opengrc:command-centre:probe
+```
+
+The scheduler runs the command every five minutes. Probe URLs come only from
+the allowlist; no credentials, bodies or query strings are sent or stored.
+
+## Access control: RBAC + ABAC + PBAC + separation of duties
+
+`App\Services\CommandCentre\CommandCentreAuthorizer` is the policy decision
+point. Every decision returns an allowed/denied state, an explainable reason and
+any obligations.
+
+### RBAC (roles)
+
+Built on the existing three roles in `UserRole`:
+
+| Role | Command centre capability |
+|---|---|
+| Viewer | Read the command centre, services, catalog, conversations and queue |
+| Editor | Viewer capabilities plus safe read-only probes; console access only for owned services |
+| Admin | Operations: validation, collection, OpenBao metadata sync, integration management, probing |
+
+### ABAC (attributes)
+
+Attributes come from the user and the service registry:
+
+- user: role, email, confirmed two-factor authentication (`hasConfirmedTwoFactor`);
+- service: `owner_email`, `criticality`, `category`, `environment`.
+
+Consequences:
+
+- An editor may open a service console only when their email matches the
+  service `owner_email` (ownership attribute); otherwise the action is denied
+  with `owner_required`.
+- Critical/high services (and identity/secrets categories) require confirmed
+  two-factor authentication before their console can be opened.
+- A service owner cannot run maintenance on their own service, and a
+  destructive action on a service owned by the actor is denied by the
+  separation-of-duties rule.
+
+### PBAC (policy rules)
+
+Explicit rules are evaluated with default deny; there is no implicit allow:
+
+| Action | Rule |
+|---|---|
+| `probe_services` | Editor/Admin; safe read-only; viewers denied |
+| `run_validation`, `run_collection` | Admin + confirmed MFA |
+| `sync_openbao` | Admin + confirmed MFA |
+| `manage_integrations` | Admin + confirmed MFA |
+| `open_admin_console` | Admin or owning editor; MFA obligation for critical/high or identity/secrets services |
+| `run_maintenance` | Admin + MFA; denied for the service owner by SoD |
+| `destructive` | Admin + MFA; denied for the owner; dual-control obligation is never satisfied by one person, so the rule denies until an independent approval workflow exists |
+| `view_audit` | Admin |
+| `view` | Any signed-in panel user |
+
+Locks are shown explicitly on the dashboard with their reason and rule (for
+example "Two-factor authentication is required for this action or for this
+critical service"). High-risk actions are not available to a single actor, so
+"god control" is constrained by role, attribute, policy and separation of duties
+rather than one unrestricted account.
+
+### Audit trail
+
+Every attempt, including denials, is recorded in `command_centre_actions` with
+user, action, optional service key, outcome (`succeeded`, `denied`, `failed`),
+sanitised detail and time. The admin-only recent-actions table on the dashboard
+shows the tail. Action requests are throttled for 10 seconds per user/action to
+prevent accidental double-submit storms.
+
+## OpenMetadata consolidation
+
+`App\Services\Evidence\Connectors\OpenMetadataConnector` reads the catalog
+through the read-only bot token. In addition to per-service `catalog-governance`
+evidence, it consolidates `catalog-inventory` evidence across all entities that
+OpenMetadata exposes:
+
+- database services, databases and database schemas;
+- tables and columns (with per-service ownership and classification coverage);
+- pipelines, dashboards, topics, ML models, domains and glossaries.
+
+The command centre shows the consolidated counts, ownership/classification
+coverage, top classification tags, mapped OpenGRC classifications and a
+per-service table. It falls back to `catalog-governance` totals when an older
+deployment has no inventory record. The connector only reads metadata; it never
+reads sample data, table rows or profile values and never writes to OpenMetadata.
+
+## Related monitoring
+
+- **Grafana API Connectivity** (`https://health.swocts.com/d/api-connectivity/api-connectivity`)
+  probes internal API health endpoints/boundaries with blackbox exporter.
+- **OpenGRC API conversations** (`/app/api-conversations`) shows actual
+  outbound/inbound API call metadata and safe error summaries.
+- **Audit and evidence**: command centre action logs are operational metadata,
+  not compliance evidence. Evidence records and the audit ledger remain
+  authoritative for GRC evidence.
+
+See `docs/operations/api-connectivity.md` for the internal API matrix, probe
+list, composition and verification commands.

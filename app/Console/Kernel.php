@@ -118,6 +118,12 @@ class Kernel extends ConsoleKernel
         $schedule->command('opengrc:api-conversations:prune')
             ->dailyAt('02:30')
             ->withoutOverlapping();
+
+        // Keep the command centre service health grid current. Probes are
+        // allowlisted, unauthenticated health checks; they never send secrets.
+        $schedule->command('opengrc:command-centre:probe')
+            ->everyFiveMinutes()
+            ->withoutOverlapping();
     }
 
     /**

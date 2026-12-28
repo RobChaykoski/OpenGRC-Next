@@ -139,6 +139,10 @@
             </div>
         </section>
 
+        @if (isset($command_centre))
+            @include('filament.pages.partials.command-centre', ['commandCentre' => $command_centre])
+        @endif
+
         {{-- Pillars --}}
         <section aria-labelledby="engine-pillars-heading">
             <div class="mb-3">

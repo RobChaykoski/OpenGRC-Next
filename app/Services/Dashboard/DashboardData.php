@@ -47,6 +47,7 @@ use App\Models\PrivacyRequest;
 use App\Models\Risk;
 use App\Models\SoftwareVulnerability;
 use App\Models\User;
+use App\Services\CommandCentre\CommandCentreOverview;
 use App\Services\Integrity\IntegrityVerifier;
 use App\Services\Metrics\OutcomeMetricProjector;
 use App\Services\Scoping\AssuranceScore;
@@ -166,6 +167,7 @@ final class DashboardData
             'todo_items' => $this->todoItems($user),
             'findings' => $can(Finding::class) ? $this->recentFindings() : [],
             'audits' => $can(Audit::class) ? $this->recentAudits() : [],
+            'command_centre' => app(CommandCentreOverview::class)->forUser($user),
             'links' => [
                 'findings' => $can(Finding::class) ? FindingResource::getUrl() : null,
                 'matrix' => FrameworkMatrix::getUrl(),

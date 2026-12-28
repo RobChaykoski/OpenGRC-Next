@@ -2779,6 +2779,43 @@
             "nullable": true
         }
     ],
+    "command_centre_actions": [
+        {
+            "name": "action",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "detail",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "outcome",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "service_key",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "user_id",
+            "type": "integer",
+            "nullable": true
+        }
+    ],
     "comment_attachments": [
         {
             "name": "comment_id",
@@ -8703,6 +8740,53 @@
             "name": "spec_version",
             "type": "varchar",
             "nullable": true
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
+    "service_status_snapshots": [
+        {
+            "name": "checked_at",
+            "type": "datetime",
+            "nullable": false
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "error_message",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "http_status",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "latency_ms",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "service_key",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "status",
+            "type": "varchar",
+            "nullable": false
         },
         {
             "name": "updated_at",

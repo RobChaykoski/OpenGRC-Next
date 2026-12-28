@@ -41,6 +41,7 @@ use App\Policies\UserPolicy;
 use App\Policies\VendorDocumentPolicy;
 use App\Policies\VendorUserPolicy;
 use App\Services\Audit\AuditLedger;
+use App\Services\Connectivity\ApiConversationRecorder;
 use App\Services\Dlp\DlpSuppressionResolver;
 use App\Services\Evidence\ConnectorRegistry;
 use App\Services\Evidence\Connectors\GophishConnector;
@@ -390,6 +391,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Request sending and response events share one in-memory start map.
+        $this->app->singleton(ApiConversationRecorder::class);
+
         // Connectors register against this singleton during boot.
         $this->app->singleton(ConnectorRegistry::class, function (): ConnectorRegistry {
             $registry = new ConnectorRegistry;

@@ -30,6 +30,7 @@ class OpenMetadataConnectorTest extends TestCase
             'openmetadata.tag_map' => ['PII.Sensitive' => 'personal_information'],
             'openmetadata.page_size' => 2,
             'openmetadata.max_pages' => 10,
+            'openmetadata.collect_inventory' => false,
         ]);
     }
 
@@ -72,6 +73,60 @@ class OpenMetadataConnectorTest extends TestCase
         $this->assertSame(['personal_information' => 1], $evidence->payload['mappedClassifications']);
         $this->assertSame('analytics', $evidence->payload['service']['name']);
         $this->assertTrue($evidence->payload['paginationComplete']);
+    }
+
+    #[Test]
+    public function it_consolidates_catalog_inventory_from_openmetadata_services(): void
+    {
+        config(['openmetadata.collect_inventory' => true]);
+
+        Http::fake([
+            'https://openmetadata.test/api/v1/tables*' => Http::response([
+                'data' => [$this->table('analytics.customers', [['name' => 'Data Team']], ['PII.Sensitive'])],
+                'paging' => ['total' => 1],
+            ]),
+            'https://openmetadata.test/api/v1/services/databaseServices*' => Http::response([
+                'data' => [
+                    ['name' => 'Analytics PostgreSQL', 'serviceType' => 'Postgres', 'fullyQualifiedName' => 'Analytics PostgreSQL'],
+                ],
+                'paging' => ['total' => 1],
+            ]),
+            'https://openmetadata.test/api/v1/databases*' => Http::response([
+                'data' => [
+                    ['name' => 'analytics', 'fullyQualifiedName' => 'Analytics PostgreSQL.analytics', 'service' => ['name' => 'Analytics PostgreSQL']],
+                ],
+                'paging' => ['total' => 1],
+            ]),
+            'https://openmetadata.test/api/v1/databaseSchemas*' => Http::response([
+                'data' => [
+                    ['name' => 'public', 'fullyQualifiedName' => 'Analytics PostgreSQL.analytics.public', 'service' => ['name' => 'Analytics PostgreSQL'], 'database' => ['name' => 'analytics']],
+                ],
+                'paging' => ['total' => 1],
+            ]),
+            'https://openmetadata.test/api/v1/pipelines*' => Http::response(['data' => [], 'paging' => ['total' => 0]]),
+            'https://openmetadata.test/api/v1/dashboards*' => Http::response(['data' => [], 'paging' => ['total' => 0]]),
+            'https://openmetadata.test/api/v1/topics*' => Http::response(['data' => [], 'paging' => ['total' => 0]]),
+            'https://openmetadata.test/api/v1/mlmodels*' => Http::response(['data' => [], 'paging' => ['total' => 0]]),
+            'https://openmetadata.test/api/v1/domains*' => Http::response(['data' => [], 'paging' => ['total' => 0]]),
+            'https://openmetadata.test/api/v1/glossaries*' => Http::response(['data' => [], 'paging' => ['total' => 0]]),
+        ]);
+
+        $records = iterator_to_array(app(OpenMetadataConnector::class)->collect($this->source()));
+
+        $this->assertCount(2, $records);
+        $inventory = collect($records)->firstWhere('evidenceType', OpenMetadataConnector::INVENTORY_EVIDENCE_TYPE);
+
+        $this->assertNotNull($inventory);
+        $this->assertSame('openmetadata:inventory', $inventory->externalId);
+        $this->assertSame(ControlStatus::Effective, $inventory->status);
+        $this->assertSame(1, $inventory->payload['counts']['databaseServices']);
+        $this->assertSame(1, $inventory->payload['counts']['databases']);
+        $this->assertSame(1, $inventory->payload['counts']['schemas']);
+        $this->assertSame(1, $inventory->payload['counts']['tables']);
+        $this->assertSame(2, $inventory->payload['counts']['columns']);
+        $this->assertSame('Analytics PostgreSQL', $inventory->payload['services'][0]['name']);
+        $this->assertSame('analytics', $inventory->payload['databases'][0]['name']);
+        $this->assertTrue($inventory->payload['paginationComplete']);
     }
 
     #[Test]

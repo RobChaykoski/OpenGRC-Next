@@ -29,6 +29,8 @@ class OpenMetadataConnector implements EvidenceConnector
 {
     public const EVIDENCE_TYPE = 'catalog-governance';
 
+    public const INVENTORY_EVIDENCE_TYPE = 'catalog-inventory';
+
     public const TABLES_PATH = '/v1/tables';
 
     protected ?PendingRequest $client = null;
@@ -153,6 +155,111 @@ class OpenMetadataConnector implements EvidenceConnector
                 controlIdentifier: $this->controlIdentifier($source),
             );
         }
+
+        if (config('openmetadata.collect_inventory', true)) {
+            yield $this->inventoryEvidence($source, $capturedAt, $groups);
+        }
+    }
+
+    /**
+     * Consolidate a bounded inventory of catalog entities across OpenMetadata
+     * services: database services, databases, schemas, pipelines, dashboards,
+     * topics, ML models, domains and glossaries. Metadata only; no sample data.
+     *
+     * @param  array<string, array<string, mixed>>  $groups
+     */
+    protected function inventoryEvidence(EvidenceSource $source, CarbonImmutable $capturedAt, array $groups): NormalisedEvidence
+    {
+        $endpoints = [
+            'databaseServices' => ['/v1/services/databaseServices', 'services', ['name', 'serviceType', 'fullyQualifiedName']],
+            'databases' => ['/v1/databases', 'databases', ['name', 'fullyQualifiedName']],
+            'schemas' => ['/v1/databaseSchemas', 'schemas', ['name', 'fullyQualifiedName']],
+            'pipelines' => ['/v1/pipelines', 'pipelines', ['name', 'fullyQualifiedName']],
+            'dashboards' => ['/v1/dashboards', 'dashboards', ['name', 'fullyQualifiedName']],
+            'topics' => ['/v1/topics', 'topics', ['name', 'fullyQualifiedName']],
+            'mlModels' => ['/v1/mlmodels', 'mlModels', ['name', 'fullyQualifiedName']],
+            'domains' => ['/v1/domains', 'domains', ['name', 'fullyQualifiedName']],
+            'glossaries' => ['/v1/glossaries', 'glossaries', ['name', 'fullyQualifiedName']],
+        ];
+
+        $counts = [
+            'databaseServices' => 0,
+            'databases' => 0,
+            'schemas' => 0,
+            'tables' => array_sum(array_column($groups, 'tables')),
+            'columns' => array_sum(array_column($groups, 'columns')),
+            'pipelines' => 0,
+            'dashboards' => 0,
+            'topics' => 0,
+            'mlModels' => 0,
+            'domains' => 0,
+            'glossaries' => 0,
+        ];
+        $entities = [];
+        $errors = [];
+
+        foreach ($endpoints as $key => [$path, $listKey, $fields]) {
+            try {
+                $items = [];
+
+                foreach ($this->paginate($path) as $item) {
+                    $record = [];
+
+                    foreach ($fields as $field) {
+                        $value = $item[$field] ?? null;
+                        if (is_string($value) && $value !== '') {
+                            $record[$field] = $value;
+                        }
+                    }
+
+                    if ($key === 'databases' || $key === 'schemas') {
+                        $service = is_array($item['service'] ?? null) ? ($item['service']['name'] ?? null) : null;
+                        $database = is_array($item['database'] ?? null) ? ($item['database']['name'] ?? null) : null;
+                        if (is_string($service) && $service !== '') {
+                            $record['service'] = $service;
+                        }
+                        if (is_string($database) && $database !== '') {
+                            $record['database'] = $database;
+                        }
+                    }
+
+                    if ($record !== []) {
+                        $items[] = $record;
+                    }
+                }
+
+                $counts[$key] = count($items);
+                $entities[$listKey] = array_slice($items, 0, 100);
+            } catch (\Throwable $exception) {
+                $errors[$key] = mb_substr($exception->getMessage(), 0, 160);
+            }
+        }
+
+        $complete = $errors === [];
+
+        return new NormalisedEvidence(
+            externalId: 'openmetadata:inventory',
+            evidenceType: self::INVENTORY_EVIDENCE_TYPE,
+            status: $complete ? ControlStatus::Effective : ControlStatus::Unknown,
+            collectedAt: $capturedAt,
+            payload: [
+                'source' => 'openmetadata',
+                'counts' => $counts,
+                'services' => $entities['services'] ?? [],
+                'databases' => $entities['databases'] ?? [],
+                'schemas' => $entities['schemas'] ?? [],
+                'pipelines' => $entities['pipelines'] ?? [],
+                'dashboards' => $entities['dashboards'] ?? [],
+                'topics' => $entities['topics'] ?? [],
+                'mlModels' => $entities['mlModels'] ?? [],
+                'domains' => $entities['domains'] ?? [],
+                'glossaries' => $entities['glossaries'] ?? [],
+                'errors' => $errors,
+                'paginationComplete' => $complete,
+                'capturedAt' => $capturedAt->toIso8601ZuluString(),
+            ],
+            controlIdentifier: $this->controlIdentifier($source),
+        );
     }
 
     protected function connect(EvidenceSource $source): void

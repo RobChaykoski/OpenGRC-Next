@@ -764,6 +764,10 @@
         {
             "name": "2026_12_28_180000_create_api_conversation_events_table",
             "sha256": "e15a0fa56c7dfc521e0818f7dce63e3ae9b1f0e9125b00a330c7384923665a7e"
+        },
+        {
+            "name": "2026_12_28_190000_create_command_centre_tables",
+            "sha256": "543ec7fe4d04eeabb210a7e088a63b1e19976a901ef900d350337ecf38febfe4"
         }
     ]
 }
