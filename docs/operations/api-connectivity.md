@@ -19,7 +19,7 @@ cookie or query string is stored in the conversation log.
 | OpenGRC | Authentik | `https://auth.swocts.com/application/o/opengrc/` OIDC discovery, token, userinfo | OIDC client in OpenGRC env; client secret in pilot secret material / OpenBao | `authentik-oidc`, `authentik-api-auth` |
 | OpenGRC | OpenBao | `https://openbao.swocts.com:8200/v1/secret/metadata/...` | Scoped metadata-only token; KV metadata read/list only | `openbao-api` |
 | OpenGRC | OpenMetadata | `https://openmetadata.swocts.com/api/...` | `OpenGRCReader` bot token, stored in OpenBao `secret/opengrc/openmetadata-reader` | `openmetadata-api`, `openmetadata-api-auth` |
-| OpenGRC | Wazuh manager | `https://172.16.16.5:55000/...` | Read-only Wazuh user `opengrc_read`; credential in OpenBao `secret/opengrc/wazuh-api` | `wazuh-api` |
+| OpenGRC | Wazuh manager | `https://wazuh-api.swocts.com/...` | Read-only Wazuh user `opengrc_read`; credential in OpenBao `secret/opengrc/wazuh-api` | `wazuh-api` |
 | OpenGRC | PatchMon | `https://patchmon.swocts.com/api/v1/api/...` for hosts; internal `/api/v1/patching/policies` for policies | API credential + `opengrc-reader` readonly user; stored in OpenBao `secret/opengrc/patchmon-api` | `patchmon-api` |
 | OpenGRC | GoPhish | `http://172.16.16.41:3333/api/...` | Read-only API key; stored in OpenBao `secret/opengrc/gophish-api` | `gophish-api` |
 | External/automation | OpenGRC | `https://opengrc.swocts.com/api/...` | Sanctum personal access tokens; scoped middleware for evidence write, stream and access decisions | `opengrc-api`, `opengrc-api-auth` |
@@ -45,7 +45,7 @@ Additional internal endpoints in the probe set:
 - Nginx Proxy Manager: `https://nginx-proxy-manager.swocts.com/api/` (verified TLS)
 - Scanopy: `https://scanopy.swocts.com/api/health` (verified TLS)
 - Grafana: `/api/health`
-- Wazuh: `https://172.16.16.5:55000/` (`401` with self-signed TLS)
+- Wazuh: `https://wazuh-api.swocts.com/` (`401`, verified TLS via NPM; the NPM container is allowed to reach the manager API on port 55000)
 - OPNsense: `https://opnsense.swocts.com/api/core/firmware/status` (`302` to login; verified TLS via NPM)
 - OPNsense: `https://opnsense.swocts.com/` (web console `200`; verified TLS)
 
@@ -94,9 +94,9 @@ the application containers):
   HTTPS probes and skipped only for the explicit insecure module).
 - `prometheus/prometheus.yml` adds jobs `blackbox-http-api` and
   `blackbox-http-api-insecure`.
-- `prometheus/targets/local/api.yml` holds authenticated-boundary and health
-  probes; `prometheus/targets/local/api-insecure.yml` holds only the Wazuh
-  manager API self-signed endpoint.
+- `prometheus/targets/local/api.yml` holds all authenticated-boundary and
+  health probes, including `https://wazuh-api.swocts.com/`; the insecure
+  target file is now empty.
 - `prometheus/rules/health.yml` adds `ApiProbeSlow` (probe duration > 2s for
   5m). The existing `TargetDown` alert covers `probe_success == 0`.
 - `grafana/dashboards/api-connectivity.json` provisions the **API Connectivity**

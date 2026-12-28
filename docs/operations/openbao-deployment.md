@@ -118,6 +118,7 @@ container runtime (28 December 2026):
 | Wazuh API reader | `openbao://secret/opengrc/wazuh-api` |
 | PatchMon API reader | `openbao://secret/opengrc/patchmon-api` |
 | PatchMon Authentik OIDC client | `openbao://secret/opengrc/patchmon-oidc` |
+| Vaultwarden Authentik OIDC client | `openbao://secret/opengrc/vaultwarden-oidc` |
 | GoPhish API reader | `openbao://secret/opengrc/gophish-api` |
 | OpenMetadata bot reader | `openbao://secret/opengrc/openmetadata-reader` |
 | Scanopy API reader | `openbao://secret/opengrc/scanopy-api` |
