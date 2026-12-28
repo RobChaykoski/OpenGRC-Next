@@ -128,6 +128,107 @@ jobs:
           DB_PASSWORD: root
         run: php artisan test
 
+  tests-mariadb:
+    name: Tests (MariaDB 10.11)
+    runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: opengrc_test
+          MARIADB_USER: opengrc
+          MARIADB_PASSWORD: secret
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_mysql, simplexml, xml, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run tests on MariaDB
+        env:
+          OPENGRC_TEST_PRESET: '1'
+          APP_ENV: testing
+          DB_CONNECTION: mariadb
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_DATABASE: opengrc_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: php artisan test
+
+  tests-postgres:
+    name: Tests (PostgreSQL 15)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: opengrc
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: opengrc_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U opengrc -d opengrc_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo_pgsql, simplexml, xml, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run tests on PostgreSQL
+        env:
+          OPENGRC_TEST_PRESET: '1'
+          APP_ENV: testing
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: '5432'
+          DB_DATABASE: opengrc_test
+          DB_USERNAME: opengrc
+          DB_PASSWORD: secret
+        run: php artisan test
+
   static-analysis:
     name: Style and static analysis
     runs-on: ubuntu-latest

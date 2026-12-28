@@ -9,6 +9,7 @@ use App\Models\AssistantProposal;
 use App\Models\User;
 use App\Services\Assistant\AssistantProposalService;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Infolists\Components\TextEntry;
@@ -20,6 +21,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Assistant proposals as typed diffs (ADR 0055).
@@ -54,6 +56,28 @@ class AssistantProposalResource extends Resource
     public static function canEdit(mixed $record): bool
     {
         return false;
+    }
+
+    /**
+     * The resource has no create page, so GET /create must resolve to a 404.
+     * PostgreSQL rejects a non-numeric string against the bigint primary key
+     * instead of returning no row, so reject it before querying.
+     */
+    public static function resolveRecordRouteBinding(int|string $key, ?Closure $modifyQuery = null): ?Model
+    {
+        if (! is_numeric($key)) {
+            return null;
+        }
+
+        $query = static::getRecordRouteBindingEloquentQuery();
+
+        if ($modifyQuery instanceof Closure) {
+            $query = $modifyQuery($query) ?? $query;
+        }
+
+        return app(static::getModel())
+            ->resolveRouteBindingQuery($query, $key, static::getRecordRouteKeyName())
+            ->first();
     }
 
     public static function table(Table $table): Table

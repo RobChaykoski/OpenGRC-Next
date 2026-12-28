@@ -30,8 +30,8 @@ newest release that satisfies the three conditions together.
 | Runtime | npm | 10 | 11 | npm 9 shipped with EOL Node 20; Node 22.12+ bundles npm 10+ |
 | Data | SQLite | 3.35 | bundled with PHP | Default for dev and small installs |
 | Data | MySQL | 8.4 | 8.4 (CI) | 8.0 reached EOL on 30 Apr 2026; 8.4 is the current LTS |
-| Data | MariaDB | 10.11 | not in CI | 10.6 reached EOL on 6 Jul 2026; 10.11 is supported to Feb 2028 and 11.4 is the current LTS |
-| Data | PostgreSQL | 15 | not in CI | 14 reached EOL on 12 Nov 2026 |
+| Data | MariaDB | 10.11 | 10.11 (CI) | 10.6 reached EOL on 6 Jul 2026; 10.11 is supported to Feb 2028 and 11.4 is the current LTS |
+| Data | PostgreSQL | 15 | 15 (CI) | 14 reached EOL on 12 Nov 2026 |
 | Backend | Laravel | 13.x | 13.49 | Locked by `composer.lock`; bug fixes through Q3 2027, security fixes to 17 Mar 2028 |
 | Backend | Filament | 5.x | 5.12.7 | Current major; Livewire 4 required. Upgrades still need panel and plugin smoke tests |
 | Backend | Livewire | 4.x | 4.4.13 | Required by Filament 5; endpoint prefix is `/livewire-{hash}/` |
@@ -74,10 +74,13 @@ Trivy action v0.36.0. PHP 8.6 was added to the test matrix and both container
 images after a full suite pass on PHP 8.6.1 and successful image builds on
 PHP 8.6.
 
-**Deferred — 27 Dec 2026:** the manual browser smoke test for the Filament 5 /
-Livewire 4 UI (comments editor toolbar, activity pages, dark mode and responsive
-layout) is deferred. Automated HTTP and component coverage is in place; complete
-the browser check before a production deployment.
+**Browser smoke — 28 Dec 2026:** a headless Edge/Playwright smoke against a
+temporary local copy of the database passed: login page, editor sign-in,
+dashboard, light/dark theme toggle, data-map graph render and the data-request
+response comments editor loading and posting a comment, with no console, page
+or CSP violations. The user/risk activity log pages remain covered by automated
+HTTP tests; no browser interaction was performed on those two pages in this
+pass.
 
 Extensions marked required in `versions.yaml` must be present or the application
 will fail in ways that look like application bugs. `php artisan opengrc:doctor`

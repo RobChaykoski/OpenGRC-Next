@@ -115,6 +115,10 @@ class AuditLedgerTest extends TestCase
     #[Test]
     public function the_database_trigger_blocks_a_direct_update(): void
     {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            $this->markTestSkipped('PostgreSQL relies on the model guard and verifier; append-only triggers are not installed there.');
+        }
+
         $entry = AuditLedgerEntry::query()->first() ?? $this->appendOne();
 
         $this->expectException(QueryException::class);
@@ -131,7 +135,9 @@ class AuditLedgerTest extends TestCase
         $second = AuditLedgerEntry::query()->orderByDesc('id')->firstOrFail();
 
         // Drop the guard the migration installed; a direct writer would not run it.
-        DB::unprepared('DROP TRIGGER IF EXISTS audit_ledger_entries_no_update');
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            DB::unprepared('DROP TRIGGER IF EXISTS audit_ledger_entries_no_update');
+        }
         DB::table('audit_ledger_entries')->where('id', $second->getKey())->update([
             'entry_hash' => str_repeat('a', 64),
         ]);

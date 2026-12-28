@@ -83,7 +83,9 @@ class IntegrityVerificationTest extends TestCase
         $second = AuditLedgerEntry::query()->orderByDesc('id')->firstOrFail();
 
         // Drop the guard the migration installed; a direct writer would not run it.
-        DB::unprepared('DROP TRIGGER IF EXISTS audit_ledger_entries_no_update');
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            DB::unprepared('DROP TRIGGER IF EXISTS audit_ledger_entries_no_update');
+        }
         DB::table('audit_ledger_entries')->where('id', $second->getKey())->update([
             'entry_hash' => str_repeat('a', 64),
         ]);
