@@ -9,6 +9,8 @@ use App\Enums\UserRole;
 use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\RequireTwoFactorAuthentication;
 use App\Models\CommandCentreAction;
+use App\Models\DlpFinding;
+use App\Models\DlpPolicy;
 use App\Models\EvidenceJob;
 use App\Models\EvidenceRecord;
 use App\Models\EvidenceSource;
@@ -305,6 +307,44 @@ class CommandCentreTest extends TestCase
         $action = CommandCentreAction::query()->sole();
         $this->assertSame('probe_services', $action->action);
         $this->assertSame('succeeded', $action->outcome);
+    }
+
+    #[Test]
+    public function the_command_centre_shows_dlp_protections_detections_and_quality_as_aggregates(): void
+    {
+        $editor = User::factory()->create(['role' => UserRole::Editor]);
+
+        DlpPolicy::create([
+            'code' => 'DP-TEST',
+            'name' => 'Test DLP policy',
+            'action' => 'alert',
+            'is_active' => true,
+            'owner_id' => $editor->getKey(),
+            'review_due_at' => now()->addDays(30)->toDateString(),
+        ]);
+
+        foreach ([
+            ['action' => 'blocked', 'severity' => 'critical', 'identifier_types' => ['payment_card'], 'match_types' => ['Payment card number']],
+            ['action' => 'flagged', 'severity' => 'high', 'identifier_types' => ['secret_assignment'], 'match_types' => ['Secret assignment']],
+        ] as $index => $finding) {
+            DlpFinding::create($finding + [
+                'source' => 'upload',
+                'content_sha256' => hash('sha256', 'sensitive-content-'.$index),
+            ]);
+        }
+
+        $this->actingAs($editor)
+            ->get(Dashboard::getUrl())
+            ->assertOk()
+            ->assertSee(__('command_centre.sections.dlp'))
+            ->assertSee(__('command_centre.dlp.blocked'))
+            ->assertSee(__('command_centre.dlp.flagged'))
+            ->assertSee(__('command_centre.dlp.critical_high'))
+            ->assertSee(__('command_centre.dlp.unreviewed'))
+            ->assertSee(__('command_centre.dlp.privacy_note'))
+            ->assertSee(__('command_centre.queue.dlp_review_detail'))
+            ->assertDontSee('sensitive-content-0')
+            ->assertDontSee('sensitive-content-1');
     }
 
     #[Test]

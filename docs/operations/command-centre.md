@@ -191,6 +191,27 @@ sanitised detail and time. The admin-only recent-actions table on the dashboard
 shows the tail. Action requests are throttled for 10 seconds per user/action to
 prevent accidental double-submit storms.
 
+## Data loss prevention
+
+The command centre shows aggregate DLP protections and detections without
+exposing content or matched values:
+
+- **Detections**: blocked and flagged events in the last 24 hours, critical/high
+  events, unreviewed finding count and last detection time.
+- **Protections**: native scanner active, upload scanning on/off, optional
+  Presidio configuration, identifier type count, active DLP policy count and
+  overdue policy reviews.
+- **Quality**: 90-day false-positive rate, targets met, above target and
+  insufficient-data types, with above-target identifier labels and links to
+  Detection quality (`/app/dlp-quality`). Admins also get links to the DLP
+  review queue and DLP policies in the admin panel.
+
+Unreviewed or critical/high DLP findings, above-target detector quality, and
+missing/overdue policy records add prioritised items to the action queue. The
+view is aggregate-only: matched values, content, file names, hashes and
+reviewer notes are never selected or rendered. DLP findings themselves store
+metadata and a content hash, never the content.
+
 ## OpenMetadata consolidation
 
 `App\Services\Evidence\Connectors\OpenMetadataConnector` reads the catalog

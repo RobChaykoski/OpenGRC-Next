@@ -4,6 +4,7 @@
     $conversations = $cc['conversations'];
     $catalog = $cc['catalog'];
     $posture = $cc['posture'];
+    $dlp = $cc['dlp'];
     $policy = $cc['policy'];
     $zeroTrust = $cc['zero_trust'];
     $queue = $cc['queue'];
@@ -99,6 +100,12 @@
         <a href="#cc-zero-trust" class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 ring-1 ring-inset ring-gray-200 hover:bg-gray-50 dark:bg-white/5 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/10">
             {{ __('command_centre.nav.zero_trust') }}
             <span class="tabular-nums text-grcblue-500 dark:text-grcblue-400">{{ $zeroTrust['score'] === null ? '—' : $zeroTrust['score'].'%' }}</span>
+        </a>
+        <a href="#cc-dlp" class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 ring-1 ring-inset ring-gray-200 hover:bg-gray-50 dark:bg-white/5 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/10">
+            {{ __('command_centre.nav.dlp') }}
+            @if ($dlp['unreviewed'] > 0)
+                <span class="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">{{ number_format($dlp['unreviewed']) }}</span>
+            @endif
         </a>
         <a href="#cc-queue" class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 ring-1 ring-inset ring-gray-200 hover:bg-gray-50 dark:bg-white/5 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/10">
             {{ __('command_centre.nav.queue') }}
@@ -213,6 +220,89 @@
                 </div>
             @endforeach
         </div>
+    </x-grc.card>
+
+    {{-- Data loss prevention --}}
+    <x-grc.card
+        id="cc-dlp"
+        class="scroll-mt-6"
+        :title="__('command_centre.sections.dlp')"
+        :description="__('command_centre.sections.dlp_description')"
+    >
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="rounded-xl bg-gray-50 px-4 py-3 dark:bg-white/5">
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('command_centre.dlp.blocked') }}</p>
+                <p class="mt-1 text-2xl font-semibold tabular-nums text-gray-950 dark:text-white">{{ number_format($dlp['blocked_24h']) }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('command_centre.dlp.last_24h') }}</p>
+            </div>
+            <div class="rounded-xl bg-gray-50 px-4 py-3 dark:bg-white/5">
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('command_centre.dlp.flagged') }}</p>
+                <p class="mt-1 text-2xl font-semibold tabular-nums text-gray-950 dark:text-white">{{ number_format($dlp['flagged_24h']) }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('command_centre.dlp.last_24h') }}</p>
+            </div>
+            <div class="rounded-xl bg-gray-50 px-4 py-3 dark:bg-white/5">
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('command_centre.dlp.critical_high') }}</p>
+                <p class="mt-1 text-2xl font-semibold tabular-nums {{ $dlp['critical_high_24h'] > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-gray-950 dark:text-white' }}">{{ number_format($dlp['critical_high_24h']) }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('command_centre.dlp.last_24h') }}</p>
+            </div>
+            <div class="rounded-xl bg-gray-50 px-4 py-3 dark:bg-white/5">
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('command_centre.dlp.unreviewed') }}</p>
+                <p class="mt-1 text-2xl font-semibold tabular-nums {{ $dlp['unreviewed'] > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' }}">{{ number_format($dlp['unreviewed']) }}</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $dlp['last_event_at'] ? __('command_centre.dlp.last_event', ['time' => $dlp['last_event_at']->diffForHumans()]) : __('command_centre.dlp.no_events') }}</p>
+            </div>
+        </div>
+
+        <div class="mt-4 grid gap-4 lg:grid-cols-2">
+            <div class="rounded-xl border border-gray-200 p-4 dark:border-white/10">
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('command_centre.dlp.protections') }}</h3>
+                <div class="mt-2 flex flex-wrap gap-2">
+                    <x-filament::badge color="success">{{ __('command_centre.dlp.native_scanner') }}</x-filament::badge>
+                    <x-filament::badge :color="$dlp['upload_scanning_enabled'] ? 'success' : 'warning'">
+                        {{ $dlp['upload_scanning_enabled'] ? __('command_centre.dlp.upload_scan_on') : __('command_centre.dlp.upload_scan_off') }}
+                    </x-filament::badge>
+                    <x-filament::badge :color="$dlp['presidio_configured'] ? 'info' : 'gray'">
+                        {{ $dlp['presidio_configured'] ? __('command_centre.dlp.presidio_on') : __('command_centre.dlp.presidio_off') }}
+                    </x-filament::badge>
+                    <x-filament::badge color="gray">{{ __('command_centre.dlp.identifier_types', ['count' => $dlp['identifier_types']]) }}</x-filament::badge>
+                    <x-filament::badge :color="$dlp['active_policies'] === 0 || $dlp['overdue_policies'] > 0 ? 'warning' : 'success'">
+                        {{ __('command_centre.dlp.policies', ['count' => $dlp['active_policies'], 'overdue' => $dlp['overdue_policies']]) }}
+                    </x-filament::badge>
+                </div>
+                <p class="mt-3 text-xs leading-5 text-gray-600 dark:text-gray-300">{{ __('command_centre.dlp.protections_help') }}</p>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 p-4 dark:border-white/10">
+                <div class="flex items-start justify-between gap-3">
+                    <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('command_centre.dlp.quality') }}</h3>
+                    <span class="text-xs font-semibold tabular-nums {{ $dlp['quality']['targets_missed'] > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' }}">
+                        {{ __('command_centre.dlp.rate', ['rate' => $dlp['quality']['rate'] === null ? '—' : $dlp['quality']['rate'].'%']) }}
+                    </span>
+                </div>
+                <p class="mt-2 text-xs text-gray-600 dark:text-gray-300">
+                    {{ __('command_centre.dlp.quality_summary', [
+                        'met' => $dlp['quality']['targets_met'],
+                        'missed' => $dlp['quality']['targets_missed'],
+                        'insufficient' => $dlp['quality']['insufficient'],
+                        'reviewed' => $dlp['quality']['reviewed'],
+                    ]) }}
+                </p>
+                @if ($dlp['quality']['above_target'] !== [])
+                    <p class="mt-2 text-[11px] leading-4 text-amber-700 dark:text-amber-400">
+                        {{ __('command_centre.dlp.above_target', ['types' => implode(', ', $dlp['quality']['above_target'])]) }}
+                    </p>
+                @endif
+                <div class="mt-3 flex flex-wrap items-center gap-3 text-xs font-semibold">
+                    <a href="{{ $dlp['quality_url'] }}" class="text-primary-600 hover:text-primary-500 dark:text-primary-400">{{ __('command_centre.dlp.open_quality') }} &rarr;</a>
+                    @if ($dlp['findings_url'])
+                        <a href="{{ $dlp['findings_url'] }}" class="text-primary-600 hover:text-primary-500 dark:text-primary-400">{{ __('command_centre.dlp.open_queue') }} &rarr;</a>
+                    @endif
+                    @if ($dlp['policies_url'])
+                        <a href="{{ $dlp['policies_url'] }}" class="text-primary-600 hover:text-primary-500 dark:text-primary-400">{{ __('command_centre.dlp.open_policies') }} &rarr;</a>
+                    @endif
+                </div>
+            </div>
+        </div>
+        <p class="mt-3 text-[11px] leading-4 text-gray-500 dark:text-gray-400">{{ __('command_centre.dlp.privacy_note') }}</p>
     </x-grc.card>
 
     {{-- Action queue --}}

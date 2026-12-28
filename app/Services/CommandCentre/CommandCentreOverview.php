@@ -7,6 +7,7 @@ use App\Enums\EvidenceSourceHealth;
 use App\Enums\EvidenceSourceType;
 use App\Filament\Pages\ApiConversations;
 use App\Filament\Pages\DataPosture;
+use App\Filament\Pages\DlpQuality;
 use App\Filament\Pages\Estate;
 use App\Filament\Pages\FrameworkMatrix;
 use App\Filament\Resources\EvidenceRecordResource;
@@ -16,13 +17,18 @@ use App\Models\ApiConversationEvent;
 use App\Models\Asset;
 use App\Models\CommandCentreAction;
 use App\Models\ControlValidation;
+use App\Models\DlpFinding;
+use App\Models\DlpPolicy;
 use App\Models\EvidenceRecord;
 use App\Models\EvidenceSource;
 use App\Models\Finding;
 use App\Models\NonHumanIdentity;
 use App\Models\ServiceStatusSnapshot;
 use App\Models\User;
+use App\Services\Dlp\DlpQualityMetrics;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Route;
 
 /**
  * Read-only aggregation for the command centre dashboard.
@@ -46,6 +52,7 @@ final class CommandCentreOverview
         $conversations = $this->conversations();
         $catalog = $this->catalog();
         $posture = $this->posture();
+        $dlp = $this->dlp($user);
         $policy = $this->policy($user, $services);
         $zeroTrust = $this->zeroTrust($services);
 
@@ -54,9 +61,10 @@ final class CommandCentreOverview
             'conversations' => $conversations,
             'catalog' => $catalog,
             'posture' => $posture,
+            'dlp' => $dlp,
             'policy' => $policy,
             'zero_trust' => $zeroTrust,
-            'queue' => $this->actionQueue($services, $conversations, $catalog, $posture, $zeroTrust),
+            'queue' => $this->actionQueue($services, $conversations, $catalog, $posture, $zeroTrust, $dlp),
             'recent_actions' => $this->recentActions($user),
             'links' => [
                 'estate' => Estate::getUrl(),
@@ -420,9 +428,10 @@ final class CommandCentreOverview
      * @param  array<string, mixed>  $catalog
      * @param  array<string, mixed>  $posture
      * @param  array<string, mixed>  $zeroTrust
+     * @param  array<string, mixed>  $dlp
      * @return array<int, array<string, mixed>>
      */
-    private function actionQueue(array $services, array $conversations, array $catalog, array $posture, array $zeroTrust): array
+    private function actionQueue(array $services, array $conversations, array $catalog, array $posture, array $zeroTrust, array $dlp): array
     {
         $items = [];
 
@@ -532,9 +541,102 @@ final class CommandCentreOverview
             ];
         }
 
+        if ((int) ($dlp['unreviewed'] ?? 0) > 0 || (int) ($dlp['critical_high_24h'] ?? 0) > 0) {
+            $items[] = [
+                'severity' => (int) ($dlp['critical_high_24h'] ?? 0) > 0 ? 'critical' : 'warning',
+                'title' => __('command_centre.queue.dlp_review', [
+                    'unreviewed' => $dlp['unreviewed'] ?? 0,
+                    'critical' => $dlp['critical_high_24h'] ?? 0,
+                ]),
+                'detail' => __('command_centre.queue.dlp_review_detail'),
+                'url' => $dlp['findings_url'] ?? $dlp['quality_url'],
+                'label' => $dlp['findings_url'] ? __('command_centre.queue.open_dlp_queue') : __('command_centre.queue.view_dlp_quality'),
+            ];
+        }
+
+        if ((int) ($dlp['quality']['targets_missed'] ?? 0) > 0) {
+            $items[] = [
+                'severity' => 'warning',
+                'title' => __('command_centre.queue.dlp_quality_gaps', ['count' => $dlp['quality']['targets_missed']]),
+                'detail' => __('command_centre.queue.dlp_quality_gaps_detail', [
+                    'types' => implode(', ', array_slice($dlp['quality']['above_target'] ?? [], 0, 4)),
+                ]),
+                'url' => $dlp['quality_url'],
+                'label' => __('command_centre.queue.view_dlp_quality'),
+            ];
+        }
+
+        if ((int) ($dlp['active_policies'] ?? 0) === 0 || (int) ($dlp['overdue_policies'] ?? 0) > 0) {
+            $items[] = [
+                'severity' => 'warning',
+                'title' => (int) ($dlp['active_policies'] ?? 0) === 0
+                    ? __('command_centre.queue.dlp_policies_missing')
+                    : __('command_centre.queue.dlp_policies_overdue', ['count' => $dlp['overdue_policies'] ?? 0]),
+                'detail' => __('command_centre.queue.dlp_policies_detail'),
+                'url' => $dlp['policies_url'] ?? $dlp['quality_url'],
+                'label' => $dlp['policies_url'] ? __('command_centre.queue.manage_dlp_policies') : __('command_centre.queue.view_dlp_quality'),
+            ];
+        }
+
         usort($items, fn (array $a, array $b): int => array_search($a['severity'], ['critical', 'warning', 'info'], true) <=> array_search($b['severity'], ['critical', 'warning', 'info'], true));
 
         return $items;
+    }
+
+    /**
+     * Aggregate-only DLP protections and detections. Content, matched values
+     * and raw identifiers are never selected or rendered.
+     *
+     * @return array<string, mixed>
+     */
+    private function dlp(?User $user): array
+    {
+        $since = now()->subDay();
+        $recent = DlpFinding::query()
+            ->where('created_at', '>=', $since)
+            ->get(['action', 'severity', 'disposition', 'created_at']);
+
+        $quality = app(DlpQualityMetrics::class)->summary(90);
+        $aboveTarget = collect($quality['rows'] ?? [])
+            ->where('status', 'above_target')
+            ->pluck('label')
+            ->values()
+            ->all();
+        $lastEvent = DlpFinding::query()->max('created_at');
+        $isAdmin = $user?->isAdmin() ?? false;
+
+        return [
+            'events_24h' => $recent->count(),
+            'blocked_24h' => $recent->where('action', 'blocked')->count(),
+            'flagged_24h' => $recent->where('action', 'flagged')->count(),
+            'critical_high_24h' => $recent->whereIn('severity', ['critical', 'high'])->count(),
+            'unreviewed' => DlpFinding::query()->unreviewed()->count(),
+            'last_event_at' => is_string($lastEvent) ? CarbonImmutable::parse($lastEvent) : null,
+            'active_policies' => DlpPolicy::query()->active()->count(),
+            'overdue_policies' => DlpPolicy::query()->active()
+                ->whereNotNull('review_due_at')
+                ->whereDate('review_due_at', '<', today())
+                ->count(),
+            'identifier_types' => is_array(config('dlp.identifier_types')) ? count(config('dlp.identifier_types')) : 0,
+            'upload_scanning_enabled' => (bool) config('dlp.uploads.enabled', true),
+            'presidio_configured' => filled(config('dlp.presidio_url')),
+            'quality' => [
+                'reviewed' => (int) ($quality['reviewed'] ?? 0),
+                'false_positives' => (int) ($quality['false_positives'] ?? 0),
+                'rate' => $quality['rate'] ?? null,
+                'targets_met' => (int) ($quality['targets_met'] ?? 0),
+                'targets_missed' => (int) ($quality['targets_missed'] ?? 0),
+                'insufficient' => (int) ($quality['insufficient'] ?? 0),
+                'above_target' => $aboveTarget,
+            ],
+            'quality_url' => DlpQuality::getUrl(),
+            'findings_url' => $isAdmin && Route::has('filament.admin.resources.dlp-findings.index')
+                ? route('filament.admin.resources.dlp-findings.index')
+                : null,
+            'policies_url' => $isAdmin && Route::has('filament.admin.resources.dlp-policies.index')
+                ? route('filament.admin.resources.dlp-policies.index')
+                : null,
+        ];
     }
 
     /**
