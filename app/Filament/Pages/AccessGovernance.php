@@ -2,11 +2,14 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Pages\Concerns\UsesDashboardHero;
 use BackedEnum;
 use Filament\Pages\Page;
 
 class AccessGovernance extends Page
 {
+    use UsesDashboardHero;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-lock-closed';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Access';

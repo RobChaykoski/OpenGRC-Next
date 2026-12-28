@@ -1,8 +1,14 @@
 <x-filament-panels::page>
     <div class="grid gap-6">
+        <x-grc.page-hero
+            :eyebrow="__('navigation.groups.compliance')"
+            :title="__('assistant.title')"
+            :description="__('assistant.form.description')"
+            icon="heroicon-o-sparkles"
+        />
+
         <x-filament::section>
             <x-slot name="heading">{{ __('assistant.form.heading') }}</x-slot>
-            <x-slot name="description">{{ __('assistant.form.description') }}</x-slot>
 
             <form wire:submit="ask" class="grid gap-4">
                 <div class="grid gap-4 md:grid-cols-[18rem,1fr]">

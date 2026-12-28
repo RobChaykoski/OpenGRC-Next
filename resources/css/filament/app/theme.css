@@ -360,3 +360,25 @@ a.fi-logo {
 .dark .fi-simple-page-content {
     color: #cbd5e1;
 }
+
+/* ---------------------------------------------------------------------------
+   Dashboard-aligned surfaces
+   Filament's default sections, tables and stats widgets use rounded-xl; the
+   command center uses softer rounded-2xl cards with the same ring and shadow.
+   Keep the geometry consistent everywhere a content surface appears.
+--------------------------------------------------------------------------- */
+.fi-section:not(.fi-section-not-contained):not(.fi-aside),
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat {
+    border-radius: 1rem;
+}
+
+.fi-header-heading {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.fi-section-header-heading,
+.fi-ta-header-heading {
+    font-weight: 600;
+}

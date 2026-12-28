@@ -121,6 +121,36 @@ class ModelArtifact extends Model
         return $this->belongsTo(User::class, 'approved_by');
     }
 
+    public function displayName(): string
+    {
+        return self::friendlyName((string) $this->name, $this->external_key);
+    }
+
+    /**
+     * Turn a generic cache filename into something a reviewer can recognise.
+     *
+     * Hugging Face cache blobs are often named model.onnx, model_O1.onnx, etc.
+     * The repository name in the external key is the useful identity; the file
+     * name still distinguishes the variants when more than one is registered.
+     */
+    public static function friendlyName(string $name, ?string $externalKey = null): string
+    {
+        $name = trim($name);
+        $key = trim((string) $externalKey);
+
+        if ($name === '' || ! preg_match('/^model(?:[_-][A-Za-z0-9._-]+)?\.(onnx|safetensors|pt|pth|bin|gguf)$/i', $name)) {
+            return $name !== '' ? $name : $key;
+        }
+
+        if (preg_match('/models--([^\/]+?)--([^\/]+?)(?:\/|$)/', $key, $matches) === 1) {
+            $repository = $matches[1].'/'.$matches[2];
+
+            return $repository.' · '.$name;
+        }
+
+        return $name;
+    }
+
     public function isPickle(): bool
     {
         return $this->format instanceof ModelArtifactFormat

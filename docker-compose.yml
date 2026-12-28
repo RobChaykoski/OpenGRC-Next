@@ -92,6 +92,13 @@ services:
       AUTHENTIK_REDIRECT_URI: ${AUTHENTIK_REDIRECT_URI:-}
       AUTHENTIK_REQUIRE_VERIFIED_EMAIL: ${AUTHENTIK_REQUIRE_VERIFIED_EMAIL:-true}
 
+      # OpenBao metadata reader. The token is scoped to KV v2 metadata only;
+      # it never grants a read of the secret value.
+      OPENBAO_URL: ${OPENBAO_URL:-}
+      OPENBAO_TOKEN: ${OPENBAO_TOKEN:-}
+      OPENBAO_KV_MOUNT: ${OPENBAO_KV_MOUNT:-secret}
+      OPENBAO_TIMEOUT: ${OPENBAO_TIMEOUT:-15}
+
       CACHE_DRIVER: file
       SESSION_DRIVER: file
       SESSION_ENCRYPT: "true"
@@ -156,6 +163,12 @@ services:
       DB_DATABASE: ${MYSQL_DATABASE:-opengrc}
       DB_USERNAME: ${MYSQL_USER:-opengrc_user}
       DB_PASSWORD: ${MYSQL_PASSWORD:-opengrc_password}
+
+      # The worker runs the OpenBao sync scheduled task.
+      OPENBAO_URL: ${OPENBAO_URL:-}
+      OPENBAO_TOKEN: ${OPENBAO_TOKEN:-}
+      OPENBAO_KV_MOUNT: ${OPENBAO_KV_MOUNT:-secret}
+      OPENBAO_TIMEOUT: ${OPENBAO_TIMEOUT:-15}
 
       CACHE_DRIVER: file
       SESSION_DRIVER: file

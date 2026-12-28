@@ -46,6 +46,7 @@ class NavigationStructureTest extends TestCase
             'Approval requests',
         ], $navigation['My work']);
         $this->assertSame([
+            'Estate and access',
             'Programs',
             'Policies',
             'Policy gaps',

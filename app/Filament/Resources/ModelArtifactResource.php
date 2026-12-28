@@ -90,10 +90,11 @@ class ModelArtifactResource extends Resource
             ->columns([
                 TextColumn::make('name')
                     ->label(__('model_artifact.table.name'))
+                    ->formatStateUsing(fn (string $state, ModelArtifact $record): string => $record->displayName())
                     ->searchable()
                     ->sortable()
                     ->wrap()
-                    ->limit(50),
+                    ->limit(70),
 
                 TextColumn::make('format')
                     ->label(__('model_artifact.table.format'))
@@ -236,6 +237,7 @@ class ModelArtifactResource extends Resource
                     ->schema([
                         TextEntry::make('name')
                             ->label(__('model_artifact.fields.name'))
+                            ->formatStateUsing(fn (string $state, ModelArtifact $record): string => $record->displayName())
                             ->weight('semibold')
                             ->columnSpan(2),
 

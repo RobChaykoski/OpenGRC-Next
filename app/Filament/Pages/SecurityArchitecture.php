@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Pages\Concerns\UsesDashboardHero;
 use App\Models\CanonicalFramework;
 use App\Services\Assurance\SecurityArchitectureView;
 use Filament\Actions\Action;
@@ -17,6 +18,8 @@ use Livewire\Attributes\Url;
  */
 class SecurityArchitecture extends Page
 {
+    use UsesDashboardHero;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-office-2';
 
     protected static bool $shouldRegisterNavigation = false;

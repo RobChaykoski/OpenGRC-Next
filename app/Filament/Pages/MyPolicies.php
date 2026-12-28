@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Pages\Concerns\UsesDashboardHero;
 use App\Filament\Resources\PolicyResource;
 use App\Models\Policy;
 use App\Models\PolicyAcknowledgement;
@@ -17,6 +18,8 @@ use Illuminate\Support\Collection;
  */
 class MyPolicies extends Page
 {
+    use UsesDashboardHero;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-check-badge';
 
     protected static string|\UnitEnum|null $navigationGroup = 'My work';

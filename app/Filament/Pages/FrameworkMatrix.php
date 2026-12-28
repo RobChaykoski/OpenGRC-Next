@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Pages\Concerns\UsesDashboardHero;
 use App\Models\AssuranceSnapshot;
 use App\Models\CanonicalControl;
 use App\Models\CanonicalFramework;
@@ -28,6 +29,7 @@ use Illuminate\Database\Eloquent\Builder;
 class FrameworkMatrix extends Page implements HasTable
 {
     use InteractsWithTable;
+    use UsesDashboardHero;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-table-cells';
 

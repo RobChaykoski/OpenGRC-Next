@@ -30,6 +30,9 @@
                         <a href="{{ $links['matrix'] }}" class="inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-inset ring-white/20 hover:bg-white/15">
                             {{ __('dashboard.hero.open_matrix') }}
                         </a>
+                        <a href="{{ $links['estate'] }}" class="inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-inset ring-white/20 hover:bg-white/15">
+                            {{ __('pages.estate.open') }}
+                        </a>
                         @if ($links['evidence'] !== null)
                             <a href="{{ $links['evidence'] }}" class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-white">
                                 {{ __('dashboard.hero.open_evidence') }}

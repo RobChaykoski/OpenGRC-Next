@@ -1,39 +1,41 @@
 <x-filament-panels::page>
     <div class="grid gap-6">
-        <x-filament::section>
-            <div class="grid gap-6 lg:grid-cols-3">
-                <div>
-                    <h2 class="text-base font-semibold text-gray-950 dark:text-white">
-                        {{ __('dspm.intro.dlp_title') }}
-                    </h2>
-                    <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
-                        {{ __('dspm.intro.dlp_body') }}
-                    </p>
-                </div>
+        <x-grc.page-hero
+            :eyebrow="__('navigation.groups.exposure')"
+            :title="__('dspm.title')"
+            :description="__('dspm.intro.dspm_body')"
+            icon="heroicon-o-chart-pie"
+        />
 
-                <div>
-                    <h2 class="text-base font-semibold text-gray-950 dark:text-white">
-                        {{ __('dspm.intro.dspm_title') }}
-                    </h2>
-                    <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
-                        {{ __('dspm.intro.dspm_body') }}
-                    </p>
-                </div>
+        <div class="grid gap-4 lg:grid-cols-3">
+            <x-grc.card
+                :title="__('dspm.intro.dlp_title')"
+                :description="__('dspm.intro.dlp_body')"
+                icon="heroicon-o-shield-check"
+                accent
+            />
+            <x-grc.card
+                :title="__('dspm.intro.dspm_title')"
+                :description="__('dspm.intro.dspm_body')"
+                icon="heroicon-o-circle-stack"
+                accent
+            />
+            <x-grc.card
+                :title="__('dspm.intro.why_title')"
+                :description="__('dspm.intro.why_body')"
+                icon="heroicon-o-light-bulb"
+                accent
+            />
+        </div>
 
-                <div>
-                    <h2 class="text-base font-semibold text-gray-950 dark:text-white">
-                        {{ __('dspm.intro.why_title') }}
-                    </h2>
-                    <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
-                        {{ __('dspm.intro.why_body') }}
-                    </p>
-                </div>
+        <div class="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/5 dark:text-amber-200">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
+                <x-filament::icon icon="heroicon-o-exclamation-triangle" class="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+                <p class="font-semibold">{{ __('dspm.callout.title') }}</p>
+                <p class="mt-1 leading-6">{{ __('dspm.callout.body') }}</p>
             </div>
-        </x-filament::section>
-
-        <div class="rounded-lg border border-warning-200 bg-warning-50 p-4 text-sm text-warning-800 dark:border-warning-700 dark:bg-warning-950 dark:text-warning-200">
-            <p class="font-medium">{{ __('dspm.callout.title') }}</p>
-            <p class="mt-1">{{ __('dspm.callout.body') }}</p>
         </div>
 
         <x-filament::section :heading="__('dspm.host_posture.heading')" :description="__('dspm.host_posture.description')">

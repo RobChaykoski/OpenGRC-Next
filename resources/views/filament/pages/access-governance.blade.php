@@ -1,63 +1,57 @@
 <x-filament-panels::page>
     <div class="grid gap-6">
-        <x-filament::section>
-            <div class="grid gap-6 lg:grid-cols-3">
-                <div>
-                    <h2 class="text-base font-semibold text-gray-950 dark:text-white">
-                        {{ __('access_governance.intro.data_title') }}
-                    </h2>
-                    <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
-                        {{ __('access_governance.intro.data_body') }}
-                    </p>
-                </div>
+        <x-grc.page-hero
+            :eyebrow="__('navigation.groups.access')"
+            :title="__('access_governance.title')"
+            :description="__('access_governance.intro.body')"
+            icon="heroicon-o-lock-closed"
+        >
+            <a href="{{ route('filament.app.resources.protected-resources.index') }}" class="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-sm hover:bg-slate-100">
+                {{ __('access_governance.links.resources') }}
+            </a>
+            <a href="{{ route('filament.app.resources.access-policies.index') }}" class="inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-inset ring-white/20 hover:bg-white/15">
+                {{ __('access_governance.links.policies') }}
+            </a>
+            <a href="{{ route('filament.app.resources.access-grants.index') }}" class="inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-inset ring-white/20 hover:bg-white/15">
+                {{ __('access_governance.links.grants') }}
+            </a>
+            <a href="{{ route('filament.app.resources.access-decisions.index') }}" class="inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-inset ring-white/20 hover:bg-white/15">
+                {{ __('access_governance.links.decisions') }}
+            </a>
+        </x-grc.page-hero>
 
-                <div>
-                    <h2 class="text-base font-semibold text-gray-950 dark:text-white">
-                        {{ __('access_governance.intro.rules_title') }}
-                    </h2>
-                    <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
-                        {{ __('access_governance.intro.rules_body') }}
-                    </p>
-                </div>
+        <div class="grid gap-4 lg:grid-cols-3">
+            <x-grc.card
+                :title="__('access_governance.intro.data_title')"
+                :description="__('access_governance.intro.data_body')"
+                icon="heroicon-o-circle-stack"
+                accent
+            />
+            <x-grc.card
+                :title="__('access_governance.intro.rules_title')"
+                :description="__('access_governance.intro.rules_body')"
+                icon="heroicon-o-scale"
+                accent
+            />
+            <x-grc.card
+                :title="__('access_governance.intro.runtime_title')"
+                :description="__('access_governance.intro.runtime_body')"
+                icon="heroicon-o-bolt"
+                accent
+            />
+        </div>
 
-                <div>
-                    <h2 class="text-base font-semibold text-gray-950 dark:text-white">
-                        {{ __('access_governance.intro.runtime_title') }}
-                    </h2>
-                    <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
-                        {{ __('access_governance.intro.runtime_body') }}
-                    </p>
-                </div>
+        <div class="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/5 dark:text-amber-200">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
+                <x-filament::icon icon="heroicon-o-shield-exclamation" class="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+                <p class="font-semibold">{{ __('access_governance.intro.callout_title') }}</p>
+                <p class="mt-1 leading-6">{{ __('access_governance.intro.no_decision') }}</p>
             </div>
-        </x-filament::section>
-
-        <div class="rounded-lg border border-warning-200 bg-warning-50 p-4 text-sm text-warning-800 dark:border-warning-700 dark:bg-warning-950 dark:text-warning-200">
-            <p class="font-medium">{{ __('access_governance.intro.callout_title') }}</p>
-            <p class="mt-1">{{ __('access_governance.intro.no_decision') }}</p>
         </div>
 
         @livewire(\App\Filament\Widgets\AccessPostureWidget::class)
-
-        <x-filament::section>
-            <p class="text-sm leading-6 text-gray-600 dark:text-gray-300">
-                {{ __('access_governance.intro.body') }}
-            </p>
-
-            <div class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
-                <a class="text-primary-600 hover:text-primary-500 dark:text-primary-400" href="{{ route('filament.app.resources.protected-resources.index') }}">
-                    {{ __('access_governance.links.resources') }}
-                </a>
-                <a class="text-primary-600 hover:text-primary-500 dark:text-primary-400" href="{{ route('filament.app.resources.access-policies.index') }}">
-                    {{ __('access_governance.links.policies') }}
-                </a>
-                <a class="text-primary-600 hover:text-primary-500 dark:text-primary-400" href="{{ route('filament.app.resources.access-grants.index') }}">
-                    {{ __('access_governance.links.grants') }}
-                </a>
-                <a class="text-primary-600 hover:text-primary-500 dark:text-primary-400" href="{{ route('filament.app.resources.access-decisions.index') }}">
-                    {{ __('access_governance.links.decisions') }}
-                </a>
-            </div>
-        </x-filament::section>
 
         @livewire(\App\Filament\Widgets\AccessExposureWidget::class)
     </div>

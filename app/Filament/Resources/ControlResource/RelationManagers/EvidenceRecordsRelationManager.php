@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ControlResource\RelationManagers;
 
 use App\Filament\Resources\EvidenceRecordResource;
 use App\Models\EvidenceRecord;
+use App\Support\Evidence\EvidenceTypeLabel;
 use Filament\Actions\ViewAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
@@ -32,6 +33,7 @@ class EvidenceRecordsRelationManager extends RelationManager
 
                 TextColumn::make('evidence_type')
                     ->label(__('evidence.table.evidence_type'))
+                    ->formatStateUsing(fn (?string $state): string => EvidenceTypeLabel::label($state))
                     ->searchable(),
 
                 TextColumn::make('asset.name')

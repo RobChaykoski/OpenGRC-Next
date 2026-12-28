@@ -1,0 +1,133 @@
+# OpenBao deployment
+
+OpenBao is the machine-secret store for the SWOCTS estate. OpenGRC keeps the
+non-human identity register, purpose and ownership; OpenBao owns the secret
+value. OpenGRC reads **KV v2 metadata only** (see
+`docs/integrations/openbao.md` and ADR 0029).
+
+This runbook describes the single-node pilot deployment on `pve3`. It replaces
+the retired Infisical VM.
+
+## Host
+
+| Item | Value |
+|---|---|
+| Proxmox VM | `1038`, name `OpenBao` (ID reused after Infisical was destroyed) |
+| Address | `172.16.16.90/24`, gateway `172.16.16.16` |
+| Internal DNS | `openbao.swocts.com` A `172.16.16.90` on TechDNS1 and TechDNS2 |
+| OS | Ubuntu 24.04 cloud image, `ubuntu` SSH user, Proxmox cloud-init |
+| Resources | 2 vCPU, 4 GiB RAM, 20 GiB on `SlowContainers`, `onboot=1` |
+| Version | OpenBao `2.7.4` (`bao` binary in `/usr/local/bin/bao`) |
+| TLS | Let's Encrypt `openbao.swocts.com` via Cloudflare DNS-01; certbot timer renews it and `/etc/letsencrypt/renewal-hooks/deploy/openbao-tls.sh` copies the certificate to `/etc/openbao/tls/` and reloads OpenBao |
+| Listener | `0.0.0.0:8200` TLS, cluster listener `127.0.0.1:8201` |
+| Storage | Raft at `/var/lib/openbao/raft` |
+| Swap | disabled (`swapoff -a`, fstab comment); OpenBao 2.7 removed `mlock` support |
+
+SSH is reachable as `ubuntu@172.16.16.90` from `pve3` root. The VM has no
+public ingress rule; it is on the internal VLAN only.
+
+## Initialisation and keys
+
+OpenBao was initialised with 5 unseal shares, threshold 3.
+
+- `/root/openbao-init.json` on the VM (mode 600) holds the init payload.
+- Three shares are stored on the VM at `/root/openbao-unseal-keys` (mode 600)
+  for automatic unseal after a reboot; `/usr/local/sbin/openbao-unseal.sh` runs
+  from `openbao-unseal.service`.
+- Two recovery shares, the root token and the OpenGRC metadata token are also
+  kept offline in `/root/openbao-offline/` on `pve3` (mode 700, files mode 600):
+  `recovery-shares-4-5.txt`, `root-token.txt`, `opengrc-token.txt`.
+- Do not put any of these files in git, tickets or chat.
+- Reboot test: after a VM restart, both `openbao` and `openbao-unseal` must be
+  active and `/v1/sys/health` must report `"sealed":false`.
+
+## KV v2 and scoped reader
+
+KV v2 is mounted at `secret/`. The policy `opengrc-metadata-reader` grants only:
+
+```hcl
+path "secret/metadata" {
+  capabilities = ["list"]
+}
+path "secret/metadata/*" {
+  capabilities = ["read", "list"]
+}
+```
+
+No `secret/data/*` capability is granted. The OpenGRC token is a periodic
+service token (720h) with that policy only; `/etc/cron.d/openbao-token-renew`
+on the VM renews it weekly using the root-only token file
+`/root/opengrc-openbao-token.txt`.
+
+Verified with a temporary secret: metadata GET returned `200`, data GET returned
+`403`. The smoke secret was deleted after the test.
+
+## OpenGRC configuration
+
+On `opengrc-prod` (`~/opengrc/.env`):
+
+```dotenv
+OPENBAO_URL=https://openbao.swocts.com:8200
+OPENBAO_TOKEN=<output of /root/openbao-offline/opengrc-token.txt on pve3>
+OPENBAO_KV_MOUNT=secret
+OPENBAO_TIMEOUT=15
+```
+
+Then run inside the app container:
+
+```bash
+php artisan config:clear
+php artisan opengrc:openbao:sync --dry-run
+php artisan opengrc:openbao:sync
+```
+
+The Estate and access page shows OpenBao as configured when both URL and token
+are present. Secret values are never rendered; the API and page only show
+metadata such as the current version's created time.
+
+## Secret layout convention
+
+Store secrets under `secret/opengrc/<name>` and register the matching
+non-human identity with `openbao://secret/opengrc/<name>`. Suggested initial
+paths for the estate integrations:
+
+| Identity | Reference |
+|---|---|
+| Wazuh API reader | `openbao://secret/opengrc/wazuh-api` |
+| PatchMon API reader | `openbao://secret/opengrc/patchmon-api` |
+| Forgejo API reader | `openbao://secret/opengrc/forgejo-api` |
+| OpenMetadata bot reader | `openbao://secret/opengrc/openmetadata-reader` |
+| Authentik metadata reader | `openbao://secret/opengrc/authentik-api` |
+
+Write values with `bao kv put secret/opengrc/<name> ...` from a root session on
+the VM; consumers read them only through their own least-privilege path. Do not
+store secret values in OpenGRC fields, logs or browser output.
+
+## Backups
+
+The Raft storage remains on the VM disk and is covered by the nightly Proxmox
+backup of VM `1038`. Before schema or OpenBao upgrades, also take:
+
+```bash
+bao operator raft snapshot save /root/openbao-backup-$(date +%Y%m%d).snap
+```
+
+Copy snapshots to the encrypted offsite backup share on `pve3` (root-only).
+
+## Operations notes
+
+- OpenBao 2.7 removed CLI/API audit-device enablement; configure audit
+  declaratively in `openbao.hcl` during the next maintenance restart.
+- To rotate the OpenGRC metadata token: create a new periodic token with the
+  same policy, update `OPENBAO_TOKEN` on `opengrc-prod`, restart the app/worker
+  containers, verify `opengrc:openbao:sync --dry-run`, then revoke the old
+  token.
+- To restore the VM, restore the Proxmox backup (or rebuild VM `1038` from the
+  Ubuntu cloud image, reinstall the same OpenBao version and certificate, and
+  unseal using the recovery shares from `pve3`).
+- The Infisical VM that previously used ID `1038` was backed up to
+  `/mnt/pve/Backup_Share/dump/vzdump-qemu-1038-2026_12_28-03_17_32.vma.zst`
+  (11 GiB) on `pve3`, then shut down and destroyed on 28 December 2026.
+- Point `openbao.swocts.com` at NPM/Authentik only if a browser UI is exposed
+  beyond the internal TLS endpoint; the API stays on `:8200` with the scoped
+  token.

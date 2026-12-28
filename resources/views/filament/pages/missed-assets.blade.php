@@ -58,48 +58,34 @@
             ];
         }
 
-        $toneClass = fn (string $tone): string => match ($tone) {
-            'success' => 'text-emerald-600 dark:text-emerald-400',
-            'warning' => 'text-amber-600 dark:text-amber-400',
-            'danger' => 'text-red-600 dark:text-red-400',
-            default => 'text-gray-900 dark:text-white',
-        };
     @endphp
 
     <div class="grid gap-6">
-        <x-filament::section>
-            <h2 class="text-base font-semibold text-gray-950 dark:text-white">
-                {{ __('coverage.intro.title') }}
-            </h2>
-            <p class="mt-2 max-w-4xl text-sm leading-6 text-gray-600 dark:text-gray-300">
-                {{ __('coverage.intro.body') }}
-            </p>
-            <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
-                <a class="text-primary-600 hover:text-primary-500 dark:text-primary-400" href="{{ route('filament.app.pages.data-posture') }}">
-                    {{ __('coverage.links.posture') }}
-                </a>
-                <a class="text-primary-600 hover:text-primary-500 dark:text-primary-400" href="{{ route('filament.app.resources.assets.index') }}">
-                    {{ __('coverage.links.assets') }}
-                </a>
-                <a class="text-primary-600 hover:text-primary-500 dark:text-primary-400" href="{{ route('filament.app.resources.discovery-findings.index') }}">
-                    {{ __('coverage.links.findings') }}
-                </a>
-            </div>
-        </x-filament::section>
+        <x-grc.page-hero
+            :eyebrow="__('navigation.groups.exposure')"
+            :title="__('coverage.intro.title')"
+            :description="__('coverage.intro.body')"
+            icon="heroicon-o-exclamation-triangle"
+        >
+            <a href="{{ route('filament.app.pages.data-posture') }}" class="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-sm hover:bg-slate-100">
+                {{ __('coverage.links.posture') }}
+            </a>
+            <a href="{{ route('filament.app.resources.assets.index') }}" class="inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-inset ring-white/20 hover:bg-white/15">
+                {{ __('coverage.links.assets') }}
+            </a>
+            <a href="{{ route('filament.app.resources.discovery-findings.index') }}" class="inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-inset ring-white/20 hover:bg-white/15">
+                {{ __('coverage.links.findings') }}
+            </a>
+        </x-grc.page-hero>
 
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             @foreach ($cards as $card)
-                <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/5">
-                    <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                        {{ $card['label'] }}
-                    </p>
-                    <p class="mt-2 text-2xl font-semibold {{ $toneClass($card['tone']) }}">
-                        {{ $card['value'] }}
-                    </p>
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                        {{ $card['detail'] }}
-                    </p>
-                </div>
+                <x-grc.stat-card
+                    :label="$card['label']"
+                    :value="$card['value']"
+                    :detail="$card['detail']"
+                    :tone="$card['tone'] === 'gray' ? 'neutral' : $card['tone']"
+                />
             @endforeach
         </div>
 

@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Enums\RiskLevel;
+use App\Filament\Pages\Concerns\UsesDashboardHero;
 use App\Models\Risk;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
@@ -15,6 +16,8 @@ use Illuminate\Support\Collection;
  */
 class RiskHeatMap extends Page
 {
+    use UsesDashboardHero;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-squares-2x2';
 
     protected static bool $shouldRegisterNavigation = false;

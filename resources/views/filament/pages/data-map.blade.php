@@ -3,38 +3,40 @@
 
 <x-filament-panels::page>
     <div class="grid gap-6">
-        <x-filament::section>
-            <div class="grid gap-4 lg:grid-cols-[1fr_18rem] lg:items-end">
-                <div>
-                    <h2 class="text-base font-semibold text-gray-950 dark:text-white">
-                        {{ __('data_map.title') }}
-                    </h2>
-                    <p class="mt-2 max-w-3xl text-sm leading-6 text-gray-600 dark:text-gray-300">
-                        {{ __('data_map.intro') }}
-                    </p>
-                </div>
+        <x-grc.page-hero
+            :eyebrow="__('navigation.groups.exposure')"
+            :title="__('data_map.title')"
+            :description="__('data_map.intro')"
+            icon="heroicon-o-share"
+        >
+            @can('create', \App\Models\DataAsset::class)
+                <a href="{{ \App\Filament\Resources\DataAssetResource::getUrl('create') }}" class="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-sm hover:bg-slate-100">
+                    {{ __('data_map.empty') }}
+                </a>
+            @endcan
+        </x-grc.page-hero>
 
-                @if ($assets->isNotEmpty())
-                    <form method="get" action="{{ \App\Filament\Pages\DataMap::getUrl() }}">
-                        <label class="mb-1 block text-sm font-medium text-gray-950 dark:text-white" for="data-map-asset">
-                            {{ __('data_map.select') }}
-                        </label>
-                        <select
-                            id="data-map-asset"
-                            name="asset"
-                            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 dark:border-white/10 dark:bg-gray-900 dark:text-white"
-                            x-on:change="$el.form.requestSubmit()"
-                        >
-                            @foreach ($assets as $asset)
-                                <option value="{{ $asset->id }}" @selected($selected?->id === $asset->id)>
-                                    {{ $asset->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </form>
-                @endif
-            </div>
-        </x-filament::section>
+        @if ($assets->isNotEmpty())
+            <x-grc.card>
+                <form method="get" action="{{ \App\Filament\Pages\DataMap::getUrl() }}" class="max-w-xl">
+                    <label class="mb-2 block text-sm font-medium text-gray-950 dark:text-white" for="data-map-asset">
+                        {{ __('data_map.select') }}
+                    </label>
+                    <select
+                        id="data-map-asset"
+                        name="asset"
+                        class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm dark:border-white/10 dark:bg-gray-900 dark:text-white"
+                        x-on:change="$el.form.requestSubmit()"
+                    >
+                        @foreach ($assets as $asset)
+                            <option value="{{ $asset->id }}" @selected($selected?->id === $asset->id)>
+                                {{ $asset->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </form>
+            </x-grc.card>
+        @endif
 
         @if ($graph['demo'])
             <div class="rounded-lg border border-warning-200 bg-warning-50 p-4 text-sm text-warning-800 dark:border-warning-700 dark:bg-warning-950 dark:text-warning-200">

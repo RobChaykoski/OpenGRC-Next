@@ -1,16 +1,20 @@
 <x-filament-panels::page>
     <div class="grid gap-6">
-        <p class="max-w-3xl text-sm leading-6 text-gray-600 dark:text-gray-300">
-            You are the current approver for these requests. Approving moves the request to the next step; rejecting
-            ends the chain and skips the remaining steps.
-        </p>
+        <x-grc.page-hero
+            :eyebrow="__('navigation.groups.my_work')"
+            :title="__('My approvals')"
+            :description="__('pages.my_work.approvals_description')"
+            icon="heroicon-o-clipboard-document-check"
+        />
 
         @if ($approvals->isEmpty())
-            <x-filament::section>
-                <p class="text-sm text-gray-600 dark:text-gray-300">
-                    No approval steps are waiting for you.
-                </p>
-            </x-filament::section>
+            <x-grc.empty-state
+                icon="heroicon-o-clipboard-document-check"
+                :title="__('pages.my_work.empty_approvals')"
+                :description="__('pages.my_work.empty_approvals_description')"
+                :action-label="__('pages.my_work.browse_approvals')"
+                :action-url="\App\Filament\Resources\ApprovalRequestResource::getUrl()"
+            />
         @else
             @foreach ($approvals as $step)
                 <x-filament::section wire:key="approval-step-{{ $step->id }}">

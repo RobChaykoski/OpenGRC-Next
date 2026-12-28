@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Pages\Concerns\UsesDashboardHero;
 use App\Services\Scoping\DataClassificationCatalog;
 use App\Services\Scoping\FrameworkScopingService;
 use Filament\Forms\Components\CheckboxList;
@@ -27,6 +28,7 @@ use Filament\Schemas\Schema;
 class OrganizationScope extends Page implements HasForms
 {
     use InteractsWithForms;
+    use UsesDashboardHero;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-building-office-2';
 

@@ -300,8 +300,10 @@ final class PostureInventoryIngestor
                     ->where('external_key', 'app:'.$runtime)
                     ->value('id');
 
+            $rawName = trim((string) ($candidate['name'] ?? $key));
+
             ModelArtifact::query()->create([
-                'name' => trim((string) ($candidate['name'] ?? $key)),
+                'name' => ModelArtifact::friendlyName($rawName, $key),
                 'external_key' => $key,
                 'source' => 'posture',
                 'revision' => $revision,

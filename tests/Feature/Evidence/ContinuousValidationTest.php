@@ -66,6 +66,118 @@ class ContinuousValidationTest extends TestCase
     }
 
     #[Test]
+    public function evidence_matches_one_asset_by_payload_identity_and_keeps_the_finding_linked(): void
+    {
+        $control = $this->control('CM-6');
+        [$source, $job] = $this->sourceAndJob();
+        $asset = Asset::create([
+            'asset_tag' => 'NGXPM',
+            'name' => 'NGINXProxyManager',
+            'hostname' => 'NGXPM',
+            'ip_address' => '172.16.16.11',
+        ]);
+
+        $rule = ControlValidationRule::create([
+            'control_id' => $control->getKey(),
+            'source_id' => $source->getKey(),
+            'definition' => [
+                'match' => ['evidence_type' => 'sca-compliance'],
+                'assert' => [
+                    ['path' => 'agentActive', 'op' => 'eq', 'value' => true],
+                    ['path' => 'fail', 'op' => 'eq', 'value' => 0],
+                ],
+            ],
+            'severity' => EvidenceSeverity::High,
+            'enabled' => true,
+            'version' => 1,
+        ]);
+
+        $record = app(EvidenceIngestor::class)->ingest($source, $job, new NormalisedEvidence(
+            externalId: 'wazuh:sca:002',
+            evidenceType: 'sca-compliance',
+            status: ControlStatus::Unknown,
+            collectedAt: CarbonImmutable::parse('2026-11-17T09:00:00Z'),
+            payload: [
+                'source' => 'wazuh',
+                'agent' => ['id' => '002', 'name' => 'NGinxPM', 'ip' => '172.16.16.11'],
+                'agentActive' => true,
+                'fail' => 105,
+            ],
+            assetIdentifier: 'NGinxPM',
+            controlIdentifier: 'CM-6',
+        ));
+
+        $this->assertSame($asset->getKey(), $record->asset_id);
+
+        app(ControlValidator::class)->validateRule($rule);
+
+        $finding = Finding::query()->sole();
+
+        $this->assertSame($asset->getKey(), $finding->asset_id);
+        $this->assertSame('CM-6: NGINXProxyManager SCA compliance check failed', $finding->title);
+    }
+
+    #[Test]
+    public function a_wazuh_finding_uses_the_agent_name_and_a_readable_evidence_label(): void
+    {
+        $control = $this->control('CM-6');
+        [$source, $job] = $this->sourceAndJob();
+
+        $rule = ControlValidationRule::create([
+            'control_id' => $control->getKey(),
+            'source_id' => $source->getKey(),
+            'definition' => [
+                'match' => ['evidence_type' => 'sca-compliance'],
+                'assert' => [
+                    ['path' => 'agentActive', 'op' => 'eq', 'value' => true],
+                    ['path' => 'fail', 'op' => 'eq', 'value' => 0],
+                ],
+            ],
+            'severity' => EvidenceSeverity::High,
+            'enabled' => true,
+            'version' => 1,
+        ]);
+
+        $payload = [
+            'source' => 'wazuh',
+            'agent' => ['id' => '008', 'name' => 'Infisical'],
+            'agentActive' => true,
+            'fail' => 118,
+        ];
+
+        app(EvidenceIngestor::class)->ingest($source, $job, new NormalisedEvidence(
+            externalId: 'wazuh:sca:008',
+            evidenceType: 'sca-compliance',
+            status: ControlStatus::Unknown,
+            collectedAt: CarbonImmutable::parse('2026-11-17T09:00:00Z'),
+            payload: $payload,
+            controlIdentifier: 'CM-6',
+        ));
+
+        app(ControlValidator::class)->validateRule($rule);
+
+        $finding = Finding::query()->sole();
+
+        $this->assertSame('CM-6: Infisical SCA compliance check failed', $finding->title);
+
+        // A repeat failure also replaces a legacy raw external-id title.
+        $finding->forceFill(['title' => 'CM-6: wazuh:sca:008 sca-compliance check failed'])->save();
+
+        app(EvidenceIngestor::class)->ingest($source, $job, new NormalisedEvidence(
+            externalId: 'wazuh:sca:008',
+            evidenceType: 'sca-compliance',
+            status: ControlStatus::Unknown,
+            collectedAt: CarbonImmutable::parse('2026-11-18T09:00:00Z'),
+            payload: $payload,
+            controlIdentifier: 'CM-6',
+        ));
+
+        app(ControlValidator::class)->validateRule($rule);
+
+        $this->assertSame('CM-6: Infisical SCA compliance check failed', $finding->refresh()->title);
+    }
+
+    #[Test]
     public function a_repeat_failure_updates_the_open_finding_instead_of_creating_another(): void
     {
         $control = $this->control('SI-2');

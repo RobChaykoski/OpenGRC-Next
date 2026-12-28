@@ -1,13 +1,11 @@
 <x-filament-panels::page>
     <div class="grid gap-6">
-        <x-filament::section>
-            <h2 class="text-base font-semibold text-gray-950 dark:text-white">
-                {{ __('scoping.intro.title') }}
-            </h2>
-            <p class="mt-2 max-w-4xl text-sm leading-6 text-gray-600 dark:text-gray-300">
-                {{ __('scoping.intro.body') }}
-            </p>
-        </x-filament::section>
+        <x-grc.page-hero
+            :eyebrow="__('navigation.groups.compliance')"
+            :title="__('scoping.intro.title')"
+            :description="__('scoping.intro.body')"
+            icon="heroicon-o-adjustments-horizontal"
+        />
 
         <form wire:submit="assess" class="grid gap-6">
             {{ $this->form }}
@@ -29,15 +27,12 @@
 
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 @foreach ([
-                    ['label' => __('scoping.results.frameworks'), 'value' => count($frameworks), 'tone' => 'text-primary-600 dark:text-primary-400'],
-                    ['label' => __('scoping.results.controls'), 'value' => count($controls), 'tone' => 'text-primary-600 dark:text-primary-400'],
-                    ['label' => __('scoping.results.documents'), 'value' => count($documents), 'tone' => 'text-primary-600 dark:text-primary-400'],
-                    ['label' => __('scoping.results.gaps'), 'value' => count($gaps), 'tone' => count($gaps) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'],
+                    ['label' => __('scoping.results.frameworks'), 'value' => count($frameworks), 'tone' => 'accent'],
+                    ['label' => __('scoping.results.controls'), 'value' => count($controls), 'tone' => 'accent'],
+                    ['label' => __('scoping.results.documents'), 'value' => count($documents), 'tone' => 'accent'],
+                    ['label' => __('scoping.results.gaps'), 'value' => count($gaps), 'tone' => count($gaps) > 0 ? 'warning' : 'success'],
                 ] as $card)
-                    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/5">
-                        <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ $card['label'] }}</p>
-                        <p class="mt-2 text-2xl font-semibold {{ $card['tone'] }}">{{ $card['value'] }}</p>
-                    </div>
+                    <x-grc.stat-card :label="$card['label']" :value="number_format($card['value'])" :tone="$card['tone']" />
                 @endforeach
             </div>
 

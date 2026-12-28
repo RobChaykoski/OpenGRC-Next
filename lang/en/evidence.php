@@ -9,6 +9,18 @@ return [
         'record' => 'Evidence record',
         'records' => 'Evidence records',
     ],
+    'types' => [
+        'unknown' => 'Unknown evidence',
+        'sca_compliance' => 'SCA compliance',
+        'patch_compliance' => 'Patch compliance',
+        'fim_compliance' => 'File integrity monitoring',
+        'rootcheck_compliance' => 'Rootcheck',
+        'posture_inventory' => 'Host posture inventory',
+        'network_posture' => 'Network posture',
+        'catalog_governance' => 'Catalog governance',
+        'phishing_campaign' => 'Phishing campaign',
+        'stig' => 'STIG validation',
+    ],
     'table' => [
         'source' => 'Source',
         'evidence_type' => 'Evidence type',

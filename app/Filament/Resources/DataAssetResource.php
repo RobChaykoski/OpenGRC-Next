@@ -383,7 +383,9 @@ class DataAssetResource extends Resource
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->emptyStateHeading(__('pages.resources.data_asset.empty_heading'))
+            ->emptyStateDescription(__('pages.resources.data_asset.empty_description'));
     }
 
     public static function getPages(): array

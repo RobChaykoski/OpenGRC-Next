@@ -351,7 +351,9 @@ class DataFlowResource extends Resource
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->emptyStateHeading(__('pages.resources.data_flow.empty_heading'))
+            ->emptyStateDescription(__('pages.resources.data_flow.empty_description'));
     }
 
     public static function getPages(): array

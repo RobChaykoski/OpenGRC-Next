@@ -385,7 +385,9 @@ class VendorResource extends Resource
                         ->icon('heroicon-o-arrow-down-tray'),
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->emptyStateHeading(__('pages.resources.vendor.empty_heading'))
+            ->emptyStateDescription(__('pages.resources.vendor.empty_description'));
     }
 
     public static function getRelations(): array

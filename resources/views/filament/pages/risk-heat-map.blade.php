@@ -1,38 +1,54 @@
 <x-filament-panels::page>
-    <div class="grid gap-6">
-        <x-filament::section>
-            <div class="grid gap-6">
-                <div class="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                        <h2 class="text-base font-semibold text-gray-950 dark:text-white">
-                            Active risks by likelihood and impact
-                        </h2>
-                        <p class="mt-1 max-w-3xl text-sm leading-6 text-gray-600 dark:text-gray-300">
-                            Two views of the same active register: the inherent score before treatment and the
-                            residual score after the controls you have recorded. A cell links to the filtered risk
-                            list. The colour shows the score band, not whether the risk is within appetite.
-                        </p>
-                        <p class="mt-2 text-sm font-medium text-gray-700 dark:text-gray-200">
-                            Appetite threshold: {{ $thresholdLabel }} ({{ $threshold }}). {{ $aboveAppetite }} active risk{{ $aboveAppetite === 1 ? '' : 's' }} at or above it {{ $aboveAppetite === 1 ? 'is' : 'are' }} outlined.
-                        </p>
-                    </div>
+    <div class="flex flex-col gap-6">
+        <x-grc.page-hero
+            :eyebrow="__('navigation.groups.risk')"
+            :title="__('pages.risk_heat_map.title')"
+            :description="__('pages.risk_heat_map.description')"
+            icon="heroicon-o-squares-2x2"
+        >
+            <a href="{{ \App\Filament\Resources\RiskResource::getUrl('create') }}" class="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-slate-900 shadow-sm hover:bg-slate-100">
+                {{ __('pages.risk_heat_map.track_risk') }}
+            </a>
+            <a href="{{ \App\Filament\Resources\RiskResource::getUrl('index') }}" class="inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-inset ring-white/20 hover:bg-white/15">
+                {{ __('pages.risk_heat_map.open_register') }}
+            </a>
+        </x-grc.page-hero>
 
-                    <dl class="grid grid-cols-3 gap-4 text-sm">
-                        <div class="rounded-lg bg-gray-50 px-4 py-3 dark:bg-white/5">
-                            <dt class="text-gray-500 dark:text-gray-400">Active risks</dt>
-                            <dd class="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{{ $total }}</dd>
-                        </div>
-                        <div class="rounded-lg bg-gray-50 px-4 py-3 dark:bg-white/5">
-                            <dt class="text-gray-500 dark:text-gray-400">Above appetite</dt>
-                            <dd class="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{{ $aboveAppetite }}</dd>
-                        </div>
-                        <div class="rounded-lg bg-gray-50 px-4 py-3 dark:bg-white/5">
-                            <dt class="text-gray-500 dark:text-gray-400">Inherent very high</dt>
-                            <dd class="mt-1 text-xl font-semibold text-gray-950 dark:text-white">{{ $veryHigh }}</dd>
-                        </div>
-                    </dl>
-                </div>
+        <div class="grid gap-4 sm:grid-cols-3">
+            <x-grc.stat-card
+                :label="__('pages.risk_heat_map.active_risks')"
+                :value="number_format($total)"
+                icon="heroicon-o-fire"
+                tone="accent"
+            />
+            <x-grc.stat-card
+                :label="__('pages.risk_heat_map.above_appetite')"
+                :value="number_format($aboveAppetite)"
+                :detail="$thresholdLabel.' ('.$threshold.')'"
+                :tone="$aboveAppetite > 0 ? 'warning' : 'success'"
+                icon="heroicon-o-exclamation-triangle"
+            />
+            <x-grc.stat-card
+                :label="__('pages.risk_heat_map.inherent_very_high')"
+                :value="number_format($veryHigh)"
+                :tone="$veryHigh > 0 ? 'danger' : 'success'"
+                icon="heroicon-o-bolt"
+            />
+        </div>
 
+        @if ($total === 0)
+            <x-grc.empty-state
+                icon="heroicon-o-squares-2x2"
+                :title="__('pages.risk_heat_map.empty_title')"
+                :description="__('pages.risk_heat_map.empty_description')"
+                :action-label="__('pages.risk_heat_map.track_risk')"
+                :action-url="\App\Filament\Resources\RiskResource::getUrl('create')"
+            />
+        @else
+            <x-grc.card
+                :title="__('pages.risk_heat_map.title')"
+                :description="__('pages.risk_heat_map.appetite', ['label' => $thresholdLabel, 'score' => $threshold]).' '.trans_choice('pages.risk_heat_map.appetite_count', $aboveAppetite, ['count' => $aboveAppetite])"
+            >
                 <div class="flex flex-wrap gap-3 text-xs text-gray-600 dark:text-gray-300">
                     @foreach ([['Very low', '#bbf7d0'], ['Low', '#bfdbfe'], ['Moderate', '#fef08a'], ['High', '#fed7aa'], ['Very high', '#fecaca']] as [$legend, $color])
                         <span class="inline-flex items-center gap-2">
@@ -42,18 +58,18 @@
                     @endforeach
                 </div>
 
-                <div class="grid gap-8 xl:grid-cols-2">
-                    @foreach (['Inherent' => $inherent, 'Residual' => $residual] as $heading => $matrix)
-                        @php $prefix = $heading === 'Inherent' ? 'inherent' : 'residual'; @endphp
-
+                <div class="mt-6 grid gap-8 xl:grid-cols-2">
+                    @foreach (['inherent' => $inherent, 'residual' => $residual] as $prefix => $matrix)
                         <div>
-                            <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ $heading }} risk</h3>
+                            <h3 class="text-sm font-semibold text-gray-950 dark:text-white">
+                                {{ __('pages.risk_heat_map.'.$prefix) }}
+                            </h3>
 
                             <table class="mt-3 w-full table-fixed border-collapse text-center text-sm">
                                 <thead>
                                     <tr>
                                         <th class="w-24 border border-gray-200 px-2 py-2 text-left text-xs font-medium text-gray-500 dark:border-white/10 dark:text-gray-400">
-                                            Likelihood \ Impact
+                                            {{ __('pages.risk_heat_map.likelihood_impact') }}
                                         </th>
                                         @foreach ([1, 2, 3, 4, 5] as $impact)
                                             <th class="border border-gray-200 px-2 py-2 text-xs font-medium text-gray-500 dark:border-white/10 dark:text-gray-400">
@@ -92,7 +108,7 @@
                                                             {{ $count }}
                                                         </a>
                                                     @else
-                                                        <span class="block px-2 py-3 text-gray-500">·</span>
+                                                        <span class="block px-2 py-3 text-gray-500">—</span>
                                                     @endif
                                                 </td>
                                             @endforeach
@@ -100,14 +116,14 @@
                                     @endforeach
                                 </tbody>
                             </table>
-
-                            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                                Rows are likelihood, columns are impact. Score = likelihood × impact.
-                            </p>
                         </div>
                     @endforeach
                 </div>
-            </div>
-        </x-filament::section>
+
+                <p class="mt-4 text-xs text-gray-500 dark:text-gray-400">
+                    {{ __('pages.risk_heat_map.rows_columns_help') }}
+                </p>
+            </x-grc.card>
+        @endif
     </div>
 </x-filament-panels::page>

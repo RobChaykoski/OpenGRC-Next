@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Pages\Concerns\UsesDashboardHero;
 use App\Models\DataAsset;
 use App\Services\Data\DataMapProjector;
 use Filament\Pages\Page;
@@ -14,6 +15,8 @@ use Filament\Pages\Page;
  */
 class DataMap extends Page
 {
+    use UsesDashboardHero;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-share';
 
     protected static bool $shouldRegisterNavigation = false;

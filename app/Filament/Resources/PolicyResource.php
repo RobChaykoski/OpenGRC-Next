@@ -440,7 +440,9 @@ class PolicyResource extends Resource
                 ]),
 
             ])
-            ->defaultSort('created_at', 'desc');
+            ->defaultSort('created_at', 'desc')
+            ->emptyStateHeading(__('pages.resources.policy.empty_heading'))
+            ->emptyStateDescription(__('pages.resources.policy.empty_description'));
     }
 
     public static function infolist(Schema $schema): Schema

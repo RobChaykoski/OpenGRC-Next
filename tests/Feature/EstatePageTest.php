@@ -1,0 +1,110 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ControlStatus;
+use App\Enums\EvidenceJobStatus;
+use App\Enums\EvidenceSourceHealth;
+use App\Enums\EvidenceSourceType;
+use App\Enums\UserRole;
+use App\Filament\Pages\Estate;
+use App\Http\Middleware\RequireTwoFactorAuthentication;
+use App\Models\Asset;
+use App\Models\EvidenceJob;
+use App\Models\EvidenceRecord;
+use App\Models\EvidenceSource;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+class EstatePageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Filament::setCurrentPanel(Filament::getPanel('app'));
+        $this->withoutMiddleware(RequireTwoFactorAuthentication::class);
+        $this->withoutVite();
+    }
+
+    #[Test]
+    public function the_estate_control_plane_joins_cmdb_catalog_and_integrations_without_secrets(): void
+    {
+        $editor = User::factory()->create(['role' => UserRole::Editor]);
+
+        Asset::create([
+            'asset_tag' => 'web-01',
+            'name' => 'Web 01',
+            'hostname' => 'web-01',
+            'ip_address' => '172.16.16.90',
+            'is_active' => true,
+            'assigned_to_user_id' => $editor->getKey(),
+        ]);
+
+        $source = EvidenceSource::create([
+            'name' => 'Wazuh (production)',
+            'type' => EvidenceSourceType::Wazuh,
+            'enabled' => true,
+            'configuration' => [
+                'base_url' => 'https://wazuh.test:55000',
+                'password' => 'do-not-render-this-secret',
+            ],
+            'health_status' => EvidenceSourceHealth::Healthy,
+            'last_successful_at' => now(),
+        ]);
+
+        $job = EvidenceJob::create([
+            'source_id' => $source->getKey(),
+            'status' => EvidenceJobStatus::Completed,
+        ]);
+
+        EvidenceRecord::create([
+            'source_id' => $source->getKey(),
+            'job_id' => $job->getKey(),
+            'external_id' => 'openmetadata:catalog:labdb',
+            'evidence_type' => 'catalog-governance',
+            'status' => ControlStatus::Failed,
+            'collected_at' => now(),
+            'payload' => [
+                'source' => 'openmetadata',
+                'service' => ['name' => 'Lab PostgreSQL', 'type' => 'postgres'],
+                'tableCount' => 4,
+                'columnCount' => 20,
+                'ownedTableCount' => 2,
+                'classifiedTableCount' => 1,
+            ],
+            'payload_sha256' => hash('sha256', 'catalog-payload'),
+            'idempotency_key' => hash('sha256', 'catalog-idempotency'),
+            'ingested_at' => now(),
+        ]);
+
+        $this->actingAs($editor)
+            ->get(Estate::getUrl())
+            ->assertOk()
+            ->assertSee(__('pages.estate.title'))
+            ->assertSee('Wazuh (production)')
+            ->assertSee('Lab PostgreSQL')
+            ->assertSee('50%')
+            ->assertSee('25%')
+            ->assertSee('OpenBao')
+            ->assertSee('Forgejo')
+            ->assertDontSee('do-not-render-this-secret');
+    }
+
+    #[Test]
+    public function the_dashboard_links_to_the_estate_control_plane(): void
+    {
+        $editor = User::factory()->create(['role' => UserRole::Editor]);
+
+        $this->actingAs($editor)
+            ->followingRedirects()
+            ->get('/app')
+            ->assertOk()
+            ->assertSee(Estate::getUrl());
+    }
+}

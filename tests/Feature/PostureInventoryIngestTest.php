@@ -102,6 +102,26 @@ class PostureInventoryIngestTest extends TestCase
     }
 
     #[Test]
+    public function a_generic_huggingface_cache_file_is_stored_with_its_repository_name(): void
+    {
+        app(PostureInventoryIngestor::class)->ingest($this->inventory([
+            'aiModels' => [
+                [
+                    'key' => 'file:/root/.cache/huggingface/hub/models--sentence-transformers--all-MiniLM-L6-v2/blobs/abc',
+                    'name' => 'model_O1.onnx',
+                    'format' => 'onnx',
+                    'sizeBytes' => 1000,
+                ],
+            ],
+        ]));
+
+        $this->assertSame(
+            'sentence-transformers/all-MiniLM-L6-v2 · model_O1.onnx',
+            ModelArtifact::query()->sole()->name,
+        );
+    }
+
+    #[Test]
     public function a_dry_run_writes_nothing(): void
     {
         $report = app(PostureInventoryIngestor::class)->ingest($this->inventory(), dryRun: true);

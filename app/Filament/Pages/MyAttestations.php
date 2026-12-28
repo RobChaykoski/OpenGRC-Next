@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Pages\Concerns\UsesDashboardHero;
 use App\Models\ControlAttestation;
 use App\Models\User;
 use App\Services\Controls\ControlAttestationService;
@@ -18,6 +19,8 @@ use InvalidArgumentException;
  */
 class MyAttestations extends Page
 {
+    use UsesDashboardHero;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-check-badge';
 
     protected static string|\UnitEnum|null $navigationGroup = 'My work';

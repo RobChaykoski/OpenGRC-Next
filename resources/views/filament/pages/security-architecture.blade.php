@@ -10,7 +10,14 @@
     @endphp
 
     <div class="grid gap-6">
-        <x-filament::section>
+        <x-grc.page-hero
+            :eyebrow="__('navigation.groups.compliance')"
+            :title="__('security_architecture.title')"
+            :description="__('security_architecture.intro')"
+            icon="heroicon-o-building-office-2"
+        />
+
+        <x-grc.card :description="__('security_architecture.framework_help')">
             <div class="grid gap-3">
                 <label for="architecture-framework" class="text-sm font-medium text-gray-950 dark:text-white">
                     {{ __('security_architecture.framework') }}
@@ -22,32 +29,26 @@
                         @endforeach
                     </x-filament::input.select>
                 </x-filament::input.wrapper>
-                <p class="max-w-4xl text-sm leading-6 text-gray-600 dark:text-gray-300">
-                    {{ __('security_architecture.intro') }}
-                </p>
-                <p class="max-w-4xl text-xs leading-5 text-gray-500 dark:text-gray-400">
-                    {{ __('security_architecture.framework_help') }}
-                </p>
             </div>
-        </x-filament::section>
+        </x-grc.card>
 
         @if (! $architecture || $architecture['outcomes'] === 0)
-            <x-filament::section>
-                <p class="text-sm text-gray-600 dark:text-gray-300">{{ __('security_architecture.empty') }}</p>
-            </x-filament::section>
+            <x-grc.empty-state
+                icon="heroicon-o-building-office-2"
+                :title="__('security_architecture.empty')"
+                :action-label="__('security_architecture.open_matrix')"
+                :action-url="\App\Filament\Pages\FrameworkMatrix::getUrl()"
+            />
         @else
-            <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div class="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
                 @foreach (['outcomes', 'evidenced', 'documented', 'stale', 'failing', 'gap'] as $key)
-                    <div class="rounded-lg bg-gray-50 px-4 py-3 dark:bg-white/5">
-                        <dt class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                            {{ __('security_architecture.counts.'.$key) }}
-                        </dt>
-                        <dd class="mt-1 text-xl font-semibold tabular-nums text-gray-950 dark:text-white">
-                            {{ $architecture['counts'][$key] }}
-                        </dd>
-                    </div>
+                    <x-grc.stat-card
+                        :label="__('security_architecture.counts.'.$key)"
+                        :value="number_format($architecture['counts'][$key])"
+                        :tone="match ($key) { 'failing' => 'danger', 'stale', 'gap' => 'warning', 'evidenced' => 'success', default => 'neutral' }"
+                    />
                 @endforeach
-            </dl>
+            </div>
 
             @foreach ($architecture['functions'] as $function)
                 <x-filament::section collapsible :collapsed="$function['counts']['outcomes'] === 0">

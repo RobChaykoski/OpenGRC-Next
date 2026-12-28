@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\ControlStatus;
 use App\Enums\FindingStatus;
+use App\Filament\Pages\Concerns\UsesDashboardHero;
 use App\Filament\Resources\ControlResource;
 use App\Filament\Resources\FindingResource;
 use App\Models\CanonicalControl;
@@ -14,6 +15,7 @@ use App\Models\Finding;
 use App\Models\Implementation;
 use App\Models\Risk;
 use App\Services\Scoping\CanonicalOutcomeCoverage;
+use App\Support\Evidence\EvidenceTypeLabel;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
@@ -28,6 +30,8 @@ use Illuminate\Support\Collection;
  */
 class AssuranceOutcome extends Page
 {
+    use UsesDashboardHero;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-shield-check';
 
     protected static bool $shouldRegisterNavigation = false;
@@ -205,7 +209,7 @@ class AssuranceOutcome extends Page
             ->map(fn (EvidenceRecord $record): array => [
                 'control_code' => (string) ($controls->firstWhere('id', $record->control_id)?->code ?? ''),
                 'external_id' => (string) $record->external_id,
-                'evidence_type' => (string) $record->evidence_type,
+                'evidence_type' => EvidenceTypeLabel::label($record->evidence_type),
                 'status' => $record->status->value,
                 'collected_at' => $record->collected_at?->toDateTimeString() ?? '',
                 'source' => (string) ($record->source?->name ?? ''),

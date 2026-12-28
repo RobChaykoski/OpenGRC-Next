@@ -52,23 +52,15 @@
             ],
         ];
 
-        $toneClass = fn (string $tone): string => match ($tone) {
-            'success' => 'text-emerald-600 dark:text-emerald-400',
-            'warning' => 'text-amber-600 dark:text-amber-400',
-            'danger' => 'text-red-600 dark:text-red-400',
-            default => 'text-gray-900 dark:text-white',
-        };
     @endphp
 
     <div class="grid gap-6">
-        <x-filament::section>
-            <h2 class="text-base font-semibold text-gray-950 dark:text-white">
-                {{ __('network_posture.intro.title') }}
-            </h2>
-            <p class="mt-2 max-w-4xl text-sm leading-6 text-gray-600 dark:text-gray-300">
-                {{ __('network_posture.intro.body') }}
-            </p>
-        </x-filament::section>
+        <x-grc.page-hero
+            :eyebrow="__('navigation.groups.exposure')"
+            :title="__('network_posture.intro.title')"
+            :description="__('network_posture.intro.body')"
+            icon="heroicon-o-wifi"
+        />
 
         @if ($devices === [])
             <x-filament::section>
@@ -99,17 +91,12 @@
         @else
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 @foreach ($cards as $card)
-                    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/5">
-                        <p class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                            {{ $card['label'] }}
-                        </p>
-                        <p class="mt-2 text-2xl font-semibold {{ $toneClass($card['tone']) }}">
-                            {{ $card['value'] }}
-                        </p>
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                            {{ $card['detail'] }}
-                        </p>
-                    </div>
+                    <x-grc.stat-card
+                        :label="$card['label']"
+                        :value="$card['value']"
+                        :detail="$card['detail']"
+                        :tone="$card['tone'] === 'gray' ? 'neutral' : $card['tone']"
+                    />
                 @endforeach
             </div>
 

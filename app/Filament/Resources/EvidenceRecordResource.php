@@ -8,6 +8,7 @@ use App\Filament\Resources\EvidenceRecordResource\Pages\ViewEvidenceRecord;
 use App\Filament\Resources\EvidenceRecordResource\RelationManagers\ValidationsRelationManager;
 use App\Models\EvidenceRecord;
 use App\Services\Evidence\EvidenceHasher;
+use App\Support\Evidence\EvidenceTypeLabel;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
@@ -87,6 +88,7 @@ class EvidenceRecordResource extends Resource
 
                 TextColumn::make('evidence_type')
                     ->label(__('evidence.table.evidence_type'))
+                    ->formatStateUsing(fn (?string $state): string => EvidenceTypeLabel::label($state))
                     ->searchable()
                     ->sortable(),
 
@@ -163,6 +165,7 @@ class EvidenceRecordResource extends Resource
                         ->distinct()
                         ->orderBy('evidence_type')
                         ->pluck('evidence_type', 'evidence_type')
+                        ->mapWithKeys(fn (string $type): array => [$type => EvidenceTypeLabel::label($type)])
                         ->all()),
 
                 SelectFilter::make('control_id')
@@ -201,6 +204,7 @@ class EvidenceRecordResource extends Resource
 
                         TextEntry::make('evidence_type')
                             ->label(__('evidence.table.evidence_type'))
+                            ->formatStateUsing(fn (?string $state): string => EvidenceTypeLabel::label($state))
                             ->badge()
                             ->color('gray'),
 
@@ -337,6 +341,6 @@ class EvidenceRecordResource extends Resource
 
     public static function getGlobalSearchResultTitle($record): string
     {
-        return $record->evidence_type.' · '.$record->collected_at?->format('Y-m-d H:i');
+        return EvidenceTypeLabel::label($record->evidence_type).' · '.$record->collected_at?->format('Y-m-d H:i');
     }
 }

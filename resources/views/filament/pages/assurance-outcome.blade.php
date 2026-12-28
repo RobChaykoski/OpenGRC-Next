@@ -1,58 +1,33 @@
 <x-filament-panels::page>
-    <div class="flex flex-wrap items-start justify-between gap-4">
-        <div>
-            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">
-                {{ $outcome->code }}
-                @if ($outcome->category)
-                    &middot; {{ $outcome->category }}
-                @endif
-            </div>
-            <h2 class="mt-1 text-2xl font-bold text-gray-950 dark:text-white">
-                {{ $outcome->name }}
-            </h2>
-            @if ($outcome->evidence_expectation)
-                <p class="mt-2 max-w-3xl text-sm text-gray-500 dark:text-gray-400">
-                    {{ $outcome->evidence_expectation }}
-                </p>
-            @endif
-        </div>
+    <div class="grid gap-6">
+        <x-grc.page-hero
+            :eyebrow="trim($outcome->code.($outcome->category ? ' · '.$outcome->category : ''))"
+            :title="$outcome->name"
+            :description="$outcome->evidence_expectation"
+            icon="heroicon-o-shield-check"
+        >
+            <x-slot name="aside">
+                <x-filament::badge :color="$this->statusColor()">
+                    {{ __('assurance.status.'.$outcomeStatus) }}
+                </x-filament::badge>
+            </x-slot>
+        </x-grc.page-hero>
 
-        <x-filament::badge :color="$this->statusColor()">
-            {{ __('assurance.status.'.$outcomeStatus) }}
-        </x-filament::badge>
-    </div>
-
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-            <div class="text-sm text-gray-500 dark:text-gray-400">{{ __('assurance.outcome.coverage') }}</div>
-            <div class="mt-1 text-2xl font-bold text-gray-950 dark:text-white">{{ $coveragePercent }}%</div>
-            <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {{ __('assurance.outcome.controls_covered', ['covered' => $coveredControls, 'total' => $totalControls]) }}
-            </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <x-grc.stat-card
+                :label="__('assurance.outcome.coverage')"
+                :value="$coveragePercent.'%'"
+                :detail="__('assurance.outcome.controls_covered', ['covered' => $coveredControls, 'total' => $totalControls])"
+                tone="accent"
+            />
+            <x-grc.stat-card
+                :label="__('assurance.outcome.owner')"
+                :value="$ownerNames === [] ? __('assurance.outcome.unassigned') : implode(', ', $ownerNames)"
+            />
+            <x-grc.stat-card :label="__('assurance.outcome.evidence')" :value="number_format(count($evidenceRows))" />
+            <x-grc.stat-card :label="__('assurance.outcome.risks')" :value="number_format($riskCount)" :tone="$riskCount > 0 ? 'warning' : 'neutral'" />
+            <x-grc.stat-card :label="__('assurance.outcome.assets')" :value="number_format($assetCount)" />
         </div>
-
-        <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-            <div class="text-sm text-gray-500 dark:text-gray-400">{{ __('assurance.outcome.owner') }}</div>
-            <div class="mt-1 text-sm font-semibold text-gray-950 dark:text-white">
-                {{ $ownerNames === [] ? __('assurance.outcome.unassigned') : implode(', ', $ownerNames) }}
-            </div>
-        </div>
-
-        <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-            <div class="text-sm text-gray-500 dark:text-gray-400">{{ __('assurance.outcome.evidence') }}</div>
-            <div class="mt-1 text-2xl font-bold text-gray-950 dark:text-white">{{ count($evidenceRows) }}</div>
-        </div>
-
-        <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-            <div class="text-sm text-gray-500 dark:text-gray-400">{{ __('assurance.outcome.risks') }}</div>
-            <div class="mt-1 text-2xl font-bold text-gray-950 dark:text-white">{{ $riskCount }}</div>
-        </div>
-
-        <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
-            <div class="text-sm text-gray-500 dark:text-gray-400">{{ __('assurance.outcome.assets') }}</div>
-            <div class="mt-1 text-2xl font-bold text-gray-950 dark:text-white">{{ $assetCount }}</div>
-        </div>
-    </div>
 
     @if ($frameworkCodes !== [])
         <div class="flex flex-wrap items-center gap-2">
@@ -63,7 +38,7 @@
         </div>
     @endif
 
-    <details class="rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+    <details class="rounded-2xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
         <summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-950 dark:text-white">
             {{ __('assurance.outcome.frameworks_heading') }}
         </summary>
@@ -116,7 +91,7 @@
         </div>
     </details>
 
-    <details class="rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+    <details class="rounded-2xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
         <summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-950 dark:text-white">
             {{ __('assurance.outcome.evidence_heading') }}
         </summary>
@@ -158,7 +133,7 @@
         </div>
     </details>
 
-    <details class="rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+    <details class="rounded-2xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
         <summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-950 dark:text-white">
             {{ __('assurance.outcome.findings_heading') }}
         </summary>
@@ -193,19 +168,20 @@
         </div>
     </details>
 
-    <div class="flex flex-wrap gap-3">
-        <x-filament::button tag="a" :href="$this->matrixUrl()" color="gray" icon="heroicon-o-arrow-left">
-            {{ __('assurance.outcome.back') }}
-        </x-filament::button>
-
-        @if ($controlRows !== [])
-            <x-filament::button tag="a" :href="$this->controlUrl($controlRows[0]['id'])" icon="heroicon-o-document-text">
-                {{ __('assurance.outcome.open_control') }}
+        <div class="flex flex-wrap gap-3">
+            <x-filament::button tag="a" :href="$this->matrixUrl()" color="gray" icon="heroicon-o-arrow-left">
+                {{ __('assurance.outcome.back') }}
             </x-filament::button>
-        @endif
 
-        <x-filament::button tag="a" :href="$this->findingsUrl()" color="warning" icon="heroicon-o-exclamation-triangle">
-            {{ __('assurance.outcome.open_findings') }}
-        </x-filament::button>
+            @if ($controlRows !== [])
+                <x-filament::button tag="a" :href="$this->controlUrl($controlRows[0]['id'])" icon="heroicon-o-document-text">
+                    {{ __('assurance.outcome.open_control') }}
+                </x-filament::button>
+            @endif
+
+            <x-filament::button tag="a" :href="$this->findingsUrl()" color="warning" icon="heroicon-o-exclamation-triangle">
+                {{ __('assurance.outcome.open_findings') }}
+            </x-filament::button>
+        </div>
     </div>
 </x-filament-panels::page>

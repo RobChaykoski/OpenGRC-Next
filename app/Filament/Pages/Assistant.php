@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Enums\AssistantIntent;
 use App\Enums\AssistantRunStatus;
+use App\Filament\Pages\Concerns\UsesDashboardHero;
 use App\Models\AiAssistantRun;
 use App\Models\CanonicalFramework;
 use App\Models\Implementation;
@@ -26,6 +27,8 @@ use Livewire\Attributes\Url;
  */
 class Assistant extends Page
 {
+    use UsesDashboardHero;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-sparkles';
 
     protected static ?int $navigationSort = 90;

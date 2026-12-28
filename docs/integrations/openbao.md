@@ -5,7 +5,9 @@ OpenBao is the secret store; OpenGRC is the identity register. OpenGRC records a
 It never reads the secret value.
 
 See ADR 0029 for the boundary. OpenBao is an MPL-2.0, separately deployed secret
-manager; it is optional.
+manager; it is optional. For the single-node pilot deployment, TLS, unseal
+shares, snapshots and token rotation see
+`docs/operations/openbao-deployment.md`.
 
 ## Configure
 

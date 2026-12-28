@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Enums\ApprovalRequestStatus;
+use App\Filament\Pages\Concerns\UsesDashboardHero;
 use App\Models\ApprovalRequest;
 use App\Models\ApprovalRequestStep;
 use App\Models\User;
@@ -20,6 +21,8 @@ use InvalidArgumentException;
  */
 class MyApprovals extends Page
 {
+    use UsesDashboardHero;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-check';
 
     protected static string|\UnitEnum|null $navigationGroup = 'My work';

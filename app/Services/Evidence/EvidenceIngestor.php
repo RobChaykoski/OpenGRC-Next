@@ -51,7 +51,7 @@ class EvidenceIngestor
             'job_id' => $job->getKey(),
             'external_id' => $evidence->externalId,
             'client_id' => $evidence->clientId,
-            'asset_id' => $this->resolveAssetId($evidence->assetIdentifier),
+            'asset_id' => $this->resolveAssetId($evidence->assetIdentifier, $payload),
             'control_id' => $this->resolveControlId($evidence->controlIdentifier),
             'evidence_type' => $evidence->evidenceType,
             'status' => $evidence->status,
@@ -97,20 +97,60 @@ class EvidenceIngestor
         return $this->hasher->canonicalize($payload);
     }
 
-    protected function resolveAssetId(?string $identifier): ?int
+    /**
+     * Match the evidence to one canonical asset.
+     *
+     * Connectors name hosts differently: Wazuh uses the agent name, PatchMon
+     * the hostname, and some payloads carry the IP or a friendly name. Resolve
+     * against every identifier a source supplies so the same host is one CMDB
+     * record rather than an unlinked finding.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function resolveAssetId(?string $identifier, array $payload = []): ?int
     {
-        if ($identifier === null || trim($identifier) === '') {
-            return null;
+        $identifiers = array_values(array_unique(array_filter([
+            $identifier,
+            data_get($payload, 'agent.name'),
+            data_get($payload, 'agent.id'),
+            data_get($payload, 'host.friendlyName'),
+            data_get($payload, 'host.hostname'),
+            data_get($payload, 'host.name'),
+            data_get($payload, 'host.hostName'),
+            data_get($payload, 'asset.identifier'),
+            data_get($payload, 'device.name'),
+        ], fn (mixed $value): bool => is_string($value) && trim($value) !== '')));
+
+        foreach ($identifiers as $candidate) {
+            $asset = Asset::query()
+                ->where('name', $candidate)
+                ->orWhere('hostname', $candidate)
+                ->orWhere('asset_tag', $candidate)
+                ->orWhere('endpoint_agent_id', $candidate)
+                ->first();
+
+            if ($asset !== null) {
+                return $asset->getKey();
+            }
         }
 
-        $asset = Asset::query()
-            ->where('name', $identifier)
-            ->orWhere('hostname', $identifier)
-            ->orWhere('asset_tag', $identifier)
-            ->orWhere('endpoint_agent_id', $identifier)
-            ->first();
+        $ips = array_values(array_unique(array_filter([
+            data_get($payload, 'agent.ip'),
+            data_get($payload, 'host.ip'),
+            data_get($payload, 'host.ipAddress'),
+            data_get($payload, 'host.ip_address'),
+            data_get($payload, 'ip'),
+        ], fn (mixed $value): bool => is_string($value) && trim($value) !== '')));
 
-        return $asset?->getKey();
+        if ($ips !== []) {
+            $asset = Asset::query()->whereIn('ip_address', $ips)->first();
+
+            if ($asset !== null) {
+                return $asset->getKey();
+            }
+        }
+
+        return null;
     }
 
     protected function resolveControlId(?string $identifier): ?int

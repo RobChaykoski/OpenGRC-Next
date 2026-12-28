@@ -1,0 +1,408 @@
+<?php
+
+namespace App\Services\ControlPlane;
+
+use App\Enums\ApplicationStatus;
+use App\Enums\EvidenceSourceType;
+use App\Filament\Admin\Resources\EvidenceSourceResource;
+use App\Filament\Pages\AccessGovernance;
+use App\Filament\Pages\DataPosture;
+use App\Filament\Pages\MissedAssets;
+use App\Filament\Resources\ApplicationResource;
+use App\Filament\Resources\AssetResource;
+use App\Filament\Resources\DataAssetResource;
+use App\Filament\Resources\NonHumanIdentityResource;
+use App\Models\Application;
+use App\Models\Asset;
+use App\Models\DataAsset;
+use App\Models\EvidenceRecord;
+use App\Models\EvidenceSource;
+use App\Models\Finding;
+use App\Models\NonHumanIdentity;
+use App\Models\User;
+use App\Services\Assets\AgentCoverageReport;
+use App\Services\Secrets\OpenBaoClient;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * Read-only aggregate for the estate and access control plane.
+ *
+ * Sources remain authoritative for their own records; this service only joins
+ * them into one governance view. It never returns a source configuration or
+ * secret value.
+ */
+final class EstateOverview
+{
+    public function __construct(
+        private readonly AgentCoverageReport $coverage,
+        private readonly OpenBaoClient $openBao,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function forUser(?User $user): array
+    {
+        $can = static fn (string $model): bool => $user !== null
+            && Gate::forUser($user)->allows('viewAny', $model);
+
+        $canAssets = $can(Asset::class);
+        $canApplications = $can(Application::class);
+        $canDataAssets = $can(DataAsset::class);
+        $canIdentities = $can(NonHumanIdentity::class);
+        $canFindings = $can(Finding::class);
+
+        $assets = $canAssets ? $this->assets() : null;
+        $applications = $canApplications ? $this->applications() : null;
+        $dataAssets = $canDataAssets ? $this->dataAssets() : null;
+        $identities = $canIdentities ? $this->identities() : null;
+        $sources = $this->evidenceSources();
+        $coverage = $canAssets ? $this->coverage($sources) : null;
+        $catalog = $canDataAssets || $canAssets ? $this->catalog() : null;
+        $platforms = $this->platforms($sources, $identities, $catalog);
+
+        return [
+            'assets' => $assets,
+            'applications' => $applications,
+            'data_assets' => $dataAssets,
+            'identities' => $identities,
+            'evidence_sources' => $sources,
+            'coverage' => $coverage,
+            'catalog' => $catalog,
+            'platforms' => $platforms,
+            'open_findings' => $canFindings ? Finding::query()->open()->count() : null,
+            'can_manage_sources' => $user !== null && $user->isAdmin(),
+            'links' => [
+                'assets' => $canAssets ? AssetResource::getUrl() : null,
+                'applications' => $canApplications ? ApplicationResource::getUrl() : null,
+                'data_assets' => $canDataAssets ? DataAssetResource::getUrl() : null,
+                'identities' => $canIdentities ? NonHumanIdentityResource::getUrl() : null,
+                'coverage' => $canAssets ? MissedAssets::getUrl() : null,
+                'data_posture' => DataPosture::getUrl(),
+                'access' => AccessGovernance::getUrl(),
+                'evidence_sources' => $user !== null && $user->isAdmin()
+                    ? EvidenceSourceResource::getUrl()
+                    : null,
+            ],
+        ];
+    }
+
+    /**
+     * @return array{total: int, active: int, owned: int, covered: int, percent: float|null}
+     */
+    private function assets(): array
+    {
+        $total = Asset::query()->count();
+        $active = Asset::query()->where('is_active', true)->count();
+        $owned = Asset::query()->whereNotNull('assigned_to_user_id')->count();
+
+        $summary = $this->coverage->build()['summary'];
+        $covered = (int) ($summary['wazuh_covered'] ?? 0) + (int) ($summary['patchmon_covered'] ?? 0);
+
+        return [
+            'total' => $total,
+            'active' => $active,
+            'owned' => $owned,
+            'covered' => $covered,
+            'percent' => $total > 0 ? round($owned / $total * 100, 1) : null,
+        ];
+    }
+
+    /**
+     * @return array{total: int, discovered: int, approved: int}
+     */
+    private function applications(): array
+    {
+        return [
+            'total' => Application::query()->count(),
+            'discovered' => Application::query()->where('status', ApplicationStatus::DISCOVERED->value)->count(),
+            'approved' => Application::query()->where('status', ApplicationStatus::APPROVED->value)->count(),
+        ];
+    }
+
+    /**
+     * @return array{total: int, active: int, classified: int}
+     */
+    private function dataAssets(): array
+    {
+        return [
+            'total' => DataAsset::query()->count(),
+            'active' => DataAsset::query()->where('is_active', true)->count(),
+            'classified' => DataAsset::query()->whereNotNull('classification_id')->count(),
+        ];
+    }
+
+    /**
+     * @return array{total: int, with_reference: int, rotation_due: int}
+     */
+    private function identities(): array
+    {
+        return [
+            'total' => NonHumanIdentity::query()->count(),
+            'with_reference' => NonHumanIdentity::query()->whereNotNull('secret_reference')->count(),
+            'rotation_due' => NonHumanIdentity::query()
+                ->whereNotNull('next_rotation_at')
+                ->whereDate('next_rotation_at', '<', today())
+                ->count(),
+        ];
+    }
+
+    /**
+     * @return array<int, array{id: int, name: string, type: string, enabled: bool, health: string, health_color: string, last_success: CarbonInterface|null}>
+     */
+    private function evidenceSources(): array
+    {
+        return EvidenceSource::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'type', 'enabled', 'health_status', 'last_successful_at'])
+            ->map(fn (EvidenceSource $source): array => [
+                'id' => (int) $source->getKey(),
+                'name' => (string) $source->name,
+                'type' => $source->type?->getLabel() ?? '—',
+                'enabled' => (bool) $source->enabled,
+                'health' => $source->health_status?->getLabel() ?? 'Unknown',
+                'health_color' => $source->health_status?->getColor() ?? 'gray',
+                'last_success' => $source->last_successful_at,
+            ])
+            ->all();
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $sources
+     * @return array{summary: array<string, mixed>, sources: array<string, bool>, gaps: array<int, array<string, mixed>>}
+     */
+    private function coverage(array $sources): array
+    {
+        $report = $this->coverage->build();
+        $priority = ['critical' => 0, 'high' => 1, 'medium' => 2, 'low' => 3];
+
+        $gaps = collect($report['rows'])
+            ->filter(fn (array $row): bool => ($row['gaps'] ?? []) !== [] || ($row['documented'] ?? true) === false)
+            ->sortBy(fn (array $row): array => [
+                $priority[$row['priority'] ?? 'low'] ?? 3,
+                (string) ($row['asset_name'] ?? ''),
+            ])
+            ->take(8)
+            ->map(fn (array $row): array => [
+                'asset_id' => $row['asset_id'] ?? null,
+                'asset_name' => (string) ($row['asset_name'] ?? 'Unmapped host'),
+                'documented' => (bool) ($row['documented'] ?? false),
+                'priority' => (string) ($row['priority'] ?? 'low'),
+                'gaps' => array_values($row['gaps'] ?? []),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'summary' => $report['summary'],
+            'sources' => $report['sources'],
+            'gaps' => $gaps,
+        ];
+    }
+
+    /**
+     * @return array{
+     *     configured: bool,
+     *     services: int,
+     *     tables: int,
+     *     columns: int,
+     *     owned: int,
+     *     classified: int,
+     *     owner_percent: float|null,
+     *     classified_percent: float|null,
+     *     last_collected: CarbonInterface|null,
+     *     rows: array<int, array<string, mixed>>
+     * }
+     */
+    private function catalog(): array
+    {
+        $ids = EvidenceRecord::query()
+            ->selectRaw('max(id)')
+            ->where('evidence_type', 'catalog-governance')
+            ->groupBy('external_id');
+
+        $records = EvidenceRecord::query()
+            ->whereIn('id', $ids)
+            ->orderByDesc('collected_at')
+            ->get();
+
+        $tables = 0;
+        $columns = 0;
+        $owned = 0;
+        $classified = 0;
+        $lastCollected = null;
+        $rows = [];
+
+        foreach ($records as $record) {
+            $payload = is_array($record->payload) ? $record->payload : [];
+
+            if (($payload['reason'] ?? null) === 'no_tables') {
+                continue;
+            }
+
+            $rowTables = (int) ($payload['tableCount'] ?? 0);
+            $rowOwned = (int) ($payload['ownedTableCount'] ?? 0);
+            $rowClassified = (int) ($payload['classifiedTableCount'] ?? 0);
+            $service = is_array($payload['service'] ?? null) ? $payload['service'] : [];
+
+            $tables += $rowTables;
+            $columns += (int) ($payload['columnCount'] ?? 0);
+            $owned += $rowOwned;
+            $classified += $rowClassified;
+
+            $collected = $record->collected_at;
+
+            if ($collected instanceof CarbonInterface && ($lastCollected === null || $collected->gt($lastCollected))) {
+                $lastCollected = $collected;
+            }
+
+            $rows[] = [
+                'name' => (string) ($service['name'] ?? $record->external_id),
+                'type' => (string) ($service['type'] ?? '—'),
+                'tables' => $rowTables,
+                'columns' => (int) ($payload['columnCount'] ?? 0),
+                'owned' => $rowOwned,
+                'classified' => $rowClassified,
+                'owner_percent' => $rowTables > 0 ? round($rowOwned / $rowTables * 100, 1) : null,
+                'classified_percent' => $rowTables > 0 ? round($rowClassified / $rowTables * 100, 1) : null,
+                'status' => $record->status?->getLabel() ?? 'Unknown',
+                'status_color' => $record->status?->getColor() ?? 'gray',
+            ];
+        }
+
+        return [
+            'configured' => $records->isNotEmpty(),
+            'services' => count($rows),
+            'tables' => $tables,
+            'columns' => $columns,
+            'owned' => $owned,
+            'classified' => $classified,
+            'owner_percent' => $tables > 0 ? round($owned / $tables * 100, 1) : null,
+            'classified_percent' => $tables > 0 ? round($classified / $tables * 100, 1) : null,
+            'last_collected' => $lastCollected,
+            'rows' => collect($rows)->sortBy('name')->values()->all(),
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $sources
+     * @param  array<string, mixed>|null  $identities
+     * @param  array<string, mixed>|null  $catalog
+     * @return array<int, array{key: string, label: string, role: string, status: string, tone: string, detail: string, url: string|null}>
+     */
+    private function platforms(array $sources, ?array $identities, ?array $catalog): array
+    {
+        $sourceFor = function (EvidenceSourceType $type) use ($sources): ?array {
+            foreach ($sources as $source) {
+                if ($source['type'] === $type->getLabel()) {
+                    return $source;
+                }
+            }
+
+            return null;
+        };
+
+        $sourceStatus = function (EvidenceSourceType $type) use ($sourceFor): array {
+            $source = $sourceFor($type);
+
+            if ($source === null) {
+                return ['status' => __('pages.estate.platform_status.not_connected'), 'tone' => 'warning', 'detail' => __('pages.estate.platforms.not_configured')];
+            }
+
+            if (! $source['enabled']) {
+                return ['status' => __('pages.estate.platform_status.disabled'), 'tone' => 'warning', 'detail' => __('pages.estate.platforms.source_disabled')];
+            }
+
+            return [
+                'status' => $source['health'],
+                'tone' => match ($source['health']) {
+                    'Healthy' => 'success',
+                    'Degraded' => 'warning',
+                    'Unhealthy' => 'danger',
+                    default => 'neutral',
+                },
+                'detail' => $source['last_success'] !== null
+                    ? __('pages.estate.platforms.last_success', ['time' => $source['last_success']->diffForHumans()])
+                    : __('pages.estate.platforms.never_collected'),
+            ];
+        };
+
+        $authentik = filled(config('services.authentik.base_url')) && filled(config('services.authentik.client_id'));
+        $openBao = $this->openBao->configured();
+        $metadata = $sourceStatus(EvidenceSourceType::OpenMetadata);
+        $wazuh = $sourceStatus(EvidenceSourceType::Wazuh);
+        $patchmon = $sourceStatus(EvidenceSourceType::Patchmon);
+        $network = $sourceStatus(EvidenceSourceType::NetworkPosture);
+
+        return array_values(array_filter([
+            [
+                'key' => 'authentik',
+                'label' => 'Authentik',
+                'role' => __('pages.estate.platforms.identity'),
+                'status' => $authentik ? __('pages.estate.platform_status.configured') : __('pages.estate.platform_status.not_connected'),
+                'tone' => $authentik ? 'success' : 'warning',
+                'detail' => $authentik ? __('pages.estate.platforms.authentik_ready') : __('pages.estate.platforms.not_configured'),
+                'url' => null,
+            ],
+            [
+                'key' => 'openbao',
+                'label' => 'OpenBao',
+                'role' => __('pages.estate.platforms.secrets'),
+                'status' => $openBao ? __('pages.estate.platform_status.configured') : __('pages.estate.platform_status.not_connected'),
+                'tone' => $openBao ? 'success' : 'warning',
+                'detail' => $openBao
+                    ? __('pages.estate.platforms.openbao_ready', ['count' => $identities['with_reference'] ?? 0])
+                    : __('pages.estate.platforms.openbao_missing'),
+                'url' => null,
+            ],
+            [
+                'key' => 'opnsense',
+                'label' => 'OPNsense',
+                'role' => __('pages.estate.platforms.network'),
+                'status' => $network['status'],
+                'tone' => $network['tone'],
+                'detail' => $network['detail'],
+                'url' => null,
+            ],
+            [
+                'key' => 'openmetadata',
+                'label' => 'OpenMetadata',
+                'role' => __('pages.estate.platforms.catalog'),
+                'status' => $metadata['status'],
+                'tone' => $metadata['tone'],
+                'detail' => $catalog['configured'] ?? false
+                    ? __('pages.estate.platforms.catalog_ready', ['services' => $catalog['services'], 'tables' => number_format($catalog['tables'])])
+                    : $metadata['detail'],
+                'url' => DataPosture::getUrl(),
+            ],
+            [
+                'key' => 'wazuh',
+                'label' => 'Wazuh',
+                'role' => __('pages.estate.platforms.endpoint'),
+                'status' => $wazuh['status'],
+                'tone' => $wazuh['tone'],
+                'detail' => $wazuh['detail'],
+                'url' => MissedAssets::getUrl(),
+            ],
+            [
+                'key' => 'patchmon',
+                'label' => 'PatchMon',
+                'role' => __('pages.estate.platforms.patching'),
+                'status' => $patchmon['status'],
+                'tone' => $patchmon['tone'],
+                'detail' => $patchmon['detail'],
+                'url' => MissedAssets::getUrl(),
+            ],
+            [
+                'key' => 'forgejo',
+                'label' => 'Forgejo',
+                'role' => __('pages.estate.platforms.source_control'),
+                'status' => __('pages.estate.platform_status.not_connected'),
+                'tone' => 'warning',
+                'detail' => __('pages.estate.platforms.forgejo_missing'),
+                'url' => null,
+            ],
+        ]));
+    }
+}

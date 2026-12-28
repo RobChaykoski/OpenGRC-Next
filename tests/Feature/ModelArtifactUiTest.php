@@ -171,6 +171,39 @@ class ModelArtifactUiTest extends TestCase
             ->assertSee('Outside baseline');
     }
 
+    #[Test]
+    public function generic_huggingface_cache_filenames_are_shown_with_the_repository_name(): void
+    {
+        $artifact = $this->artifact([
+            'name' => 'model_O1.onnx',
+            'external_key' => 'file:/root/.cache/huggingface/hub/models--sentence-transformers--all-MiniLM-L6-v2/blobs/abc',
+            'format' => ModelArtifactFormat::Onnx,
+        ]);
+
+        $this->assertSame(
+            'sentence-transformers/all-MiniLM-L6-v2 · model_O1.onnx',
+            $artifact->displayName(),
+        );
+
+        $editor = User::factory()->create(['role' => UserRole::Editor]);
+
+        $this->actingAs($editor)
+            ->get(ModelArtifactResource::getUrl('view', ['record' => $artifact]))
+            ->assertOk()
+            ->assertSee('sentence-transformers/all-MiniLM-L6-v2');
+    }
+
+    #[Test]
+    public function an_explicit_model_name_is_not_rewritten(): void
+    {
+        $artifact = $this->artifact([
+            'name' => 'qwen2.5-coder:7b',
+            'external_key' => 'ollama:qwen2.5-coder:7b',
+        ]);
+
+        $this->assertSame('qwen2.5-coder:7b', $artifact->displayName());
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      */

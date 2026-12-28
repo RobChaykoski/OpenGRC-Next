@@ -11,6 +11,7 @@ use App\Enums\ExceptionStatus;
 use App\Enums\NonHumanIdentityStatus;
 use App\Enums\PrivacyRequestStatus;
 use App\Enums\WorkflowStatus;
+use App\Filament\Pages\Estate;
 use App\Filament\Pages\FrameworkMatrix;
 use App\Filament\Pages\MyApprovals;
 use App\Filament\Pages\MyAttestations;
@@ -168,6 +169,7 @@ final class DashboardData
             'links' => [
                 'findings' => $can(Finding::class) ? FindingResource::getUrl() : null,
                 'matrix' => FrameworkMatrix::getUrl(),
+                'estate' => Estate::getUrl(),
                 'evidence' => $can(EvidenceRecord::class) ? url('/app/evidence-records') : null,
                 'controls' => $can(Control::class) ? ControlResource::getUrl() : null,
                 'audits' => $can(Audit::class) ? AuditResource::getUrl() : null,

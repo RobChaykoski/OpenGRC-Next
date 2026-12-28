@@ -197,6 +197,7 @@ class FindingResource extends Resource
 
                 TextColumn::make('modelArtifact.name')
                     ->label(__('finding.table.model_artifact'))
+                    ->formatStateUsing(fn (?string $state, Finding $record): ?string => $record->modelArtifact?->displayName() ?? $state)
                     ->placeholder('—')
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -405,6 +406,7 @@ class FindingResource extends Resource
 
                         TextEntry::make('modelArtifact.name')
                             ->label(__('finding.form.model_artifact'))
+                            ->formatStateUsing(fn (?string $state, Finding $record): ?string => $record->modelArtifact?->displayName() ?? $state)
                             ->placeholder('—')
                             ->url(fn (Finding $record): ?string => $record->modelArtifact
                                 ? ModelArtifactResource::getUrl('view', ['record' => $record->modelArtifact])

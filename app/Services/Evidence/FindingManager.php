@@ -42,7 +42,9 @@ class FindingManager
 
             if ($finding instanceof Finding) {
                 $finding->forceFill([
+                    'title' => $this->title($rule, $record),
                     'severity' => $severity,
+                    'asset_id' => $record->asset_id ?? $finding->asset_id,
                     'description' => $this->describe($validation),
                     'last_seen_at' => now(),
                     'occurrences' => $finding->occurrences + 1,
@@ -114,10 +116,27 @@ class FindingManager
         $prefix = is_string($controlCode) && $controlCode !== '' ? "{$controlCode}: " : '';
 
         $host = $record->asset?->getAttribute('name')
+            ?? data_get($record->payload, 'agent.name')
+            ?? data_get($record->payload, 'host.friendlyName')
             ?? data_get($record->payload, 'host.hostname')
+            ?? data_get($record->payload, 'host.name')
             ?? $record->external_id;
 
-        return "{$prefix}{$host} {$record->evidence_type} check failed";
+        return "{$prefix}{$host} {$this->evidenceLabel($record->evidence_type)} check failed";
+    }
+
+    protected function evidenceLabel(?string $type): string
+    {
+        return match ((string) $type) {
+            'sca-compliance' => 'SCA compliance',
+            'patch-compliance' => 'patch compliance',
+            'fim-compliance' => 'file integrity monitoring',
+            'rootcheck-compliance' => 'rootcheck',
+            'posture-inventory' => 'posture inventory',
+            'network-posture' => 'network posture',
+            'catalog-governance' => 'catalog governance',
+            default => str_replace(['-', '_'], ' ', (string) $type) ?: 'evidence',
+        };
     }
 
     protected function describe(ControlValidation $validation): string

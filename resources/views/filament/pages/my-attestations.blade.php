@@ -1,16 +1,20 @@
 <x-filament-panels::page>
     <div class="grid gap-6">
-        <p class="max-w-3xl text-sm leading-6 text-gray-600 dark:text-gray-300">
-            Attesting confirms that the implementation is still operated as described. If it is no longer true,
-            decline and raise a finding instead of attesting.
-        </p>
+        <x-grc.page-hero
+            :eyebrow="__('navigation.groups.my_work')"
+            :title="__('My control attestations')"
+            :description="__('pages.my_work.attestations_description')"
+            icon="heroicon-o-check-badge"
+        />
 
         @if ($attestations->isEmpty())
-            <x-filament::section>
-                <p class="text-sm text-gray-600 dark:text-gray-300">
-                    No control attestations are waiting for you.
-                </p>
-            </x-filament::section>
+            <x-grc.empty-state
+                icon="heroicon-o-check-badge"
+                :title="__('pages.my_work.empty_attestations')"
+                :description="__('pages.my_work.empty_attestations_description')"
+                :action-label="__('pages.my_work.open_implementations')"
+                :action-url="\App\Filament\Resources\ImplementationResource::getUrl()"
+            />
         @else
             @foreach ($attestations as $attestation)
                 <x-filament::section wire:key="attestation-{{ $attestation->id }}">

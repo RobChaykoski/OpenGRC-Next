@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Pages\Concerns\UsesDashboardHero;
 use App\Services\Posture\PostureCoverageReport;
 use Filament\Pages\Page;
 
@@ -14,6 +15,8 @@ use Filament\Pages\Page;
  */
 class DataPosture extends Page
 {
+    use UsesDashboardHero;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-chart-pie';
 
     protected static ?int $navigationSort = 10;

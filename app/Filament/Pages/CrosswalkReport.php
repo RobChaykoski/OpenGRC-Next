@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Enums\CrosswalkStatus;
+use App\Filament\Pages\Concerns\UsesDashboardHero;
 use App\Models\Control;
 use App\Models\ControlCrosswalk;
 use App\Models\Standard;
@@ -22,6 +23,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class CrosswalkReport extends Page
 {
+    use UsesDashboardHero;
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-arrows-right-left';
 
     protected static bool $shouldRegisterNavigation = false;
