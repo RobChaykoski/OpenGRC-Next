@@ -49,9 +49,24 @@ the Let's Encrypt `swocts-internal-20261228` certificate:
 `https://opengrc.swocts.com/api/health`, `https://patchmon.swocts.com/api/v1/api/hosts`,
 `https://scanopy.swocts.com/api/health`, `https://reporting.swocts.com/`,
 `https://homepage.swocts.com/`, `https://nginx-proxy-manager.swocts.com/api/`,
-`https://opnsense.swocts.com/` and `https://wazuh-ui.swocts.com/`. The Wazuh
-manager API probe on `172.16.16.5:55000` remains self-signed and is the only
-registry endpoint with `verify_tls` disabled.
+`https://opnsense.swocts.com/`, `https://wazuh-ui.swocts.com/` and the legacy
+`https://wazuh.swocts.com/` alias. The Wazuh manager API probe on
+`172.16.16.5:55000` remains self-signed and is the only registry endpoint with
+`verify_tls` disabled.
+
+Every registry entry uses the real accountable owner email `rob@swocts.com`
+instead of a generic shared mailbox, so the ABAC owner check and the
+separation-of-duties rule compare a real signed-in identity. The owner label
+still communicates the accountable role (platform, identity, secrets, network,
+operations).
+
+Nginx Proxy Manager fronts the internal HTTP-only services with verified TLS.
+PatchMon uses native Authentik OIDC; Homepage, the Wazuh UI, Nginx Proxy Manager
+and OPNsense sit behind the Authentik embedded outpost in proxy mode (SSO before
+the local application login). Forgejo, GoPhish, OpenGRC, OpenMetadata, Scanopy,
+Reporting, Grafana and OCR Health use their Authentik OIDC providers. Vaultwarden
+remains on its local vault login because the open-source server does not expose
+native OIDC; its clients need the direct vault protocol.
 
 `App\Services\CommandCentre\ServiceProbe` probes the endpoints concurrently with
 a raw Guzzle client (not the Laravel HTTP facade) so health checks never appear
@@ -92,9 +107,11 @@ OpenGRC derives the remaining checks live:
 The panel shows overall coverage, per-dimension passed/total counts and gap
 service names, and each service card shows its own `Zero trust x/7` badge with
 the missing checks in the title. Zero-trust gaps also add a prioritised item to
-the action queue. Gaps are intentionally visible rather than hidden; for example
-local-only consoles, internal HTTP endpoints and external-only secret storage
-show up until fixed.
+the action queue. Gaps are intentionally visible rather than hidden. After the
+28 December closure pass the remaining honest gaps are Vaultwarden's local vault
+identity, the self-signed Wazuh manager API transport, OPNsense's external API
+credential store (no admin-generated API key yet) and Homepage's lack of a
+scoped machine API; those stay visible until decided.
 
 Zero-trust failure behaviour matches the rest of the command centre: policy
 decisions default deny, probes mark unknown or down rather than healthy,

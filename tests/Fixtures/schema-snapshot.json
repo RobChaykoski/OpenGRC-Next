@@ -5214,6 +5214,48 @@
             "nullable": true
         }
     ],
+    "evidence_retirements": [
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "external_id",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "reason",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "retired_at",
+            "type": "datetime",
+            "nullable": false
+        },
+        {
+            "name": "retired_by_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "source_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
     "evidence_sources": [
         {
             "name": "configuration",

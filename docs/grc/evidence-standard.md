@@ -135,6 +135,12 @@ that point at the record they replace.
   artifact bytes with `--apply`; immutable evidence records and hashes remain,
   and active legal holds always prevent disposal. Scheduled disposal is off
   until `EVIDENCE_RETENTION_SCHEDULED_APPLY=true` is set deliberately.
+- A retired external identifier (for example a Wazuh agent removed with its VM)
+  is excluded from validation with
+  `php artisan opengrc:evidence:retire <source-id> <external-id> --reason="..."`.
+  The command records the retirement, resolves open findings for that external
+  id and leaves the immutable history intact. Use `--list` to review and
+  `--restore` to evaluate the historical evidence again.
 
 ### PatchMon source
 

@@ -238,7 +238,13 @@ class ControlValidator
             ->when(
                 $benchmarkSlugs !== [],
                 fn ($query) => $query->whereIn('payload->benchmark->slug', $benchmarkSlugs)
-            );
+            )
+            ->whereNotExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('evidence_retirements')
+                    ->whereColumn('evidence_retirements.source_id', 'evidence_records.source_id')
+                    ->whereColumn('evidence_retirements.external_id', 'evidence_records.external_id');
+            });
 
         $latestIds = EvidenceRecord::query()
             ->fromSub($ranked, 'ranked_evidence')

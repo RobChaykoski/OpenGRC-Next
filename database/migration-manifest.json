@@ -772,6 +772,10 @@
         {
             "name": "2026_12_28_230000_allow_evidence_snapshots_per_external_id",
             "sha256": "7305e3b6c74f4f491881b77b2857a3e4a64a22cfb729fe647fda11cacbde91a5"
+        },
+        {
+            "name": "2026_12_28_240000_create_evidence_retirements_table",
+            "sha256": "8431aacd1eeac55c028fcdd62f2cc02fa6a15882222c15cbb7acc23b61909997"
         }
     ]
 }

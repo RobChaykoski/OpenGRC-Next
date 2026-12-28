@@ -110,20 +110,39 @@ metadata such as the current version's created time.
 ## Secret layout convention
 
 Store secrets under `secret/opengrc/<name>` and register the matching
-non-human identity with `openbao://secret/opengrc/<name>`. Suggested initial
-paths for the estate integrations:
+non-human identity with `openbao://secret/opengrc/<name>`. Current paths on the
+container runtime (28 December 2026):
 
 | Identity | Reference |
 |---|---|
 | Wazuh API reader | `openbao://secret/opengrc/wazuh-api` |
 | PatchMon API reader | `openbao://secret/opengrc/patchmon-api` |
-| Forgejo API reader | `openbao://secret/opengrc/forgejo-api` |
+| PatchMon Authentik OIDC client | `openbao://secret/opengrc/patchmon-oidc` |
+| GoPhish API reader | `openbao://secret/opengrc/gophish-api` |
 | OpenMetadata bot reader | `openbao://secret/opengrc/openmetadata-reader` |
-| Authentik metadata reader | `openbao://secret/opengrc/authentik-api` |
+| Scanopy API reader | `openbao://secret/opengrc/scanopy-api` |
+| OpenGRC API reader (machine) | `openbao://secret/opengrc/opengrc-api-reader` |
+| Forgejo API reader | `openbao://secret/opengrc/forgejo-api` |
+| Nginx Proxy Manager automation | `openbao://secret/opengrc/npm-automation` |
+| Homepage dashboard credential bundle | `openbao://secret/opengrc/homepage-credentials` |
 
-Write values with `bao kv put secret/opengrc/<name> ...` from a root session on
-the VM; consumers read them only through their own least-privilege path. Do not
-store secret values in OpenGRC fields, logs or browser output.
+`opengrc:openbao:sync` checks the identities that have an `openbao://`
+reference and refreshes `last_rotated_at`, `next_rotation_at` and
+`secret_synced_at` from KV v2 metadata only; it never reads secret values.
+The OpenGRC OpenBao metadata reader has no KV reference because it is the client
+token itself.
+
+Write values with the OpenBao API or `bao kv put secret/opengrc/<name> ...` from
+a root session on the runtime; consumers read them only through their own
+least-privilege path. Do not store secret values in OpenGRC fields, logs or
+browser output.
+
+OPNsense is the one remaining external credential store: the home firewall
+(`172.16.16.16`) admin credential is held only by the operator, so a dedicated
+read-only API key still needs to be generated in the OPNsense UI and written to
+`secret/opengrc/opnsense-api`. The separate lab NGFW (`172.16.16.99`) root API
+key remains in its owner-only file on the workstation until that service is
+onboarded as its own identity.
 
 ## Backups
 
