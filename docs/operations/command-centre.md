@@ -34,7 +34,7 @@ carries:
 |---|---|
 | `health_url` | Unauthenticated GET to a health endpoint or auth boundary |
 | `expected_statuses` | Accepted status codes (for example `[401]` for a Wazuh auth boundary) |
-| `verify_tls` | `false` only for the explicit Wazuh/OPNsense self-signed endpoints |
+| `verify_tls` | `false` only for the explicit Wazuh manager API self-signed endpoint |
 | `admin_url` | Console link, only rendered when policy allows it |
 | `owner_email`, `owner_label` | ABAC ownership attribute |
 | `criticality`, `category`, `environment` | ABAC attributes used by policy obligations |
@@ -43,6 +43,15 @@ carries:
 The current registry covers OpenGRC, Authentik, OpenBao, OpenMetadata, Wazuh,
 PatchMon, Forgejo, GoPhish, OPNsense, Nginx Proxy Manager, Grafana/Prometheus,
 Scanopy, Vaultwarden, RCCMS Reporting and Homepage.
+
+The pilot probes the following internal services through Nginx Proxy Manager with
+the Let's Encrypt `swocts-internal-20261228` certificate:
+`https://opengrc.swocts.com/api/health`, `https://patchmon.swocts.com/api/v1/api/hosts`,
+`https://scanopy.swocts.com/api/health`, `https://reporting.swocts.com/`,
+`https://homepage.swocts.com/`, `https://nginx-proxy-manager.swocts.com/api/`,
+`https://opnsense.swocts.com/` and `https://wazuh-ui.swocts.com/`. The Wazuh
+manager API probe on `172.16.16.5:55000` remains self-signed and is the only
+registry endpoint with `verify_tls` disabled.
 
 `App\Services\CommandCentre\ServiceProbe` probes the endpoints concurrently with
 a raw Guzzle client (not the Laravel HTTP facade) so health checks never appear
@@ -60,39 +69,6 @@ php artisan opengrc:command-centre:probe
 
 The scheduler runs the command every five minutes. Probe URLs come only from
 the allowlist; no credentials, bodies or query strings are sent or stored.
-
-## Zero-trust assurance
-
-`config/command_centre.php` carries a `zero_trust` attribute map per service:
-`identity` (`authentik`, `token`, `local`), `scoped_api`, `secret_store`
-(`openbao`, `internal`, `external`) and `transport` (`verified-tls`,
-`self-signed-internal`, `internal-http`).
-
-OpenGRC derives the remaining checks live:
-
-| Dimension | Pass condition |
-|---|---|
-| Federated identity or scoped token | `identity` is `authentik` or `token` |
-| Authenticated API boundary | `scoped_api` is true |
-| Managed secret store | `secret_store` is `openbao` or `internal` |
-| MFA-gated privileged access | policy requires MFA for the service or identity is Authentik |
-| Verified TLS transport | `transport` is `verified-tls` |
-| Fresh telemetry and probe | healthy, non-stale snapshot with an API conversation target |
-| Named accountable owner | service has an owner label/email attribute |
-
-The panel shows overall coverage, per-dimension passed/total counts and gap
-service names, and each service card shows its own `Zero trust x/7` badge with
-the missing checks in the title. Zero-trust gaps also add a prioritised item to
-the action queue. Gaps are intentionally visible rather than hidden; for example
-local-only consoles, internal HTTP endpoints and external-only secret storage
-show up until fixed.
-
-Zero-trust failure behaviour matches the rest of the command centre: policy
-decisions default deny, probes mark unknown or down rather than healthy,
-unhealthy sources and API failures enter the action queue, and every denied
-action is audited. There is no single unrestricted "god mode" account: the
-policy decision point, MFA obligation and separation-of-duties rules are
-enforced server-side on every action.
 
 ## Zero-trust assurance
 

@@ -249,6 +249,15 @@ class ApiConversationRecorder
             'openmetadata.swocts.com' => 'OpenMetadata',
             'openbao.swocts.com' => 'OpenBao',
             'health.swocts.com' => 'Grafana',
+            'opengrc.swocts.com' => 'OpenGRC',
+            'patchmon.swocts.com' => 'PatchMon',
+            'scanopy.swocts.com' => 'Scanopy',
+            'reporting.swocts.com' => 'Reporting',
+            'homepage.swocts.com' => 'Homepage',
+            'nginx-proxy-manager.swocts.com' => 'Nginx Proxy Manager',
+            'opnsense.swocts.com' => 'OPNsense',
+            'wazuh-ui.swocts.com' => 'Wazuh',
+            'vault.swocts.com' => 'Vaultwarden',
         ];
 
         if (isset($namedHosts[$host])) {

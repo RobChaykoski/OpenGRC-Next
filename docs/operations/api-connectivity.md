@@ -20,9 +20,9 @@ cookie or query string is stored in the conversation log.
 | OpenGRC | OpenBao | `https://openbao.swocts.com:8200/v1/secret/metadata/...` | Scoped metadata-only token; KV metadata read/list only | `openbao-api` |
 | OpenGRC | OpenMetadata | `https://openmetadata.swocts.com/api/...` | `OpenGRCReader` bot token, stored in OpenBao `secret/opengrc/openmetadata-reader` | `openmetadata-api`, `openmetadata-api-auth` |
 | OpenGRC | Wazuh manager | `https://172.16.16.5:55000/...` | Read-only Wazuh user `opengrc_read`; credential in OpenBao `secret/opengrc/wazuh-api` | `wazuh-api` |
-| OpenGRC | PatchMon | `http://172.16.16.26:3000/api/v1/api/...` for hosts; internal `/api/v1/patching/policies` for policies | API credential + `opengrc-reader` readonly user; stored in OpenBao `secret/opengrc/patchmon-api` | `patchmon-api` |
+| OpenGRC | PatchMon | `https://patchmon.swocts.com/api/v1/api/...` for hosts; internal `/api/v1/patching/policies` for policies | API credential + `opengrc-reader` readonly user; stored in OpenBao `secret/opengrc/patchmon-api` | `patchmon-api` |
 | OpenGRC | GoPhish | `http://172.16.16.41:3333/api/...` | Read-only API key; stored in OpenBao `secret/opengrc/gophish-api` | `gophish-api` |
-| External/automation | OpenGRC | `http://172.16.16.88:8080/api/...` | Sanctum personal access tokens; scoped middleware for evidence write, stream and access decisions | `opengrc-api`, `opengrc-api-auth` |
+| External/automation | OpenGRC | `https://opengrc.swocts.com/api/...` | Sanctum personal access tokens; scoped middleware for evidence write, stream and access decisions | `opengrc-api`, `opengrc-api-auth` |
 | Authentik | Apps | OIDC callbacks configured per provider (Forgejo, OpenGRC, OpenMetadata, GoPhish, Scanopy, etc.) | Per-app OIDC client; Client IDs are in Authentik, secrets in each app/OpenBao | `authentik-oidc`, per-app probes |
 | Prometheus blackbox | All internal APIs | Health endpoints or auth boundaries listed in `~/health-monitoring/prometheus/targets/local/api*.yml` on `opengrc-prod` | None; probes are unauthenticated and expect 200/204 or 401/403/302 | `blackbox-http-api*` |
 
@@ -34,20 +34,20 @@ page.
 
 Additional internal endpoints in the probe set:
 
-- OpenGRC: `GET /api/health` (public liveness JSON; no data)
+- OpenGRC: `GET /api/health` (public liveness JSON; no data; verified TLS via NPM)
 - OpenGRC: `GET /api/user` (expects `401` without a token)
 - Authentik: `/-/health/ready/` (direct container) and discovery URL
 - OpenBao: `/v1/sys/health`
 - OpenMetadata: `/api/v1/system/version` and `/api/v1/users` (`401`)
 - Forgejo: `/api/healthz` and `/api/v1/user` (`401`)
-- PatchMon: `/api/v1/api/hosts` (`401`)
+- PatchMon: `https://patchmon.swocts.com/api/v1/api/hosts` (`401`, verified TLS)
 - GoPhish: `/api/campaigns/` (`401` on the internal listener)
-- Nginx Proxy Manager: `/api/`
-- Scanopy: `/api/health`
+- Nginx Proxy Manager: `https://nginx-proxy-manager.swocts.com/api/` (verified TLS)
+- Scanopy: `https://scanopy.swocts.com/api/health` (verified TLS)
 - Grafana: `/api/health`
 - Wazuh: `https://172.16.16.5:55000/` (`401` with self-signed TLS)
-- OPNsense: `/api/core/firmware/status` (`302` to login with self-signed TLS)
-- OPNsense: `/` (web console `200`)
+- OPNsense: `https://opnsense.swocts.com/api/core/firmware/status` (`302` to login; verified TLS via NPM)
+- OPNsense: `https://opnsense.swocts.com/` (web console `200`; verified TLS)
 
 ## OpenGRC API conversation log
 
@@ -95,7 +95,8 @@ the application containers):
 - `prometheus/prometheus.yml` adds jobs `blackbox-http-api` and
   `blackbox-http-api-insecure`.
 - `prometheus/targets/local/api.yml` holds authenticated-boundary and health
-  probes; `prometheus/targets/local/api-insecure.yml` holds Wazuh and OPNsense.
+  probes; `prometheus/targets/local/api-insecure.yml` holds only the Wazuh
+  manager API self-signed endpoint.
 - `prometheus/rules/health.yml` adds `ApiProbeSlow` (probe duration > 2s for
   5m). The existing `TargetDown` alert covers `probe_success == 0`.
 - `grafana/dashboards/api-connectivity.json` provisions the **API Connectivity**
@@ -118,7 +119,7 @@ Targets appear in Prometheus after the file-SD refresh interval (up to 60s).
 ```bash
 php artisan test --filter=ApiConversationMonitoringTest
 php artisan opengrc:api-conversations:prune --dry-run
-curl -fsS http://172.16.16.88:8080/api/health
+curl -fsS https://opengrc.swocts.com/api/health
 curl -fsS "http://127.0.0.1:9090/api/v1/query?query=probe_success%7Bjob%3D~%22blackbox-http-api.*%22%7D"
 ```
 
