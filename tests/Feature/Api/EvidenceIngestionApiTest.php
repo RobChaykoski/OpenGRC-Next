@@ -135,6 +135,34 @@ class EvidenceIngestionApiTest extends TestCase
     }
 
     #[Test]
+    public function it_accepts_an_artex_patch_verification_summary(): void
+    {
+        $control = Control::factory()->create(['code' => 'SI-2']);
+        $evidence = $this->patchVerificationEvidence();
+
+        $this->withToken($this->token())
+            ->postJson('/api/v1/evidence', [
+                'id' => 'artex-pv-task-42',
+                'sha256' => $this->digest($evidence),
+                'evidenceType' => 'patch-verification',
+                'capturedAt' => '2026-12-28T22:00:00Z',
+                'controlIdentifier' => 'SI-2',
+                'evidence' => $evidence,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('status', 'accepted');
+
+        $this->assertDatabaseHas('evidence_records', [
+            'client_id' => 'acme',
+            'external_id' => 'artex-pv-task-42',
+            'evidence_type' => 'patch-verification',
+            'control_id' => $control->getKey(),
+            'status' => 'unknown',
+        ]);
+        $this->assertDatabaseHas('evidence_sources', ['name' => 'Patch verification: acme']);
+    }
+
+    #[Test]
     public function it_accepts_an_awareness_training_summary(): void
     {
         $evidence = [
@@ -246,6 +274,37 @@ class EvidenceIngestionApiTest extends TestCase
     }
 
     #[Test]
+    public function a_new_snapshot_with_the_same_id_supersedes_the_previous_one(): void
+    {
+        $token = $this->token();
+        $first = $this->evidence();
+        $second = ['schema' => 'opendiscovery.evidence/v1', 'scan' => ['id' => 'scan-new']];
+
+        $created = $this->withToken($token)->postJson('/api/v1/evidence', [
+            'id' => 'service-snapshot',
+            'sha256' => $this->digest($first),
+            'capturedAt' => '2026-11-20T10:00:00Z',
+            'evidence' => $first,
+        ])->assertCreated();
+
+        $new = $this->withToken($token)->postJson('/api/v1/evidence', [
+            'id' => 'service-snapshot',
+            'sha256' => $this->digest($second),
+            'capturedAt' => '2026-11-21T10:00:00Z',
+            'evidence' => $second,
+        ])->assertCreated();
+
+        $records = EvidenceRecord::query()
+            ->where('external_id', 'service-snapshot')
+            ->orderBy('id')
+            ->get();
+
+        $this->assertCount(2, $records);
+        $this->assertSame($records[0]->getKey(), $records[1]->supersedes_id);
+        $this->assertNotSame($created->json('evidenceId'), $new->json('evidenceId'));
+    }
+
+    #[Test]
     public function a_missing_token_returns_401_json(): void
     {
         $this->postJson('/api/v1/evidence', [])
@@ -339,6 +398,28 @@ class EvidenceIngestionApiTest extends TestCase
             'detectionCoveragePercent' => 75.0,
             'preventionCoveragePercent' => 58.3,
             'assetIds' => ['asset-42'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function patchVerificationEvidence(): array
+    {
+        return [
+            'schema' => 'artex.patch-verification/v1',
+            'target' => ['name' => 'rccms-reporting', 'url' => 'http://172.16.16.88:8092'],
+            'task' => ['id' => '42', 'status' => 'done', 'completed' => true],
+            'findings' => [
+                'total' => 0,
+                'blocking' => 0,
+                'critical' => 0,
+                'high' => 0,
+                'medium' => 0,
+                'low' => 0,
+            ],
+            'verdict' => 'passed',
+            'verifiedAt' => '2026-12-28T22:00:00Z',
         ];
     }
 

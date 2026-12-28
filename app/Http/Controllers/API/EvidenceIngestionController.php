@@ -29,6 +29,11 @@ use Illuminate\Validation\ValidationException;
  *
  * The record status is always Unknown: an external producer may describe what
  * it observed, but only a validation rule decides whether a control passed.
+ *
+ * `id` identifies the measured unit (for example a service or host). A replay
+ * of the same evidence hash returns the original record. A changed snapshot
+ * for the same id with a later capturedAt is stored as a new record linked by
+ * supersedes_id so validation evaluates the latest measurement per unit.
  */
 class EvidenceIngestionController extends Controller
 {
@@ -41,6 +46,7 @@ class EvidenceIngestionController extends Controller
         'detection-coverage',
         'adversary-emulation',
         'security-testing',
+        'patch-verification',
         'awareness-training',
         'detection-event',
     ];
@@ -70,13 +76,44 @@ class EvidenceIngestionController extends Controller
             ]);
         }
 
+        // A replay of the same snapshot is always idempotent. A changed
+        // payload under the same id is a new snapshot for the same unit (a
+        // service or host), and must carry a capturedAt newer than the one it
+        // supersedes. Omitting capturedAt keeps the original one-shot id
+        // behaviour for callers that do not version their snapshots.
         $existing = EvidenceRecord::query()
             ->where('client_id', $clientId)
             ->where('external_id', $validated['id'])
+            ->where('payload_sha256', $digest)
             ->first();
 
         if ($existing instanceof EvidenceRecord) {
             return $this->accepted($existing, 200);
+        }
+
+        $latest = EvidenceRecord::query()
+            ->where('client_id', $clientId)
+            ->where('external_id', $validated['id'])
+            ->orderByDesc('collected_at')
+            ->orderByDesc('id')
+            ->first();
+
+        $hasCapturedAt = isset($validated['capturedAt']);
+
+        if (! $hasCapturedAt && $latest instanceof EvidenceRecord) {
+            return $this->accepted($latest, 200);
+        }
+
+        $collectedAt = $hasCapturedAt
+            ? CarbonImmutable::parse($validated['capturedAt'])->utc()
+            : CarbonImmutable::now();
+
+        if ($latest instanceof EvidenceRecord
+            && $latest->collected_at !== null
+            && $latest->collected_at->equalTo($collectedAt)) {
+            throw ValidationException::withMessages([
+                'capturedAt' => 'A different evidence snapshot for this id already exists at that capturedAt.',
+            ]);
         }
 
         $source = EvidenceSource::firstOrCreate(
@@ -93,10 +130,6 @@ class EvidenceIngestionController extends Controller
             'finished_at' => now(),
         ]);
 
-        $collectedAt = isset($validated['capturedAt'])
-            ? CarbonImmutable::parse($validated['capturedAt'])
-            : CarbonImmutable::now();
-
         try {
             $record = $ingestor->ingest($source, $job, new NormalisedEvidence(
                 externalId: $validated['id'],
@@ -107,13 +140,15 @@ class EvidenceIngestionController extends Controller
                 clientId: $clientId,
                 assetIdentifier: $validated['assetIdentifier'] ?? null,
                 controlIdentifier: $validated['controlIdentifier'] ?? null,
+                supersedesId: $latest?->getKey(),
             ));
         } catch (QueryException $exception) {
             // Two dispatcher retries can race. The unique index is the
-            // authority; return the row the winner wrote.
+            // authority; return the row the winner wrote for this snapshot.
             $record = EvidenceRecord::query()
                 ->where('client_id', $clientId)
                 ->where('external_id', $validated['id'])
+                ->where('payload_sha256', $digest)
                 ->first();
 
             if (! $record instanceof EvidenceRecord) {
@@ -133,6 +168,7 @@ class EvidenceIngestionController extends Controller
             'detection-coverage' => "Detection: {$clientId}",
             'adversary-emulation' => "Range: {$clientId}",
             'security-testing' => "AppSec: {$clientId}",
+            'patch-verification' => "Patch verification: {$clientId}",
             default => "External: {$clientId}",
         };
     }

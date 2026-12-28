@@ -36,5 +36,6 @@ final readonly class NormalisedEvidence
         public EvidenceIntegrityStatus $integrityStatus = EvidenceIntegrityStatus::Verified,
         public DocumentClassification $classification = DocumentClassification::Internal,
         public ?int $retentionPolicyId = null,
+        public ?int $supersedesId = null,
     ) {}
 }

@@ -59,16 +59,22 @@ Accept: application/json
 
 - `sha256` is computed over the canonical JSON of `evidence`: recursively
   key-sorted, compact separators, UTF-8, unescaped slashes.
+- `id` identifies the measured unit (for example a host or service). A replay
+  of the same evidence hash returns the original record. A changed snapshot for
+  the same `id` with a new `capturedAt` is stored as a new record that supersedes
+  the previous one; validation evaluates the latest snapshot per unit.
 - `capturedAt` sets `collected_at`; it defaults to ingestion time if omitted.
+  Omitting it keeps the one-shot duplicate-id behaviour (the first record wins).
 - `assetIdentifier` is resolved against asset name, hostname, or asset tag. No
   match stores null rather than guessing.
 - `externalReferences` is accepted but not persisted yet; it is reserved for the
   data graph.
 - `evidenceType` is optional and defaults to `data-discovery`. The endpoint also
-  accepts `detection-coverage`, `adversary-emulation` and `security-testing`; see
-  `docs/integrations/detection-coverage.md`,
-  `docs/integrations/adversary-emulation.md` and
-  `docs/integrations/security-testing.md`.
+  accepts `detection-coverage`, `adversary-emulation`, `security-testing` and
+  `patch-verification`; see `docs/integrations/detection-coverage.md`,
+  `docs/integrations/adversary-emulation.md`,
+  `docs/integrations/security-testing.md` and
+  `docs/integrations/patch-verification.md`.
 - `controlIdentifier` is optional and links the snapshot to a control by code.
   A missing code stores null rather than guessing.
 - The record status is always `unknown`. A validation rule decides whether a

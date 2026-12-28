@@ -251,6 +251,19 @@ as `WSTG-v42-ATHN-01`, and record the application version and environment so a
 later release is not treated as tested. See
 `docs/integrations/security-testing.md` and ADR 0023.
 
+### Patch verification source
+
+ARTEX runs authorized verification tasks against internal services after a patch
+or remediation. Its verifier wrapper pushes a hash-verified `patch-verification`
+summary with the target, task completion state, aggregated finding counts and a
+verdict. Raw evidence, request bodies, credentials and reports stay in ARTEX;
+only the hash and structured summary reach OpenGRC.
+
+The record status is Unknown; a validation rule decides the control, for example
+`verdict = passed`, `task.completed = true`, `findings.blocking = 0` and
+`evidenceAgeDays < 7`. A failed or inconclusive task is never a pass. See
+`docs/integrations/patch-verification.md`.
+
 ### Software supply chain source
 
 A CycloneDX SBOM is imported as a point-in-time document with its hash, format,

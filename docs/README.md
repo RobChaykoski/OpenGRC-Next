@@ -80,6 +80,7 @@ architecture, integrations, and the decisions behind them.
 | [integrations/detection-coverage.md](integrations/detection-coverage.md) | YARA/Sigma coverage and validation evidence from a detection platform |
 | [integrations/adversary-emulation.md](integrations/adversary-emulation.md) | Completed range operations as adversary-emulation evidence |
 | [integrations/security-testing.md](integrations/security-testing.md) | WSTG test coverage and results without copying the guide |
+| [integrations/patch-verification.md](integrations/patch-verification.md) | ARTEX patch/remediation verification evidence for internal services |
 | [integrations/sbom-osv.md](integrations/sbom-osv.md) | CycloneDX SBOM import and OSV vulnerability evidence |
 | [integrations/openbao.md](integrations/openbao.md) | Read-only OpenBao metadata sync for credential rotation dates |
 | [integrations/patchmon-policies.md](integrations/patchmon-policies.md) | PatchMon patch-policy evidence collection with a read-only policy user |
