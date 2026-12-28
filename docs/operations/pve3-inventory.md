@@ -17,9 +17,17 @@ Other guests touched in the 14 December 2026 storage cleanup:
 | VMID | Proxmox name | Role / storage |
 |---|---|---|
 | 1088 | `OpenAEV` | OpenGRC pilot; disk on `SlowContainers` |
-| 1029 | `PatchMon` | PatchMon; disk on `FasterContainers` |
-| 1091 | `OpenMetadata` | OpenMetadata catalog (`172.16.16.89`); disk on `FasterContainers` |
+| 1029 | `PatchMon` | PatchMon; disk moved to `SlowContainers` on 28 Dec 2026 |
+| 111 | `NGXPM` | Nginx Proxy Manager / HAProxy; rootfs moved to `SlowContainers` on 28 Dec 2026 |
+| 1091 | `OpenMetadata` | OpenMetadata catalog (`172.16.16.89`); disk on `FasterContainers` (OpenSearch needs it) |
+| 1010 | `nextcloud-vm` | Nextcloud root disk on `SlowContainers`; stale unused 200 GiB disk on `FasterContainers` removed 28 Dec 2026 |
 | 103 | `LabShock` | stopped; remaining VM disk on `Data` thin pool |
+
+After the 28 Dec 2026 storage cleanup, `FasterContainers` dropped from 92.25%
+to 64.53% used; `SlowContainers` is 56.55% used. Remaining guests on
+`FasterContainers` are `OCR` (production), `Wazuh-Internal` (indexing),
+`Immich` (media/DB/ML), `OpenMetadata` (OpenSearch) and Nextcloud's small EFI
+and seed disks.
 
 Do not assume a VM's workload from its Proxmox name. Confirm with the owner or
 the guest itself before restarting or changing a guest.

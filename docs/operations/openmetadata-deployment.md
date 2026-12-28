@@ -24,8 +24,10 @@ The service is internal-only. Ports `8585` (server), `8586` (admin/health),
 Docker network; only Nginx on 80/443 is published. `opengrc-prod` reaches the
 API at `https://172.16.16.89/api` with TLS verification against the private CA.
 
-`FasterContainers` is at about 92% after allocating the VM disk. Monitor
-storage and expand or move the disk before adding substantial catalog volume.
+`FasterContainers` was 92% after allocating the VM disk, then dropped to
+64.53% on 28 Dec 2026 after removing Nextcloud's stale unused 200 GiB disk and
+moving PatchMon and NGXPM to `SlowContainers`. Monitor storage before adding
+substantial catalog volume.
 
 ## Stack and hardening
 
