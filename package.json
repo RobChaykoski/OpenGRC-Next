@@ -21,5 +21,8 @@
         "cytoscape-dagre": "4.1.0",
         "cytoscape-fcose": "2.2.0",
         "echarts": "6.1.0"
+    },
+    "overrides": {
+        "postcss-selector-parser": "6.1.6"
     }
 }
