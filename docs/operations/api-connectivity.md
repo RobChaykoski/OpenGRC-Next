@@ -45,7 +45,7 @@ Additional internal endpoints in the probe set:
 - Nginx Proxy Manager: `https://nginx-proxy-manager.swocts.com/api/` (verified TLS)
 - Scanopy: `https://scanopy.swocts.com/api/health` (verified TLS)
 - Grafana: `/api/health`
-- Wazuh: `https://wazuh-api.swocts.com/` (`401`, verified TLS via NPM; the NPM container is allowed to reach the manager API on port 55000)
+- Wazuh: `https://wazuh-api.swocts.com/` (`401`, verified TLS via NPM; Wazuh UFW allows port 55000 only from OpenGRC `172.16.16.88` and NPM `172.16.16.11`)
 - OPNsense: `https://opnsense.swocts.com/api/core/firmware/status` (`302` to login; verified TLS via NPM)
 - OPNsense: `https://opnsense.swocts.com/` (web console `200`; verified TLS)
 
