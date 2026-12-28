@@ -74,6 +74,11 @@ Trivy action v0.36.0. PHP 8.6 was added to the test matrix and both container
 images after a full suite pass on PHP 8.6.1 and successful image builds on
 PHP 8.6.
 
+**Deferred — 27 Dec 2026:** the manual browser smoke test for the Filament 5 /
+Livewire 4 UI (comments editor toolbar, activity pages, dark mode and responsive
+layout) is deferred. Automated HTTP and component coverage is in place; complete
+the browser check before a production deployment.
+
 Extensions marked required in `versions.yaml` must be present or the application
 will fail in ways that look like application bugs. `php artisan opengrc:doctor`
 checks this for you.
