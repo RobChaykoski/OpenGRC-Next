@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Filament\Resources\DataRequestResponseResource;
+use App\Http\Middleware\RequireTwoFactorAuthentication;
 use App\Models\DataRequestResponse;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Kirschbaum\Commentions\Config;
 use Livewire\Livewire;
@@ -37,6 +40,21 @@ class CommentionsUpgradeTest extends TestCase
             'author_id' => $user->getKey(),
             'body' => 'Approved for publication',
         ]);
+    }
+
+    #[Test]
+    public function the_data_request_response_edit_form_renders_the_comment_editor(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('app'));
+        $this->withoutMiddleware(RequireTwoFactorAuthentication::class);
+
+        $editor = User::factory()->create(['role' => UserRole::Editor]);
+        $response = DataRequestResponse::factory()->create(['requestee_id' => $editor->id]);
+
+        $this->actingAs($editor)
+            ->get(DataRequestResponseResource::getUrl('edit', ['record' => $response]))
+            ->assertOk()
+            ->assertSee('Comments');
     }
 
     #[Test]
