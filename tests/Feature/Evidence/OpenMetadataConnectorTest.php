@@ -76,6 +76,52 @@ class OpenMetadataConnectorTest extends TestCase
     }
 
     #[Test]
+    public function it_aggregates_database_metadata_for_compliance_review(): void
+    {
+        Http::fake([
+            'https://openmetadata.test/api/v1/tables*' => Http::response([
+                'data' => [
+                    $this->tableWithDatabase(
+                        'Analytics PostgreSQL.shop.public.customers',
+                        'Analytics PostgreSQL',
+                        'shop',
+                        'public',
+                        [['name' => 'Data Team']],
+                        ['PII.Sensitive'],
+                    ),
+                    $this->tableWithDatabase(
+                        'Analytics PostgreSQL.shop.public.orders',
+                        'Analytics PostgreSQL',
+                        'shop',
+                        'public',
+                        [],
+                        [],
+                    ),
+                ],
+                'paging' => ['total' => 2],
+            ]),
+        ]);
+
+        $records = iterator_to_array(app(OpenMetadataConnector::class)->collect($this->source()));
+        $database = collect($records)->firstWhere('evidenceType', OpenMetadataConnector::DATABASE_EVIDENCE_TYPE);
+
+        $this->assertNotNull($database);
+        $this->assertSame('openmetadata:database:Analytics PostgreSQL.shop', $database->externalId);
+        $this->assertSame(ControlStatus::Failed, $database->status);
+        $this->assertSame('Analytics PostgreSQL', $database->payload['service']['name']);
+        $this->assertSame('shop', $database->payload['database']['name']);
+        $this->assertSame(1, $database->payload['schemaCount']);
+        $this->assertSame(2, $database->payload['tableCount']);
+        $this->assertSame(4, $database->payload['columnCount']);
+        $this->assertSame(1, $database->payload['ownedTableCount']);
+        $this->assertSame(1, $database->payload['classifiedTableCount']);
+        $this->assertSame(['PII.Sensitive' => 1], $database->payload['classificationTags']);
+        $this->assertSame(['personal_information' => 1], $database->payload['mappedClassifications']);
+        $this->assertArrayNotHasKey('rows', $database->payload);
+        $this->assertArrayNotHasKey('columns', $database->payload);
+    }
+
+    #[Test]
     public function it_consolidates_catalog_inventory_from_openmetadata_services(): void
     {
         config(['openmetadata.collect_inventory' => true]);
@@ -278,6 +324,40 @@ class OpenMetadataConnectorTest extends TestCase
                 'name' => explode('.', $fqn)[0],
                 'type' => 'databaseService',
             ],
+            'owners' => $owners,
+            'tags' => [],
+            'columns' => [
+                ['name' => 'id', 'tags' => []],
+                ['name' => 'value', 'tags' => array_map(
+                    fn (string $tag): array => ['tagFQN' => $tag],
+                    $tags
+                )],
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $owners
+     * @param  array<int, string>  $tags
+     * @return array<string, mixed>
+     */
+    private function tableWithDatabase(
+        string $fqn,
+        string $service,
+        string $database,
+        string $schema,
+        array $owners = [],
+        array $tags = [],
+    ): array {
+        return [
+            'name' => substr($fqn, (int) strrpos($fqn, '.') + 1),
+            'fullyQualifiedName' => $fqn,
+            'service' => [
+                'name' => $service,
+                'type' => 'databaseService',
+            ],
+            'database' => ['name' => $database],
+            'databaseSchema' => ['name' => $schema],
             'owners' => $owners,
             'tags' => [],
             'columns' => [

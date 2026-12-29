@@ -776,6 +776,10 @@
         {
             "name": "2026_12_28_240000_create_evidence_retirements_table",
             "sha256": "8431aacd1eeac55c028fcdd62f2cc02fa6a15882222c15cbb7acc23b61909997"
+        },
+        {
+            "name": "2026_12_28_250000_create_data_catalog_reviews_table",
+            "sha256": "8d21190a5aeb71a73054dfec7eb977836d116ce19d62ff43e08f7595a6d06807"
         }
     ]
 }

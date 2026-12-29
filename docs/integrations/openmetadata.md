@@ -42,6 +42,39 @@ The evidence type is `catalog-governance`. The external id is
 `openmetadata:catalog:<service>`, so a re-run updates the same measurement
 identity for the same collection time.
 
+### Per-database SQL compliance evidence
+
+The same table read also emits one `catalog-database` record per discovered
+database from the table's `database` and `databaseSchema` references:
+
+- external id `openmetadata:database:<service>.<database>`;
+- database-level table, column, schema, ownership and classification counts;
+- classification tags and mapped OpenGRC classifications;
+- no table names, column values, sample rows or database credentials.
+
+This is the data source for **Exposure -> SQL compliance** (`/app/sql-compliance`).
+The page is a compliance review workflow, not a database manager:
+
+- reviewers see each discovered database, catalog coverage and a suggested
+  classification/sensitivity derived from `config/openmetadata.php`
+  `suggestion_rules` and `tag_map`;
+- accepting a suggestion creates or links a `DataAsset` in the compliance
+  register with the suggested classification, sensitivity and data types;
+  regulatory regimes, ownership, business criticality and record count are
+  deliberately left unknown for the reviewer to complete;
+- dismissing records why the database stays out of the register;
+- every decision is stored in `data_catalog_reviews` with reviewer, timestamp
+  and a metadata-only suggestion snapshot;
+- if new catalog evidence arrives after a decision, the row flags
+  **Catalog updated after review** rather than silently overwriting the
+  reviewer's choice;
+- viewers can read the page and suggestions but cannot accept or dismiss.
+
+OpenGRC never accepts SQL credentials and never connects to, queries or manages
+the database. If no per-database evidence exists yet, the page falls back to the
+latest `catalog-inventory` database list with coverage unknown until the next
+collection.
+
 The **Data posture** page shows the latest aggregate per service as ownership
 and classification coverage cards, plus the age of the oldest collection. It
 also reads the latest consolidated `catalog-inventory` record for database,

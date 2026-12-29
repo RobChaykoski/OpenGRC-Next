@@ -16,6 +16,7 @@ use App\Filament\Pages\MyPolicies;
 use App\Filament\Pages\OrganizationScope;
 use App\Filament\Pages\RiskHeatMap;
 use App\Filament\Pages\SecurityArchitecture;
+use App\Filament\Pages\SqlCompliance;
 use App\Filament\Resources\ApprovalRequestResource;
 use App\Filament\Resources\DataAssetResource;
 use App\Filament\Resources\DataFlowResource;
@@ -64,6 +65,7 @@ class InterfaceConsistencyTest extends TestCase
             SecurityArchitecture::class => __('security_architecture.title'),
             FrameworkMatrix::class => __('assurance.page.title'),
             DataMap::class => __('data_map.title'),
+            SqlCompliance::class => __('sql_compliance.title'),
             MyApprovals::class => __('My approvals'),
             MyAttestations::class => __('My control attestations'),
             MyPolicies::class => __('Policy acknowledgement'),

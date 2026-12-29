@@ -31,6 +31,8 @@ class OpenMetadataConnector implements EvidenceConnector
 
     public const INVENTORY_EVIDENCE_TYPE = 'catalog-inventory';
 
+    public const DATABASE_EVIDENCE_TYPE = 'catalog-database';
+
     public const TABLES_PATH = '/v1/tables';
 
     protected ?PendingRequest $client = null;
@@ -56,6 +58,7 @@ class OpenMetadataConnector implements EvidenceConnector
 
         $capturedAt = CarbonImmutable::now()->utc();
         $groups = [];
+        $databaseGroups = [];
 
         foreach ($this->paginate(self::TABLES_PATH, [
             'fields' => 'columns,tags,owners,service,domains',
@@ -93,6 +96,50 @@ class OpenMetadataConnector implements EvidenceConnector
 
                 if ($mapped !== null) {
                     $groups[$service]['mapped'][$mapped] = ($groups[$service]['mapped'][$mapped] ?? 0) + 1;
+                }
+            }
+
+            $database = $this->databaseName($table);
+
+            if ($database !== null) {
+                $schema = $this->schemaName($table);
+                $databaseKey = $service."\0".$database;
+
+                $databaseGroups[$databaseKey] ??= [
+                    'service' => $service,
+                    'database' => $database,
+                    'schemas' => [],
+                    'tables' => 0,
+                    'columns' => 0,
+                    'owned' => 0,
+                    'classified' => 0,
+                    'tags' => [],
+                    'mapped' => [],
+                ];
+
+                if ($schema !== null) {
+                    $databaseGroups[$databaseKey]['schemas'][$schema] = true;
+                }
+
+                $databaseGroups[$databaseKey]['tables']++;
+                $databaseGroups[$databaseKey]['columns'] += $this->columnCount($table);
+
+                if ($this->hasOwner($table)) {
+                    $databaseGroups[$databaseKey]['owned']++;
+                }
+
+                if ($tags !== []) {
+                    $databaseGroups[$databaseKey]['classified']++;
+                }
+
+                foreach ($tags as $tag) {
+                    $databaseGroups[$databaseKey]['tags'][$tag] = ($databaseGroups[$databaseKey]['tags'][$tag] ?? 0) + 1;
+
+                    $mapped = $this->tagMap[$tag] ?? null;
+
+                    if ($mapped !== null) {
+                        $databaseGroups[$databaseKey]['mapped'][$mapped] = ($databaseGroups[$databaseKey]['mapped'][$mapped] ?? 0) + 1;
+                    }
                 }
             }
         }
@@ -156,9 +203,70 @@ class OpenMetadataConnector implements EvidenceConnector
             );
         }
 
+        foreach ($databaseGroups as $database) {
+            yield $this->databaseGovernanceEvidence($source, $capturedAt, $database);
+        }
+
         if (config('openmetadata.collect_inventory', true)) {
             yield $this->inventoryEvidence($source, $capturedAt, $groups);
         }
+    }
+
+    /**
+     * Per-database metadata aggregate. This is the smallest useful unit for a
+     * compliance review: database-level counts, ownership and classification
+     * tags, never table names, column values or sample rows.
+     *
+     * @param  array<string, mixed>  $database
+     */
+    protected function databaseGovernanceEvidence(EvidenceSource $source, CarbonImmutable $capturedAt, array $database): NormalisedEvidence
+    {
+        $tables = (int) $database['tables'];
+        $owned = (int) $database['owned'];
+        $classified = (int) $database['classified'];
+
+        $status = match (true) {
+            $tables === 0 => ControlStatus::Unknown,
+            $owned < $tables || $classified < $tables => ControlStatus::Failed,
+            default => ControlStatus::Effective,
+        };
+
+        /** @var array<string, int> $tags */
+        $tags = is_array($database['tags'] ?? null) ? $database['tags'] : [];
+        /** @var array<string, int> $mapped */
+        $mapped = is_array($database['mapped'] ?? null) ? $database['mapped'] : [];
+        /** @var array<string, bool> $schemas */
+        $schemas = is_array($database['schemas'] ?? null) ? $database['schemas'] : [];
+
+        $service = (string) $database['service'];
+        $name = (string) $database['database'];
+
+        return new NormalisedEvidence(
+            externalId: 'openmetadata:database:'.$service.'.'.$name,
+            evidenceType: self::DATABASE_EVIDENCE_TYPE,
+            status: $status,
+            collectedAt: $capturedAt,
+            payload: [
+                'source' => 'openmetadata',
+                'service' => ['name' => $service],
+                'database' => ['name' => $name],
+                'schemaCount' => count($schemas),
+                'tableCount' => $tables,
+                'columnCount' => (int) $database['columns'],
+                'ownedTableCount' => $owned,
+                'classifiedTableCount' => $classified,
+                'unownedTableCount' => $tables - $owned,
+                'unclassifiedTableCount' => $tables - $classified,
+                'ownerCoveragePercent' => $this->percent($owned, $tables),
+                'classificationCoveragePercent' => $this->percent($classified, $tables),
+                'classificationNamespaces' => $this->classificationNames,
+                'classificationTags' => $this->topTags($tags),
+                'mappedClassifications' => $mapped,
+                'paginationComplete' => true,
+                'capturedAt' => $capturedAt->toIso8601ZuluString(),
+            ],
+            controlIdentifier: $this->controlIdentifier($source),
+        );
     }
 
     /**
@@ -419,6 +527,65 @@ class OpenMetadataConnector implements EvidenceConnector
             ?? $this->string($service['fullyQualifiedName'] ?? null);
 
         return $name === null ? 'unknown' : explode('.', $name)[0];
+    }
+
+    /**
+     * The database reference comes from the table entity, falling back to the
+     * service.database.schema.table fully qualified name.
+     *
+     * @param  array<string, mixed>  $table
+     */
+    protected function databaseName(array $table): ?string
+    {
+        $database = is_array($table['database'] ?? null) ? $table['database'] : [];
+        $name = $this->string($database['name'] ?? null);
+
+        if ($name !== null) {
+            return $name;
+        }
+
+        $parts = $this->fqnParts($table);
+
+        return count($parts) >= 4 && $parts[1] !== '' ? $parts[1] : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $table
+     */
+    protected function schemaName(array $table): ?string
+    {
+        $schema = is_array($table['databaseSchema'] ?? null) ? $table['databaseSchema'] : [];
+        $name = $this->string($schema['name'] ?? null);
+
+        if ($name !== null) {
+            return $name;
+        }
+
+        $parts = $this->fqnParts($table);
+
+        if (count($parts) >= 4) {
+            return $parts[2] !== '' ? $parts[2] : null;
+        }
+
+        return count($parts) === 3 && $parts[1] !== '' ? $parts[1] : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $table
+     * @return array<int, string>
+     */
+    protected function fqnParts(array $table): array
+    {
+        $fqn = $this->string($table['fullyQualifiedName'] ?? null);
+
+        if ($fqn === null) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            array_map('trim', explode('.', $fqn)),
+            static fn (string $part): bool => $part !== '',
+        ));
     }
 
     /**

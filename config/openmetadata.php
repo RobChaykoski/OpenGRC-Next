@@ -30,6 +30,25 @@ return [
         'PII.NonSensitive' => 'personal_information',
     ],
 
+    /*
+    | Compliance suggestion rules for the SQL compliance review page. These
+    | propose a classification, sensitivity and data types from catalog tags;
+    | a reviewer must accept the suggestion before a data asset is created.
+    | Regulatory regimes and business criticality are never inferred.
+    */
+    'suggestion_rules' => [
+        'PII.Sensitive' => [
+            'classification' => 'personal_information',
+            'sensitivity' => 4,
+            'data_types' => ['pii'],
+        ],
+        'PII.NonSensitive' => [
+            'classification' => 'personal_information',
+            'sensitivity' => 3,
+            'data_types' => ['pii'],
+        ],
+    ],
+
     'page_size' => (int) env('OPENMETADATA_PAGE_SIZE', 100),
 
     'max_pages' => (int) env('OPENMETADATA_MAX_PAGES', 50),

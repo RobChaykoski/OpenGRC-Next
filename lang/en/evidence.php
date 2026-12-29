@@ -20,6 +20,7 @@ return [
         'network_posture' => 'Network posture',
         'catalog_governance' => 'Catalog governance',
         'catalog_inventory' => 'Catalog inventory',
+        'catalog_database' => 'Catalog database metadata',
         'phishing_campaign' => 'Phishing campaign',
         'stig' => 'STIG validation',
     ],
