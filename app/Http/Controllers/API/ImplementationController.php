@@ -22,6 +22,7 @@ class ImplementationController extends BaseApiController
     protected function validateStore(Request $request): array
     {
         return $request->validate([
+            'code' => 'nullable|string|max:255',
             'title' => 'required|string|max:255',
             'details' => 'nullable|string',
             'notes' => 'nullable|string',
@@ -35,6 +36,7 @@ class ImplementationController extends BaseApiController
     protected function validateUpdate(Request $request, $resource): array
     {
         return $request->validate([
+            'code' => 'sometimes|string|max:255',
             'title' => 'sometimes|string|max:255',
             'details' => 'nullable|string',
             'notes' => 'nullable|string',
