@@ -134,11 +134,16 @@ previous auth files are kept as `auth.config.bak-20261228` in each container's
 config volume.
 
 The VM's Nginx certificate is issued by Let's Encrypt using the Cloudflare
-DNS-01 challenge. Cloudflare credentials are in
-`/etc/letsencrypt/cloudflare.ini` on the OpenMetadata VM (mode 600). Certbot's
-system timer renews the certificate and
-`/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh` reloads Nginx. The
-renewal dry run succeeded on 28 Dec 2026. No public DNS record is required.
+DNS-01 challenge. The Cloudflare API token lives in OpenBao
+`secret/opengrc/cloudflare-dns`; certbot's `systemd` unit runs
+`/usr/local/sbin/swocts-cloudflare-token-sync` before renewal to write the
+short-lived `/run/swocts/cloudflare.ini` (mode 600) from a read-only OpenBao
+token at `/etc/swocts/openbao-certbot-token`. No static Cloudflare token file
+remains under `/etc/letsencrypt`. Certbot's system timer renews the
+certificate and `/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh`
+reloads Nginx. See [cloudflare-dns/](cloudflare-dns/README.md) for the token
+workflow and rotation steps. The renewal dry run succeeded on 29 Dec 2026.
+No public DNS record is required.
 
 Two other certificates on the same VM, `swocts-internal-20261228` and
 `immich.swocts.com`, are also uploaded to NPM as certificate ids 117 and 119.

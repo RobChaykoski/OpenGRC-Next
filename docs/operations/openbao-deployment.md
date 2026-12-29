@@ -47,6 +47,10 @@ OpenBao is currently served by the Docker container `openbao` on **CT111 / NGXPM
   `docs/operations/openbao-audit/`.
 - DNS `openbao.swocts.com` resolves to `172.16.16.11` on both TechDNS servers; TLS
   verification succeeds for the API (`https://openbao.swocts.com:8200/v1/sys/health`).
+- Cloudflare DNS-01 tokens for certbot on the OpenMetadata VM and CT 111 are
+  read from OpenBao `secret/opengrc/cloudflare-dns` at renewal time via
+  `/usr/local/sbin/swocts-cloudflare-token-sync`; see
+  [cloudflare-dns/](cloudflare-dns/README.md).
 - The earlier VM `1038` deployment on `pve3` (`172.16.16.90`) was stopped when
   the container was cut over and is left `onboot=0` as a rollback copy. Do not
   start it while DNS points at CT111; both copies share the same Raft cluster ID
