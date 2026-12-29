@@ -230,6 +230,14 @@ Parallax tables have no hosting asset registered yet). The resync is idempotent:
 a second run reported 627 unchanged and 0 created/updated. The schedule runs
 daily at 04:15 UTC.
 
+The `catalog-governance` evidence is enforced by validation rule **18** on
+control **PM-5(1)** (Inventory of Personally Identifiable Information). It
+requires every catalog service to have at least one table, zero unowned and zero
+unclassified tables, 100% owner and classification coverage, and evidence no
+older than one day. The legacy aggregate record `openmetadata:catalog` (the
+earlier `no_tables` placeholder) was retired so validation evaluates only the
+per-service records.
+
 The Scanopy asset register refresh is available as
 `docker compose exec -T app php artisan opengrc:assets:import -` (reads the
 Scanopy `/api/v1/hosts` JSON from stdin; add `--dry-run` first). On 29 December
