@@ -225,6 +225,8 @@ return [
         'view_evidence' => 'Open evidence',
         'catalog_gaps' => 'Catalog coverage gaps: :owner% owned, :classified% classified',
         'catalog_gaps_detail' => 'Assign owners and classification tags in OpenMetadata for the cataloged services.',
+        'catalog_quality_failed' => ':count OpenMetadata data-quality test(s) failed',
+        'catalog_quality_failed_detail' => ':tests test case(s) reported; pass rate :rate%. Review the catalog quality failures and test ownership.',
         'view_catalog' => 'Open data posture',
         'zero_trust_gaps' => ':count service(s) have zero-trust assurance gaps',
         'zero_trust_gaps_detail' => 'Overall zero-trust assurance coverage is :score%. Review identity, least privilege, secrets, MFA, transport, telemetry and ownership.',

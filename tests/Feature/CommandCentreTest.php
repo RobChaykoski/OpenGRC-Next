@@ -279,6 +279,40 @@ class CommandCentreTest extends TestCase
     }
 
     #[Test]
+    public function failed_catalog_data_quality_tests_enter_the_action_queue(): void
+    {
+        $editor = User::factory()->create(['role' => UserRole::Editor]);
+        $source = EvidenceSource::create([
+            'name' => 'OpenMetadata (production)',
+            'type' => EvidenceSourceType::OpenMetadata,
+            'enabled' => true,
+            'configuration' => [],
+        ]);
+
+        EvidenceRecord::create([
+            'source_id' => $source->getKey(),
+            'external_id' => 'openmetadata:inventory',
+            'evidence_type' => 'catalog-inventory',
+            'status' => ControlStatus::Effective,
+            'collected_at' => now(),
+            'payload' => [
+                'source' => 'openmetadata',
+                'counts' => ['tables' => 10, 'columns' => 50],
+                'dataQuality' => ['total' => 5, 'success' => 3, 'failed' => 2, 'aborted' => 0, 'queued' => 0, 'other' => 0, 'passRate' => 60.0],
+            ],
+            'payload_sha256' => hash('sha256', 'quality-inventory'),
+            'idempotency_key' => hash('sha256', 'quality-inventory-key'),
+            'ingested_at' => now(),
+        ]);
+
+        $this->actingAs($editor)
+            ->get(Dashboard::getUrl())
+            ->assertOk()
+            ->assertSee(__('command_centre.queue.catalog_quality_failed', ['count' => 2]))
+            ->assertSee(__('command_centre.queue.catalog_quality_failed_detail', ['tests' => 5, 'rate' => 60.0]));
+    }
+
+    #[Test]
     public function a_viewer_cannot_trigger_a_control_action_and_the_denial_is_audited(): void
     {
         $viewer = User::factory()->create(['role' => UserRole::Viewer]);

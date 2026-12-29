@@ -592,6 +592,19 @@ final class CommandCentreOverview
             ];
         }
 
+        if ((int) ($catalog['inventory']['quality_failed'] ?? 0) > 0) {
+            $items[] = [
+                'severity' => 'warning',
+                'title' => __('command_centre.queue.catalog_quality_failed', ['count' => $catalog['inventory']['quality_failed']]),
+                'detail' => __('command_centre.queue.catalog_quality_failed_detail', [
+                    'tests' => $catalog['inventory']['test_cases'] ?? 0,
+                    'rate' => $catalog['inventory']['quality_pass_rate'] ?? '—',
+                ]),
+                'url' => DataPosture::getUrl(),
+                'label' => __('command_centre.queue.view_catalog'),
+            ];
+        }
+
         $zeroTrustGaps = (int) ($zeroTrust['services_with_gaps'] ?? 0);
         if ($zeroTrustGaps > 0) {
             $items[] = [
