@@ -47,6 +47,13 @@ class EvidenceIngestionController extends Controller
         'adversary-emulation',
         'security-testing',
         'patch-verification',
+        'backup-retention',
+        'backup-verification',
+        'identity-posture',
+        'asset-inventory',
+        'monitoring-posture',
+        'container-posture',
+        'reporting-assurance',
         'awareness-training',
         'detection-event',
     ];
@@ -169,6 +176,13 @@ class EvidenceIngestionController extends Controller
             'adversary-emulation' => "Range: {$clientId}",
             'security-testing' => "AppSec: {$clientId}",
             'patch-verification' => "Patch verification: {$clientId}",
+            'backup-retention' => "Backup retention: {$clientId}",
+            'backup-verification' => "Backup verification: {$clientId}",
+            'identity-posture' => "Identity posture: {$clientId}",
+            'asset-inventory' => "Asset inventory: {$clientId}",
+            'monitoring-posture' => "Monitoring posture: {$clientId}",
+            'container-posture' => "Container posture: {$clientId}",
+            'reporting-assurance' => "Reporting assurance: {$clientId}",
             default => "External: {$clientId}",
         };
     }

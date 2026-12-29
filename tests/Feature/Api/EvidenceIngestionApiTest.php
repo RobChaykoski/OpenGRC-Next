@@ -305,6 +305,44 @@ class EvidenceIngestionApiTest extends TestCase
     }
 
     #[Test]
+    public function it_accepts_an_infrastructure_posture_snapshot(): void
+    {
+        $control = Control::factory()->create(['code' => 'CM-8']);
+        $evidence = [
+            'schema' => 'asset-inventory/v1',
+            'generatedAt' => '2026-12-29T16:40:00Z',
+            'verdict' => 'passed',
+            'scanopy' => [
+                'hostsTotal' => 50,
+                'subnetsTotal' => 4,
+                'daemonsUnreachable' => 0,
+                'latestSeenAgeHours' => 16,
+            ],
+        ];
+
+        $this->withToken($this->token())
+            ->postJson('/api/v1/evidence', [
+                'id' => 'asset-inventory-audit',
+                'sha256' => $this->digest($evidence),
+                'evidenceType' => 'asset-inventory',
+                'capturedAt' => '2026-12-29T16:40:00Z',
+                'controlIdentifier' => 'CM-8',
+                'evidence' => $evidence,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('status', 'accepted');
+
+        $this->assertDatabaseHas('evidence_records', [
+            'client_id' => 'acme',
+            'external_id' => 'asset-inventory-audit',
+            'evidence_type' => 'asset-inventory',
+            'control_id' => $control->getKey(),
+            'status' => 'unknown',
+        ]);
+        $this->assertDatabaseHas('evidence_sources', ['name' => 'Asset inventory: acme']);
+    }
+
+    #[Test]
     public function a_missing_token_returns_401_json(): void
     {
         $this->postJson('/api/v1/evidence', [])
