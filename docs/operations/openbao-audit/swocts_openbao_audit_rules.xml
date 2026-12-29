@@ -1,0 +1,61 @@
+<!--
+  SWOCTS custom rules for OpenBao file audit-device JSON logs shipped by the
+  Wazuh agent on CT111 (NGXPM) from /opt/openbao/audit/audit.log.
+
+  The agent wraps each audit line as {"openbao": <audit entry>}. Every OpenBao
+  audit request produces two entries: type=request and type=response. Rules
+  match response entries because they carry both request and auth context.
+  Routine successful responses are archive-only (level 0); high-signal child
+  rules alert. Rule IDs 110200-110299 are reserved for OpenBao audit.
+
+  All sensitive values in these logs are OpenBao hmac-sha256 values; raw
+  tokens, passwords and secret values never appear.
+-->
+<group name="openbao,audit,">
+  <rule id="110200" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="openbao.type">response</field>
+    <description>OpenBao audit response.</description>
+  </rule>
+
+  <rule id="110201" level="5">
+    <if_sid>110200</if_sid>
+    <field name="openbao.response.error" type="pcre2">.+</field>
+    <description>OpenBao audit: request failed ($(openbao.request.operation) $(openbao.request.path)) - $(openbao.response.error).</description>
+  </rule>
+
+  <rule id="110202" level="10">
+    <if_sid>110200</if_sid>
+    <field name="openbao.request.path" type="pcre2">^sys/(policy|auth|audit|raw|rekey|rotate|generate|seal|unseal|storage|config|plugins|mounts|identity|namespaces|mfa)</field>
+    <description>OpenBao audit: privileged system operation $(openbao.request.operation) $(openbao.request.path).</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <rule id="110203" level="8">
+    <if_sid>110200</if_sid>
+    <field name="openbao.auth.display_name">root</field>
+    <description>OpenBao audit: root token used for $(openbao.request.operation) $(openbao.request.path).</description>
+  </rule>
+
+  <rule id="110204" level="7">
+    <if_sid>110200</if_sid>
+    <field name="openbao.request.operation" type="pcre2">^(create|update|patch|delete)$</field>
+    <field name="openbao.request.path" type="pcre2">^secret/</field>
+    <description>OpenBao audit: secret data changed ($(openbao.request.operation) $(openbao.request.path)).</description>
+  </rule>
+
+  <rule id="110205" level="6">
+    <if_sid>110200</if_sid>
+    <field name="openbao.request.path" type="pcre2">^auth/</field>
+    <field name="openbao.request.operation" type="pcre2">^(create|update|delete)$</field>
+    <description>OpenBao audit: authentication method operation $(openbao.request.operation) $(openbao.request.path).</description>
+  </rule>
+
+  <rule id="110206" level="12" frequency="5" timeframe="120">
+    <if_matched_sid>110201</if_matched_sid>
+    <same_field>openbao.request.remote_address</same_field>
+    <description>OpenBao audit: multiple failed requests from the same client address.</description>
+  </rule>
+</group>

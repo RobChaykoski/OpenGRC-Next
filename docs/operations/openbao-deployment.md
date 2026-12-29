@@ -30,6 +30,21 @@ OpenBao is currently served by the Docker container `openbao` on **CT111 / NGXPM
   `bao operator validate-config -config=/etc/openbao/openbao.hcl` and apply via
   a container recreate (mount changes) or `docker kill --signal=HUP openbao`
   (audit stanza reload once the mount exists).
+- **Audit log rotation and Wazuh shipping** (29 December 2026): CT111 rotates
+  `/opt/openbao/audit/audit.log` daily or at 50 MiB through
+  `/etc/logrotate.d/openbao-audit` (30 compressed rotations, `copytruncate`;
+  the postrotate hook restarts `wazuh-agent` because logcollector keeps its
+  old offset after truncation). The Wazuh agent on CT111 (`NGinxPM`, agent
+  `002`) reads the file from a `localfile` block in
+  `/var/ossec/etc/ossec.conf`, wrapping each entry as
+  `{"openbao": <audit entry>}` with label `type=openbao_audit`. Wazuh manager
+  rules in `/var/ossec/etc/rules/swocts_openbao_audit_rules.xml` (IDs
+  110200-110206) archive routine successful responses at level 0 and alert on
+  failed requests (110201), privileged `sys/...` operations (110202, MITRE
+  T1098), root token use (110203), KV secret writes (110204), auth method
+  changes (110205) and repeated failures from one client address (110206).
+  Reference copies of the logrotate, localfile and rules files live in
+  `docs/operations/openbao-audit/`.
 - DNS `openbao.swocts.com` resolves to `172.16.16.11` on both TechDNS servers; TLS
   verification succeeds for the API (`https://openbao.swocts.com:8200/v1/sys/health`).
 - The earlier VM `1038` deployment on `pve3` (`172.16.16.90`) was stopped when
@@ -230,10 +245,12 @@ Until step 1 is done, the recovery shares are **at risk** if `pve3` fails.
 
 ## Operations notes
 
-- OpenBao 2.7 manages audit devices declaratively; `openbao.hcl` now declares
-  the file audit device described above. Keep the audit log on the host,
-  monitor its size and copy it to protected central storage on the normal
-  log-shipping schedule; it is not ingested by OpenGRC.
+- OpenBao 2.7 manages audit devices declaratively; `openbao.hcl` declares the
+  file audit device described above. CT111 rotates the audit log through
+  `/etc/logrotate.d/openbao-audit`, the Wazuh agent ships it to the Wazuh
+  manager (`archives.json` plus rules 110200-110206), and OpenGRC does not
+  ingest the raw audit log. After a rotation, confirm `wazuh-agent` restarted
+  and the new `audit.log` is being collected.
 - After a container/host restart, unseal OpenBao with three shares from
   `/opt/openbao/secrets/unseal-keys` and verify `/v1/sys/health` is unsealed and
   `sys/audit` still lists `file/`.

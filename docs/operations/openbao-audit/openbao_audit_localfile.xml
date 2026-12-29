@@ -1,0 +1,9 @@
+<ossec_config>
+  <localfile>
+    <log_format>json</log_format>
+    <only-future-events>no</only-future-events>
+    <location>/opt/openbao/audit/audit.log</location>
+    <out_format>{"openbao": $(log)}</out_format>
+    <label key="type">openbao_audit</label>
+  </localfile>
+</ossec_config>

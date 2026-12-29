@@ -1,0 +1,18 @@
+# OpenBao file audit device log (CT111 openbao container bind mount).
+# copytruncate keeps the open file descriptor valid for the container process.
+/opt/openbao/audit/audit.log {
+    daily
+    rotate 30
+    maxsize 50M
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    su root root
+    postrotate
+        # logcollector does not reset its offset on truncation; restart the
+        # agent so the fresh audit.log is shipped from the beginning.
+        systemctl restart wazuh-agent >/dev/null 2>&1 || true
+    endscript
+}
