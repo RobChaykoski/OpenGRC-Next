@@ -248,6 +248,9 @@ return [
         'sql_catalog_stale' => ':count SQL database record(s) have stale catalog metadata',
         'sql_catalog_stale_detail' => 'Run OpenMetadata collection from the SQL compliance page or wait for the scheduled collection.',
         'review_sql' => 'Review SQL compliance',
+        'opnsense_firmware' => 'OPNsense firmware :version needs attention',
+        'opnsense_firmware_detail' => ':upgrades pending upgrade package(s); reboot required: :reboot. Review the firmware status and patch window.',
+        'view_network_posture' => 'Open network posture',
     ],
 
     'dlp' => [

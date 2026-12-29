@@ -10,6 +10,7 @@ use App\Filament\Pages\DataPosture;
 use App\Filament\Pages\DlpQuality;
 use App\Filament\Pages\Estate;
 use App\Filament\Pages\FrameworkMatrix;
+use App\Filament\Pages\NetworkPosture;
 use App\Filament\Pages\SqlCompliance;
 use App\Filament\Resources\EvidenceRecordResource;
 use App\Filament\Resources\FindingResource;
@@ -379,6 +380,20 @@ final class CommandCentreOverview
         $assetsTotal = Asset::query()->count();
         $assetsOwned = Asset::query()->whereNotNull('assigned_to_user_id')->count();
 
+        $firmwareRecord = EvidenceRecord::query()
+            ->where('evidence_type', 'opnsense-firmware')
+            ->orderByDesc('collected_at')
+            ->orderByDesc('id')
+            ->first();
+        $firmwarePayload = $firmwareRecord !== null && is_array($firmwareRecord->payload) ? $firmwareRecord->payload : [];
+        $firmware = $firmwareRecord === null ? null : [
+            'status' => $firmwareRecord->status?->value ?? 'unknown',
+            'version' => is_string($firmwarePayload['product_version'] ?? null) ? $firmwarePayload['product_version'] : null,
+            'upgrade_count' => (int) ($firmwarePayload['upgrade_package_count'] ?? 0),
+            'needs_reboot' => (bool) ($firmwarePayload['needs_reboot'] ?? false),
+            'collected_at' => $firmwareRecord->collected_at,
+        ];
+
         $policyRecord = EvidenceRecord::query()
             ->where('evidence_type', 'patch-policy')
             ->orderByDesc('collected_at')
@@ -401,6 +416,7 @@ final class CommandCentreOverview
             'patch_policy_count' => $policyCount,
             'patch_policy_unassigned' => $unassignedPolicies,
             'patch_policy_collected_at' => $policyRecord?->collected_at,
+            'opnsense_firmware' => $firmware,
             'evidence_completeness' => $sources->isNotEmpty()
                 ? round($sources->where('enabled', true)->filter(fn (EvidenceSource $s): bool => $s->health_status === EvidenceSourceHealth::Healthy)->count() / max(1, $sources->where('enabled', true)->count()) * 100, 1)
                 : null,
@@ -543,6 +559,24 @@ final class CommandCentreOverview
                 'detail' => __('command_centre.queue.patch_policies_missing_detail'),
                 'url' => EvidenceRecordResource::getUrl(),
                 'label' => __('command_centre.queue.view_evidence'),
+            ];
+        }
+
+        $firmware = is_array($posture['opnsense_firmware'] ?? null) ? $posture['opnsense_firmware'] : null;
+
+        if ($firmware !== null
+            && ($firmware['status'] !== 'effective' || (int) ($firmware['upgrade_count'] ?? 0) > 0 || ($firmware['needs_reboot'] ?? false) === true)) {
+            $items[] = [
+                'severity' => ($firmware['needs_reboot'] ?? false) === true ? 'critical' : 'warning',
+                'title' => __('command_centre.queue.opnsense_firmware', [
+                    'version' => $firmware['version'] ?? 'unknown',
+                ]),
+                'detail' => __('command_centre.queue.opnsense_firmware_detail', [
+                    'upgrades' => (int) ($firmware['upgrade_count'] ?? 0),
+                    'reboot' => ($firmware['needs_reboot'] ?? false) ? 'yes' : 'no',
+                ]),
+                'url' => NetworkPosture::getUrl(),
+                'label' => __('command_centre.queue.view_network_posture'),
             ];
         }
 

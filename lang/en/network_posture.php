@@ -71,6 +71,20 @@ return [
         'ingest' => 'Ingest',
     ],
 
+    'firmware' => [
+        'heading' => 'OPNsense firmware status',
+        'description' => 'Read-only firmware and update state collected through the OPNsense API. It is separate from the config.xml posture capture.',
+        'version' => 'Version :version',
+        'series' => 'Series :series',
+        'upgrades' => 'Pending upgrade packages',
+        'reboot' => 'Reboot required',
+        'reboot_required' => 'Required',
+        'no_reboot' => 'Not required',
+        'connection' => 'Connection / repository',
+        'os' => 'OS version',
+        'last_check' => 'Firmware check: :time',
+    ],
+
     'links' => [
         'asset' => 'Asset',
     ],

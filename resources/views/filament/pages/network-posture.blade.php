@@ -62,6 +62,61 @@
             icon="heroicon-o-wifi"
         />
 
+        @php($firmware = $this->report['firmware'] ?? null)
+
+        @if ($firmware !== null)
+            <x-filament::section :heading="__('network_posture.firmware.heading')" :description="__('network_posture.firmware.description')">
+                <div class="flex flex-wrap items-center gap-2">
+                    <x-filament::badge :color="match ($firmware['status']) {
+                        'effective' => 'success',
+                        'failed' => 'danger',
+                        default => 'gray',
+                    }">
+                        {{ $firmware['status_label'] }}
+                    </x-filament::badge>
+                    <span class="text-sm font-semibold text-gray-950 dark:text-white">
+                        {{ __('network_posture.firmware.version', ['version' => $firmware['version'] ?? __('network_posture.badges.unknown')]) }}
+                    </span>
+                    @if ($firmware['series'])
+                        <span class="text-xs text-gray-500 dark:text-gray-400">{{ __('network_posture.firmware.series', ['series' => $firmware['series']]) }}</span>
+                    @endif
+                    @if ($firmware['collected_at'])
+                        <span class="text-xs text-gray-500 dark:text-gray-400">{{ $firmware['collected_at']->diffForHumans() }}</span>
+                    @endif
+                </div>
+
+                <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <div class="rounded-xl bg-gray-50 px-3 py-2.5 text-xs dark:bg-white/5">
+                        <p class="text-gray-500 dark:text-gray-400">{{ __('network_posture.firmware.upgrades') }}</p>
+                        <p class="mt-1 text-lg font-semibold tabular-nums {{ $firmware['upgrade_count'] > 0 || $firmware['needs_reboot'] ? 'text-amber-600 dark:text-amber-400' : 'text-gray-950 dark:text-white' }}">
+                            {{ number_format($firmware['upgrade_count']) }}
+                        </p>
+                    </div>
+                    <div class="rounded-xl bg-gray-50 px-3 py-2.5 text-xs dark:bg-white/5">
+                        <p class="text-gray-500 dark:text-gray-400">{{ __('network_posture.firmware.reboot') }}</p>
+                        <p class="mt-1 text-lg font-semibold {{ $firmware['needs_reboot'] ? 'text-rose-600 dark:text-rose-400' : 'text-gray-950 dark:text-white' }}">
+                            {{ $firmware['needs_reboot'] ? __('network_posture.firmware.reboot_required') : __('network_posture.firmware.no_reboot') }}
+                        </p>
+                    </div>
+                    <div class="rounded-xl bg-gray-50 px-3 py-2.5 text-xs dark:bg-white/5">
+                        <p class="text-gray-500 dark:text-gray-400">{{ __('network_posture.firmware.connection') }}</p>
+                        <p class="mt-1 text-sm font-semibold text-gray-950 dark:text-white">{{ $firmware['connection'] ?? __('network_posture.badges.unknown') }} / {{ $firmware['repository'] ?? __('network_posture.badges.unknown') }}</p>
+                    </div>
+                    <div class="rounded-xl bg-gray-50 px-3 py-2.5 text-xs dark:bg-white/5">
+                        <p class="text-gray-500 dark:text-gray-400">{{ __('network_posture.firmware.os') }}</p>
+                        <p class="mt-1 text-sm font-semibold text-gray-950 dark:text-white">{{ $firmware['os_version'] ?? __('network_posture.badges.unknown') }}</p>
+                    </div>
+                </div>
+
+                @if ($firmware['status_message'])
+                    <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{{ $firmware['status_message'] }}</p>
+                @endif
+                @if ($firmware['last_check'])
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('network_posture.firmware.last_check', ['time' => $firmware['last_check']]) }}</p>
+                @endif
+            </x-filament::section>
+        @endif
+
         @if ($devices === [])
             <x-filament::section>
                 <h2 class="text-base font-semibold text-gray-950 dark:text-white">

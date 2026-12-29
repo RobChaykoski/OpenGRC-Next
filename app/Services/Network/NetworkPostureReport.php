@@ -50,7 +50,47 @@ final class NetworkPostureReport
         return [
             'devices' => $devices,
             'failures' => $failures,
+            'firmware' => $this->firmware(),
             'summary' => $this->summary($devices, $failures),
+        ];
+    }
+
+    /**
+     * Latest OPNsense firmware status evidence, when the read-only connector has
+     * collected it. It is independent from config.xml posture captures.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function firmware(): ?array
+    {
+        $record = EvidenceRecord::query()
+            ->where('evidence_type', 'opnsense-firmware')
+            ->orderByDesc('collected_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($record === null) {
+            return null;
+        }
+
+        $payload = is_array($record->payload) ? $record->payload : [];
+
+        return [
+            'status' => $record->status?->value ?? 'unknown',
+            'status_label' => $record->status?->getLabel() ?? 'Unknown',
+            'version' => $this->string($payload['product_version'] ?? null),
+            'series' => $this->string($payload['product_series'] ?? null),
+            'os_version' => $this->string($payload['os_version'] ?? null),
+            'connection' => $this->string($payload['connection'] ?? null),
+            'repository' => $this->string($payload['repository'] ?? null),
+            'upgrade_count' => (int) ($payload['upgrade_package_count'] ?? 0),
+            'new_count' => (int) ($payload['new_package_count'] ?? 0),
+            'needs_reboot' => (bool) ($payload['needs_reboot'] ?? false),
+            'status_message' => $this->string($payload['status_message'] ?? null),
+            'last_check' => $this->string($payload['last_check'] ?? null),
+            'collected_at' => $record->collected_at !== null
+                ? CarbonImmutable::instance($record->collected_at)
+                : null,
         ];
     }
 
