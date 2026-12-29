@@ -70,9 +70,9 @@ outpost, or a machine/API path that intentionally stays outside browser SSO.
   OpenMetadata VM (`/etc/letsencrypt/live/immich.swocts.com/`), uploaded to NPM
   as certificate **119**, and set NPM host 32 to `ssl_forced=true`,
   `certificate_id=119`. HTTP redirects to HTTPS and the chain verifies.
-  Certbot renews on the OpenMetadata VM; the renewed certificate still needs
-  uploading to NPM (same manual step as other uploaded certs unless a deploy
-  hook is added).
+  Certbot renews on the OpenMetadata VM; `/etc/letsencrypt/renewal-hooks/deploy/npm-cert-sync.py`
+  uploads renewed certificates to NPM (ids 117 and 119) and reloads NPM nginx
+  (see [npm-cert-sync/](npm-cert-sync/README.md)).
 
 ### Credentials and register
 

@@ -140,6 +140,14 @@ system timer renews the certificate and
 `/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh` reloads Nginx. The
 renewal dry run succeeded on 28 Dec 2026. No public DNS record is required.
 
+Two other certificates on the same VM, `swocts-internal-20261228` and
+`immich.swocts.com`, are also uploaded to NPM as certificate ids 117 and 119.
+`/etc/letsencrypt/renewal-hooks/deploy/npm-cert-sync.py` (reference copy and
+runbook in [npm-cert-sync/](npm-cert-sync/README.md)) uploads renewed PEM files
+to those NPM certificates and triggers NPM's nginx reload. Its NPM automation
+credentials are in `/etc/letsencrypt/npm-sync.json` (root, mode 600), copied
+from OpenBao `secret/opengrc/npm-automation`.
+
 ## OpenGRC source
 
 OpenGRC has evidence source **7, `OpenMetadata (production)`**, with:
