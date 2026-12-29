@@ -12,9 +12,24 @@ OpenBao is currently served by the Docker container `openbao` on **CT111 / NGXPM
 
 - `docker-compose.yml` builds `openbao:local`, binds `172.16.16.11:8200:8200`,
   runs read-only with dropped capabilities, and mounts `/opt/openbao/openbao.hcl`,
-  `/opt/openbao/tls`, and `/opt/openbao/raft`.
+  `/opt/openbao/tls`, `/opt/openbao/raft`, and the writable audit directory
+  `/opt/openbao/audit` at `/var/log/openbao`.
 - `/opt/openbao/secrets/` holds the init payload, unseal keys, OpenGRC metadata
-  token and raft backup token (mode-restricted root files).
+  token and raft backup token (mode-restricted root files). The container does
+  not auto-unseal on restart: unseal with three shares from
+  `/opt/openbao/secrets/unseal-keys` (for example `bao operator unseal` or
+  `POST /v1/sys/unseal`) and confirm `/v1/sys/health` reports
+  `"sealed":false`. The 29 December 2026 audit restart was unsealed this way.
+- **Declarative audit device** (29 December 2026): `openbao.hcl` declares
+  `audit "file" "file"` writing `/var/log/openbao/audit.log` with mode `0600`.
+  `sys/audit` reports `file/` enabled; entries are request/response pairs, and
+  string secret values in responses are `hmac-sha256:` values (no raw token,
+  password or secret value appeared in the log during verification). Audit
+  devices are managed only from the config file; API creation remains disabled.
+  After editing `openbao.hcl`, validate with
+  `bao operator validate-config -config=/etc/openbao/openbao.hcl` and apply via
+  a container recreate (mount changes) or `docker kill --signal=HUP openbao`
+  (audit stanza reload once the mount exists).
 - DNS `openbao.swocts.com` resolves to `172.16.16.11` on both TechDNS servers; TLS
   verification succeeds for the API (`https://openbao.swocts.com:8200/v1/sys/health`).
 - The earlier VM `1038` deployment on `pve3` (`172.16.16.90`) was stopped when
@@ -187,10 +202,45 @@ bao operator raft snapshot save /root/openbao-backup-$(date +%Y%m%d).snap
 
 Copy snapshots to the encrypted offsite backup share on `pve3` (root-only).
 
+## Recovery shares: offline media copy (operator action pending)
+
+The two recovery shares (4-5), root token and scoped-token files currently
+exist only in `/root/openbao-offline/` on `pve3` (mode 700/600). A single-host
+copy does not survive loss of `pve3`, which is the node that also runs CT111.
+
+Operator procedure (requires physical/root-console access, not a networked
+share):
+
+1. Copy `/root/openbao-offline/recovery-shares-4-5.txt` to at least two
+   separate offline media (for example an encrypted USB key and a sealed
+   envelope or hardware-encrypted vault), stored in different physical
+   locations. Do not copy them into git, email, chat, OneDrive or the backup
+   share.
+2. If the root token must also be recoverable when `pve3` is lost, seal it the
+   same way in a separate marked envelope/media, or re-generate a break-glass
+   root token later from the recovery shares. Never store the shares and the
+   root token on the same medium.
+3. Record the copy date, media IDs and storage locations in this runbook or the
+   owner's password manager; do not record the share values there.
+4. Verify a copy by reading one share back in a root-only session and
+   comparing its SHA-256 to `sha256sum /root/openbao-offline/recovery-shares-4-5.txt`
+   on `pve3`. Destroy any temporary plaintext copies afterwards.
+
+Until step 1 is done, the recovery shares are **at risk** if `pve3` fails.
+
 ## Operations notes
 
-- OpenBao 2.7 removed CLI/API audit-device enablement; configure audit
-  declaratively in `openbao.hcl` during the next maintenance restart.
+- OpenBao 2.7 manages audit devices declaratively; `openbao.hcl` now declares
+  the file audit device described above. Keep the audit log on the host,
+  monitor its size and copy it to protected central storage on the normal
+  log-shipping schedule; it is not ingested by OpenGRC.
+- After a container/host restart, unseal OpenBao with three shares from
+  `/opt/openbao/secrets/unseal-keys` and verify `/v1/sys/health` is unsealed and
+  `sys/audit` still lists `file/`.
+- Token renewal for the OpenGRC metadata token and the evidence connector
+  secrets token is run weekly from `pve3` by
+  `/usr/local/sbin/openbao-renew-opengrc-tokens.sh` via
+  `/etc/cron.d/openbao-token-renew` (log `/var/log/openbao-token-renew.log`).
 - To rotate the OpenGRC metadata token: create a new periodic token with the
   same policy, update `OPENBAO_TOKEN` on `opengrc-prod`, restart the app/worker
   containers, verify `opengrc:openbao:sync --dry-run`, then revoke the old
