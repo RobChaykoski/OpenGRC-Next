@@ -365,13 +365,57 @@ final class EstateOverview
         $metadataUrl = $this->openMetadataUrl();
         $forgejoUrl = $this->safeHttpUrl(config('command_centre.services.forgejo.admin_url'));
         $opnsenseUrl = $this->safeHttpUrl(config('command_centre.services.opnsense.admin_url'));
-        $opnsenseHealthy = ServiceStatusSnapshot::query()
-            ->where('service_key', 'opnsense')
-            ->value('status') === 'healthy';
+        $snapshots = ServiceStatusSnapshot::query()->get()->keyBy('service_key');
+        $staleMinutes = max(1, (int) config('command_centre.probe.stale_after_minutes', 15));
+
+        $probeStatus = function (string $key, bool $configured, string $configuredTone = 'success') use ($snapshots, $staleMinutes): array {
+            if (! $configured) {
+                return [
+                    'status' => __('pages.estate.platform_status.not_connected'),
+                    'tone' => 'warning',
+                ];
+            }
+
+            /** @var ServiceStatusSnapshot|null $snapshot */
+            $snapshot = $snapshots->get($key);
+
+            if ($snapshot === null) {
+                return [
+                    'status' => __('pages.estate.platform_status.configured'),
+                    'tone' => $configuredTone,
+                ];
+            }
+
+            $stale = $snapshot->checked_at->lt(now()->subMinutes($staleMinutes));
+            $statusKey = $stale ? 'stale' : (string) $snapshot->status;
+            $status = __('command_centre.statuses.'.$statusKey);
+            $status = is_string($status) && $status !== 'command_centre.statuses.'.$statusKey
+                ? $status
+                : __('pages.estate.platform_status.configured');
+
+            return [
+                'status' => $status,
+                'tone' => match (true) {
+                    $stale => 'warning',
+                    $snapshot->status === 'healthy' => 'success',
+                    $snapshot->status === 'degraded' => 'warning',
+                    $snapshot->status === 'down' => 'danger',
+                    default => $configuredTone,
+                },
+            ];
+        };
+
+        $authentikStatus = $probeStatus('authentik', $authentik);
+        $openBaoStatus = $probeStatus('openbao', $openBao);
+        $forgejoStatus = $probeStatus('forgejo', $forgejoUrl !== null);
         $opnsenseKey = NonHumanIdentity::query()
             ->where('system', 'OPNsense')
             ->whereNotNull('secret_reference')
             ->exists();
+        $opnsenseStatus = $probeStatus('opnsense', $opnsenseUrl !== null, $opnsenseKey ? 'success' : 'warning');
+        if ($opnsenseUrl === null || ! $opnsenseKey) {
+            $opnsenseStatus['tone'] = 'warning';
+        }
         $homepageUrl = $this->safeHttpUrl(config('services.homepage.portal_url'))
             ?? 'https://homepage.swocts.com';
 
@@ -380,8 +424,8 @@ final class EstateOverview
                 'key' => 'authentik',
                 'label' => 'Authentik',
                 'role' => __('pages.estate.platforms.identity'),
-                'status' => $authentik ? __('pages.estate.platform_status.configured') : __('pages.estate.platform_status.not_connected'),
-                'tone' => $authentik ? 'success' : 'warning',
+                'status' => $authentikStatus['status'],
+                'tone' => $authentikStatus['tone'],
                 'detail' => $authentik ? __('pages.estate.platforms.authentik_ready') : __('pages.estate.platforms.not_configured'),
                 'url' => $authentikUrl,
             ],
@@ -389,8 +433,8 @@ final class EstateOverview
                 'key' => 'openbao',
                 'label' => 'OpenBao',
                 'role' => __('pages.estate.platforms.secrets'),
-                'status' => $openBao ? __('pages.estate.platform_status.configured') : __('pages.estate.platform_status.not_connected'),
-                'tone' => $openBao ? 'success' : 'warning',
+                'status' => $openBaoStatus['status'],
+                'tone' => $openBaoStatus['tone'],
                 'detail' => $openBao
                     ? __('pages.estate.platforms.openbao_ready', ['count' => $identities['with_reference'] ?? 0])
                     : __('pages.estate.platforms.openbao_missing'),
@@ -400,10 +444,8 @@ final class EstateOverview
                 'key' => 'opnsense',
                 'label' => 'OPNsense',
                 'role' => __('pages.estate.platforms.network'),
-                'status' => $opnsenseUrl !== null
-                    ? __('pages.estate.platform_status.configured')
-                    : __('pages.estate.platform_status.not_connected'),
-                'tone' => $opnsenseUrl !== null && $opnsenseHealthy && $opnsenseKey ? 'success' : 'warning',
+                'status' => $opnsenseStatus['status'],
+                'tone' => $opnsenseStatus['tone'],
                 'detail' => $opnsenseUrl === null
                     ? __('pages.estate.platforms.not_configured')
                     : ($opnsenseKey
@@ -469,10 +511,8 @@ final class EstateOverview
                 'key' => 'forgejo',
                 'label' => 'Forgejo',
                 'role' => __('pages.estate.platforms.source_control'),
-                'status' => $forgejoUrl !== null
-                    ? __('pages.estate.platform_status.configured')
-                    : __('pages.estate.platform_status.not_connected'),
-                'tone' => $forgejoUrl !== null ? 'success' : 'warning',
+                'status' => $forgejoStatus['status'],
+                'tone' => $forgejoStatus['tone'],
                 'detail' => $forgejoUrl !== null
                     ? __('pages.estate.platforms.forgejo_ready')
                     : __('pages.estate.platforms.forgejo_missing'),

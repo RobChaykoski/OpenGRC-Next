@@ -13,6 +13,7 @@ use App\Models\Asset;
 use App\Models\EvidenceJob;
 use App\Models\EvidenceRecord;
 use App\Models\EvidenceSource;
+use App\Models\ServiceStatusSnapshot;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -173,6 +174,31 @@ class EstatePageTest extends TestCase
             ]))
             ->assertDontSee(__('pages.estate.catalog_not_connected'))
             ->assertDontSee('secret-token');
+    }
+
+    #[Test]
+    public function platform_cards_follow_the_latest_service_probe_snapshot(): void
+    {
+        config([
+            'services.openbao.base_url' => 'https://secrets.example.test:8200',
+            'services.openbao.token' => 'metadata-token',
+        ]);
+
+        ServiceStatusSnapshot::create([
+            'service_key' => 'openbao',
+            'status' => 'down',
+            'http_status' => 503,
+            'latency_ms' => 120,
+            'error_message' => 'Service unavailable',
+            'checked_at' => now(),
+        ]);
+
+        $editor = User::factory()->create(['role' => UserRole::Editor]);
+
+        $this->actingAs($editor)
+            ->get(Estate::getUrl())
+            ->assertOk()
+            ->assertSee(__('command_centre.statuses.down'));
     }
 
     #[Test]
