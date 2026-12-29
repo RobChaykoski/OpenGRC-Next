@@ -83,6 +83,11 @@ return [
         'connection' => 'Connection / repository',
         'os' => 'OS version',
         'last_check' => 'Firmware check: :time',
+        'system_status' => 'System status',
+        'system_ok' => 'OK',
+        'system_attention' => 'Needs attention',
+        'interfaces' => 'Interfaces: :up of :total up (:enabled enabled)',
+        'partial' => 'Some optional status endpoints were not readable: :details',
     ],
 
     'links' => [

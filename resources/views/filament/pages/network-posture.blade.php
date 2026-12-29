@@ -108,6 +108,33 @@
                     </div>
                 </div>
 
+                @if ($firmware['system'] !== null || $firmware['interfaces'] !== null)
+                    <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-xs text-gray-600 dark:text-gray-300">
+                        @if ($firmware['system'] !== null)
+                            <span>
+                                {{ __('network_posture.firmware.system_status') }}:
+                                <strong class="{{ ($firmware['system']['ok'] ?? false) ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400' }}">
+                                    {{ ($firmware['system']['ok'] ?? false) ? __('network_posture.firmware.system_ok') : __('network_posture.firmware.system_attention') }}
+                                </strong>
+                                @if (! empty($firmware['system']['message'])) — {{ $firmware['system']['message'] }} @endif
+                            </span>
+                        @endif
+                        @if ($firmware['interfaces'] !== null)
+                            <span>
+                                {{ __('network_posture.firmware.interfaces', [
+                                    'up' => $firmware['interfaces']['up'],
+                                    'total' => $firmware['interfaces']['total'],
+                                    'enabled' => $firmware['interfaces']['enabled'],
+                                ]) }}
+                            </span>
+                        @endif
+                    </div>
+                @endif
+                @if ($firmware['errors'] !== [])
+                    <p class="mt-2 text-xs text-amber-700 dark:text-amber-400">
+                        {{ __('network_posture.firmware.partial', ['details' => implode(', ', array_keys($firmware['errors']))]) }}
+                    </p>
+                @endif
                 @if ($firmware['status_message'])
                     <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{{ $firmware['status_message'] }}</p>
                 @endif

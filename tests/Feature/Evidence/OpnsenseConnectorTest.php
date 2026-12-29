@@ -30,6 +30,42 @@ class OpnsenseConnectorTest extends TestCase
     {
         Http::fake([
             'https://opnsense.test/api/core/firmware/status' => Http::response($this->firmwareStatus(), 200),
+            'https://opnsense.test/api/core/system/status' => Http::response([
+                'metadata' => [
+                    'system' => ['title' => 'System', 'status' => 2, 'message' => 'No pending messages'],
+                    'subsystems' => [],
+                ],
+            ], 200),
+            'https://opnsense.test/api/interfaces/overview/interfacesInfo' => Http::response([
+                'total' => 2,
+                'rowCount' => 2,
+                'current' => 1,
+                'rows' => [
+                    [
+                        'identifier' => 'wan',
+                        'description' => 'WAN',
+                        'status' => 'up',
+                        'enabled' => '1',
+                        'link_type' => 'ethernet',
+                        'mtu' => '1500',
+                        'ipv4' => [['ipaddr' => '203.0.113.1']],
+                        'ipv6' => [],
+                        'gateways' => [['name' => 'WAN_GW']],
+                        'macaddr' => 'should-not-be-stored',
+                    ],
+                    [
+                        'identifier' => 'lan',
+                        'description' => 'LAN',
+                        'status' => 'down',
+                        'enabled' => '0',
+                        'link_type' => 'ethernet',
+                        'mtu' => '1500',
+                        'ipv4' => [],
+                        'ipv6' => [],
+                        'gateways' => [],
+                    ],
+                ],
+            ], 200),
         ]);
 
         $records = iterator_to_array(app(OpnsenseConnector::class)->collect($this->source()));
@@ -46,12 +82,23 @@ class OpnsenseConnectorTest extends TestCase
         $this->assertFalse($record->payload['needs_reboot']);
         $this->assertSame(0, $record->payload['upgrade_package_count']);
         $this->assertSame(0, $record->payload['new_package_count']);
+        $this->assertTrue($record->payload['system']['ok']);
+        $this->assertSame(2, $record->payload['interfaces']['total']);
+        $this->assertSame(1, $record->payload['interfaces']['up']);
+        $this->assertSame(1, $record->payload['interfaces']['down']);
+        $this->assertSame(1, $record->payload['interfaces']['enabled']);
+        $this->assertSame('wan', $record->payload['interfaces']['details'][0]['identifier']);
+        $this->assertTrue($record->payload['interfaces']['details'][0]['has_ipv4']);
+        $this->assertStringNotContainsString('should-not-be-stored', json_encode($record->payload) ?: '');
+        $this->assertStringNotContainsString('203.0.113.1', json_encode($record->payload) ?: '');
         $this->assertArrayNotHasKey('key', $record->payload);
         $this->assertArrayNotHasKey('secret', $record->payload);
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
             && str_ends_with($request->url(), '/api/core/firmware/status')
             && $request->hasHeader('Authorization', 'Basic '.base64_encode('api-key:api-secret')));
+        Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/api/core/system/status'));
+        Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/api/interfaces/overview/interfacesInfo'));
     }
 
     #[Test]

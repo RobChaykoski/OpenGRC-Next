@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * Read-only OPNsense firmware status connector.
@@ -25,6 +26,10 @@ class OpnsenseConnector implements EvidenceConnector
     public const EVIDENCE_TYPE = 'opnsense-firmware';
 
     public const FIRMWARE_STATUS_PATH = '/api/core/firmware/status';
+
+    public const SYSTEM_STATUS_PATH = '/api/core/system/status';
+
+    public const INTERFACES_PATH = '/api/interfaces/overview/interfacesInfo';
 
     public function type(): EvidenceSourceType
     {
@@ -76,6 +81,78 @@ class OpnsenseConnector implements EvidenceConnector
             && ($repository === null || $repository === 'ok')
             && ($firmwareStatus === null || in_array(strtolower($firmwareStatus), ['ok', 'success', 'none'], true));
 
+        $system = null;
+        $interfaces = null;
+        $errors = [];
+
+        try {
+            $systemPayload = $this->get($client, self::SYSTEM_STATUS_PATH);
+            $systemInfo = is_array($systemPayload['metadata']['system'] ?? null)
+                ? $systemPayload['metadata']['system']
+                : [];
+            $systemCode = is_numeric($systemInfo['status'] ?? null) ? (int) $systemInfo['status'] : null;
+            $system = [
+                'title' => $this->string($systemInfo['title'] ?? null),
+                'status' => $systemCode,
+                'message' => $this->string($systemInfo['message'] ?? null),
+                'ok' => $systemCode === 2,
+            ];
+        } catch (Throwable $exception) {
+            $errors['system_status'] = mb_substr($exception->getMessage(), 0, 160);
+        }
+
+        try {
+            $interfacePayload = $this->get($client, self::INTERFACES_PATH);
+            $rows = is_array($interfacePayload['rows'] ?? null) ? $interfacePayload['rows'] : [];
+            $interfaces = [
+                'total' => (int) ($interfacePayload['total'] ?? count($rows)),
+                'up' => 0,
+                'down' => 0,
+                'enabled' => 0,
+                'details' => [],
+            ];
+
+            foreach (array_slice($rows, 0, 50) as $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+
+                $status = strtolower($this->string($row['status'] ?? null) ?? 'unknown');
+                $enabled = $this->bool($row['enabled'] ?? null) || ! array_key_exists('enabled', $row);
+                $identifier = $this->string($row['identifier'] ?? null)
+                    ?? $this->string($row['device'] ?? null)
+                    ?? 'interface';
+
+                if ($enabled) {
+                    $interfaces['enabled']++;
+                }
+
+                if ($status === 'up') {
+                    $interfaces['up']++;
+                } else {
+                    $interfaces['down']++;
+                }
+
+                $interfaces['details'][] = [
+                    'identifier' => $identifier,
+                    'description' => $this->string($row['description'] ?? null),
+                    'status' => $status,
+                    'enabled' => $enabled,
+                    'link_type' => $this->string($row['link_type'] ?? null),
+                    'mtu' => is_numeric($row['mtu'] ?? null) ? (int) $row['mtu'] : null,
+                    'has_ipv4' => is_array($row['ipv4'] ?? null) && ($row['ipv4'] ?? []) !== [],
+                    'has_ipv6' => is_array($row['ipv6'] ?? null) && ($row['ipv6'] ?? []) !== [],
+                    'gateway_count' => is_array($row['gateways'] ?? null) ? count($row['gateways']) : 0,
+                ];
+            }
+        } catch (Throwable $exception) {
+            $errors['interfaces'] = mb_substr($exception->getMessage(), 0, 160);
+        }
+
+        if ($system !== null && ! $system['ok']) {
+            $effective = false;
+        }
+
         yield new NormalisedEvidence(
             externalId: 'opnsense:firmware',
             evidenceType: self::EVIDENCE_TYPE,
@@ -97,6 +174,9 @@ class OpnsenseConnector implements EvidenceConnector
                 'upgrade_packages' => array_slice($upgradePackages, 0, 100),
                 'new_package_count' => count($newPackages),
                 'new_packages' => array_slice($newPackages, 0, 100),
+                'system' => $system,
+                'interfaces' => $interfaces,
+                'errors' => $errors,
                 'last_check' => $this->string($payload['last_check'] ?? null)
                     ?? $this->string($payload['product']['product_check']['last_check'] ?? null),
                 'capturedAt' => $capturedAt->toIso8601ZuluString(),

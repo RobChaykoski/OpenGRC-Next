@@ -87,6 +87,14 @@ final class NetworkPostureReport
             'new_count' => (int) ($payload['new_package_count'] ?? 0),
             'needs_reboot' => (bool) ($payload['needs_reboot'] ?? false),
             'status_message' => $this->string($payload['status_message'] ?? null),
+            'system' => is_array($payload['system'] ?? null) ? $payload['system'] : null,
+            'interfaces' => is_array($payload['interfaces'] ?? null) ? [
+                'total' => (int) ($payload['interfaces']['total'] ?? 0),
+                'up' => (int) ($payload['interfaces']['up'] ?? 0),
+                'down' => (int) ($payload['interfaces']['down'] ?? 0),
+                'enabled' => (int) ($payload['interfaces']['enabled'] ?? 0),
+            ] : null,
+            'errors' => is_array($payload['errors'] ?? null) ? $payload['errors'] : [],
             'last_check' => $this->string($payload['last_check'] ?? null),
             'collected_at' => $record->collected_at !== null
                 ? CarbonImmutable::instance($record->collected_at)
