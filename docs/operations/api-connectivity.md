@@ -27,6 +27,11 @@ cookie or query string is stored in the conversation log.
 | Prometheus blackbox | All internal APIs | Health endpoints or auth boundaries listed in `~/health-monitoring/prometheus/targets/local/api*.yml` on `opengrc-prod` | None; probes are unauthenticated and expect 200/204 or 401/403/302 | `blackbox-http-api*` |
 | OpenGRC / machine consumer | Homepage API | `https://homepage-api.swocts.com/api/v1/homepage/status` and `/catalog` | Bearer token in OpenBao `secret/opengrc/homepage-api`; the Estate page reads `/status` for service/category/link counts | `homepage` service probe, Estate page, lab-status |
 
+OpenGRC reads the Homepage API through `HOMEPAGE_API_URL`,
+`HOMEPAGE_PORTAL_URL` and `HOMEPAGE_API_TOKEN`; `docker-compose.yml` passes
+those variables into the `app` and `worker` containers. Leave them empty to
+disable the Estate Homepage card and API conversation traffic.
+
 Internal API probes deliberately target health endpoints or unauthenticated auth
 boundaries. A `401`/`403` from an auth boundary is a success for the probe: it
 proves the API is reachable and enforcing authentication. The authenticated

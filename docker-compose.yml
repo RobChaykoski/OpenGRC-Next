@@ -99,6 +99,11 @@ services:
       OPENBAO_KV_MOUNT: ${OPENBAO_KV_MOUNT:-secret}
       OPENBAO_TIMEOUT: ${OPENBAO_TIMEOUT:-15}
 
+      # Scoped Homepage machine API, read-only status/catalog metadata.
+      HOMEPAGE_API_URL: ${HOMEPAGE_API_URL:-}
+      HOMEPAGE_PORTAL_URL: ${HOMEPAGE_PORTAL_URL:-https://homepage.swocts.com}
+      HOMEPAGE_API_TOKEN: ${HOMEPAGE_API_TOKEN:-}
+
       CACHE_DRIVER: file
       SESSION_DRIVER: file
       SESSION_ENCRYPT: "true"
@@ -169,6 +174,11 @@ services:
       OPENBAO_TOKEN: ${OPENBAO_TOKEN:-}
       OPENBAO_KV_MOUNT: ${OPENBAO_KV_MOUNT:-secret}
       OPENBAO_TIMEOUT: ${OPENBAO_TIMEOUT:-15}
+
+      # Scoped Homepage machine API, read-only status/catalog metadata.
+      HOMEPAGE_API_URL: ${HOMEPAGE_API_URL:-}
+      HOMEPAGE_PORTAL_URL: ${HOMEPAGE_PORTAL_URL:-https://homepage.swocts.com}
+      HOMEPAGE_API_TOKEN: ${HOMEPAGE_API_TOKEN:-}
 
       CACHE_DRIVER: file
       SESSION_DRIVER: file
