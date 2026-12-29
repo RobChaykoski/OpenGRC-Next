@@ -230,7 +230,7 @@ return [
         'patchmon' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'verified-tls'],
         'forgejo' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'verified-tls'],
         'gophish' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'verified-tls'],
-        'opnsense' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'external', 'transport' => 'verified-tls'],
+        'opnsense' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'verified-tls'],
         'nginx-proxy-manager' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'verified-tls'],
         'grafana' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'internal', 'transport' => 'verified-tls'],
         'scanopy' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'verified-tls'],

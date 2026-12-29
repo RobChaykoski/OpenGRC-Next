@@ -108,9 +108,9 @@ The panel shows overall coverage, per-dimension passed/total counts and gap
 service names, and each service card shows its own `Zero trust x/7` badge with
 the missing checks in the title. Zero-trust gaps also add a prioritised item to
 the action queue. Gaps are intentionally visible rather than hidden. After the
-28 December closure pass the only remaining honest gap is OPNsense's external
-API credential store (no admin-generated API key yet); it stays visible until
-fixed. Vaultwarden uses Authentik SSO, Homepage has a read-only scoped machine
+29 December closure pass the OPNsense read-only API credential is stored in
+OpenBao `secret/opengrc/opnsense-api` and registered as a non-human identity,
+so every registered service carries all seven zero-trust checks. Vaultwarden uses Authentik SSO, Homepage has a read-only scoped machine
 API at `https://homepage-api.swocts.com/api/v1/homepage/` (Bearer token in
 OpenBao `secret/opengrc/homepage-api`, UI still behind Authentik), and the
 Wazuh manager API is reached through verified TLS at `wazuh-api.swocts.com`.
