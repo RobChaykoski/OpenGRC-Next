@@ -25,6 +25,7 @@ enum EvidenceSourceType: string implements HasLabel
     case Pipelock = 'pipelock';
     case Posture = 'posture';
     case NetworkPosture = 'network_posture';
+    case Opnsense = 'opnsense';
     case Sensor = 'sensor';
     case ReportManifest = 'report_manifest';
     case Other = 'other';
@@ -45,6 +46,7 @@ enum EvidenceSourceType: string implements HasLabel
             self::Pipelock => 'Pipelock',
             self::Posture => 'Posture inventory',
             self::NetworkPosture => 'Network posture',
+            self::Opnsense => 'OPNsense',
             self::Sensor => 'Sensor summary',
             self::ReportManifest => 'Report manifest',
             self::Other => 'Other',

@@ -110,6 +110,7 @@ class EvidenceSourceResource extends Resource
                                 self::isWazuh($get) => __('evidence.source.form.base_url_help_wazuh'),
                                 self::isOpenMetadata($get) => __('evidence.source.form.base_url_help_openmetadata'),
                                 self::isGophish($get) => __('evidence.source.form.base_url_help_gophish'),
+                                self::isOpnsense($get) => __('evidence.source.form.base_url_help_opnsense'),
                                 default => __('evidence.source.form.base_url_help'),
                             })
                             ->required(fn (Get $get): bool => self::hasConnectionFields($get))
@@ -131,6 +132,32 @@ class EvidenceSourceResource extends Resource
                             ->dehydrated(fn ($state): bool => filled($state))
                             ->afterStateHydrated(function (TextInput $component): void {
                                 // Never send the stored credential to the browser.
+                                $component->state(null);
+                            }),
+
+                        TextInput::make('configuration.key')
+                            ->label(__('evidence.source.form.api_key'))
+                            ->helperText(__('evidence.source.form.api_key_help'))
+                            ->password()
+                            ->revealable()
+                            ->visible(fn (Get $get): bool => self::isOpnsense($get))
+                            ->required(fn (string $operation, Get $get): bool => $operation === 'create' && self::isOpnsense($get))
+                            ->dehydrated(fn ($state): bool => filled($state))
+                            ->afterStateHydrated(function (TextInput $component): void {
+                                // Never send the stored API key to the browser.
+                                $component->state(null);
+                            }),
+
+                        TextInput::make('configuration.secret')
+                            ->label(__('evidence.source.form.api_secret'))
+                            ->helperText(__('evidence.source.form.api_secret_help'))
+                            ->password()
+                            ->revealable()
+                            ->visible(fn (Get $get): bool => self::isOpnsense($get))
+                            ->required(fn (string $operation, Get $get): bool => $operation === 'create' && self::isOpnsense($get))
+                            ->dehydrated(fn ($state): bool => filled($state))
+                            ->afterStateHydrated(function (TextInput $component): void {
+                                // Never send the stored API secret to the browser.
                                 $component->state(null);
                             }),
 
@@ -392,6 +419,7 @@ class EvidenceSourceResource extends Resource
                         EvidenceSourceType::Wazuh,
                         EvidenceSourceType::OpenMetadata,
                         EvidenceSourceType::Gophish,
+                        EvidenceSourceType::Opnsense,
                     ], true))
                     ->schema([
                         TextEntry::make('configuration.base_url')
@@ -403,7 +431,13 @@ class EvidenceSourceResource extends Resource
                             ->visible(fn (EvidenceSource $record): bool => ! in_array($record->type, [
                                 EvidenceSourceType::OpenMetadata,
                                 EvidenceSourceType::Gophish,
+                                EvidenceSourceType::Opnsense,
                             ], true))
+                            ->placeholder('—'),
+
+                        TextEntry::make('configuration.key')
+                            ->label(__('evidence.source.form.api_key'))
+                            ->visible(fn (EvidenceSource $record): bool => $record->type === EvidenceSourceType::Opnsense)
                             ->placeholder('—'),
 
                         TextEntry::make('configuration.ca_bundle')
@@ -466,6 +500,8 @@ class EvidenceSourceResource extends Resource
                             ->state(fn (EvidenceSource $record): string => filled($record->configuration['password'] ?? null)
                                 || filled($record->configuration['token'] ?? null)
                                 || filled($record->configuration['patching_password'] ?? null)
+                                || filled($record->configuration['key'] ?? null)
+                                || filled($record->configuration['secret'] ?? null)
                                 ? __('evidence.source.infolist.configured')
                                 : __('evidence.source.infolist.not_set'))
                             ->badge()
@@ -577,6 +613,11 @@ class EvidenceSourceResource extends Resource
         return self::isType($get, EvidenceSourceType::Gophish);
     }
 
+    protected static function isOpnsense(Get $get): bool
+    {
+        return self::isType($get, EvidenceSourceType::Opnsense);
+    }
+
     protected static function collectsPatchPolicies(Get $get): bool
     {
         $value = $get('configuration.collect_patch_policies');
@@ -592,7 +633,8 @@ class EvidenceSourceResource extends Resource
         return self::isPatchmon($get)
             || self::isWazuh($get)
             || self::isOpenMetadata($get)
-            || self::isGophish($get);
+            || self::isGophish($get)
+            || self::isOpnsense($get);
     }
 
     /**
