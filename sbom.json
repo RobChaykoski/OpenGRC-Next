@@ -2,14 +2,14 @@
     "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:fb8063f8-7883-4761-9686-6715082222b1",
+    "serialNumber": "urn:uuid:7d1100e8-4fcb-4a3a-9737-c83b4e070a82",
     "version": 1,
     "metadata": {
-        "timestamp": "2026-12-27T22:50:36Z",
+        "timestamp": "2026-12-29T22:20:39Z",
         "tools": [
             {
                 "name": "composer",
-                "version": "2.11.2"
+                "version": "2.11.4"
             },
             {
                 "vendor": "cyclonedx",
@@ -99,11 +99,11 @@
             "properties": [
                 {
                     "name": "cdx:composer:package:distReference",
-                    "value": "282d5f92d4b05abad388bb63eb090c622129f71f"
+                    "value": "887fac10d09171c6dff08a0e8967ab9f9c7edae0"
                 },
                 {
                     "name": "cdx:composer:package:sourceReference",
-                    "value": "282d5f92d4b05abad388bb63eb090c622129f71f"
+                    "value": "887fac10d09171c6dff08a0e8967ab9f9c7edae0"
                 },
                 {
                     "name": "cdx:composer:package:type",
@@ -1954,10 +1954,10 @@
             ]
         },
         {
-            "bom-ref": "egulias/email-validator-4.0.5.0",
+            "bom-ref": "egulias/email-validator-4.0.7.0",
             "type": "library",
             "name": "email-validator",
-            "version": "4.0.5",
+            "version": "4.0.7",
             "group": "egulias",
             "description": "A library for validating emails against several RFCs",
             "author": "Eduardo Gulias Davis",
@@ -1968,17 +1968,17 @@
                     }
                 }
             ],
-            "purl": "pkg:composer/egulias/email-validator@4.0.5",
+            "purl": "pkg:composer/egulias/email-validator@4.0.7",
             "externalReferences": [
                 {
                     "type": "distribution",
-                    "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/9bef884e12278a7b89b64adbfb9379c021d3c102",
-                    "comment": "dist reference: 9bef884e12278a7b89b64adbfb9379c021d3c102"
+                    "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
+                    "comment": "dist reference: e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
                 },
                 {
                     "type": "vcs",
                     "url": "https://github.com/egulias/EmailValidator.git",
-                    "comment": "source reference: 9bef884e12278a7b89b64adbfb9379c021d3c102"
+                    "comment": "source reference: e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
                 },
                 {
                     "type": "website",
@@ -1992,18 +1992,18 @@
                 },
                 {
                     "type": "vcs",
-                    "url": "https://github.com/egulias/EmailValidator/tree/4.0.5",
+                    "url": "https://github.com/egulias/EmailValidator/tree/4.0.7",
                     "comment": "as detected from Composer manifest 'support.source'"
                 }
             ],
             "properties": [
                 {
                     "name": "cdx:composer:package:distReference",
-                    "value": "9bef884e12278a7b89b64adbfb9379c021d3c102"
+                    "value": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
                 },
                 {
                     "name": "cdx:composer:package:sourceReference",
-                    "value": "9bef884e12278a7b89b64adbfb9379c021d3c102"
+                    "value": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
                 },
                 {
                     "name": "cdx:composer:package:type",
@@ -3707,10 +3707,10 @@
             ]
         },
         {
-            "bom-ref": "laravel/framework-13.49.0.0",
+            "bom-ref": "laravel/framework-13.50.0.0",
             "type": "library",
             "name": "framework",
-            "version": "v13.49.0",
+            "version": "v13.50.0",
             "group": "laravel",
             "description": "The Laravel Framework.",
             "author": "Taylor Otwell",
@@ -3721,17 +3721,17 @@
                     }
                 }
             ],
-            "purl": "pkg:composer/laravel/framework@v13.49.0",
+            "purl": "pkg:composer/laravel/framework@v13.50.0",
             "externalReferences": [
                 {
                     "type": "distribution",
-                    "url": "https://api.github.com/repos/laravel/framework/zipball/c784622ee7ca60c909fe97bd02acbd26bc1df6ac",
-                    "comment": "dist reference: c784622ee7ca60c909fe97bd02acbd26bc1df6ac"
+                    "url": "https://api.github.com/repos/laravel/framework/zipball/695d9d48b17aca2eb2830e51bb21ec864c70a085",
+                    "comment": "dist reference: 695d9d48b17aca2eb2830e51bb21ec864c70a085"
                 },
                 {
                     "type": "vcs",
                     "url": "https://github.com/laravel/framework.git",
-                    "comment": "source reference: c784622ee7ca60c909fe97bd02acbd26bc1df6ac"
+                    "comment": "source reference: 695d9d48b17aca2eb2830e51bb21ec864c70a085"
                 },
                 {
                     "type": "website",
@@ -3752,11 +3752,11 @@
             "properties": [
                 {
                     "name": "cdx:composer:package:distReference",
-                    "value": "c784622ee7ca60c909fe97bd02acbd26bc1df6ac"
+                    "value": "695d9d48b17aca2eb2830e51bb21ec864c70a085"
                 },
                 {
                     "name": "cdx:composer:package:sourceReference",
-                    "value": "c784622ee7ca60c909fe97bd02acbd26bc1df6ac"
+                    "value": "695d9d48b17aca2eb2830e51bb21ec864c70a085"
                 },
                 {
                     "name": "cdx:composer:package:type",
@@ -4254,10 +4254,10 @@
             ]
         },
         {
-            "bom-ref": "league/commonmark-2.11.5.0",
+            "bom-ref": "league/commonmark-2.12.1.0",
             "type": "library",
             "name": "commonmark",
-            "version": "2.11.5",
+            "version": "2.12.1",
             "group": "league",
             "description": "Highly-extensible PHP Markdown parser which fully supports the CommonMark spec and GitHub-Flavored Markdown (GFM)",
             "author": "Colin O'Dell",
@@ -4268,17 +4268,17 @@
                     }
                 }
             ],
-            "purl": "pkg:composer/league/commonmark@2.11.5",
+            "purl": "pkg:composer/league/commonmark@2.12.1",
             "externalReferences": [
                 {
                     "type": "distribution",
-                    "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/e2a3df68b1ab87afda1929016432f63f9c429809",
-                    "comment": "dist reference: e2a3df68b1ab87afda1929016432f63f9c429809"
+                    "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/1cefa9bbe9a6776f00e7bfdd850ebbac6c8b6ab9",
+                    "comment": "dist reference: 1cefa9bbe9a6776f00e7bfdd850ebbac6c8b6ab9"
                 },
                 {
                     "type": "vcs",
                     "url": "https://github.com/thephpleague/commonmark.git",
-                    "comment": "source reference: e2a3df68b1ab87afda1929016432f63f9c429809"
+                    "comment": "source reference: 1cefa9bbe9a6776f00e7bfdd850ebbac6c8b6ab9"
                 },
                 {
                     "type": "website",
@@ -4314,11 +4314,11 @@
             "properties": [
                 {
                     "name": "cdx:composer:package:distReference",
-                    "value": "e2a3df68b1ab87afda1929016432f63f9c429809"
+                    "value": "1cefa9bbe9a6776f00e7bfdd850ebbac6c8b6ab9"
                 },
                 {
                     "name": "cdx:composer:package:sourceReference",
-                    "value": "e2a3df68b1ab87afda1929016432f63f9c429809"
+                    "value": "1cefa9bbe9a6776f00e7bfdd850ebbac6c8b6ab9"
                 },
                 {
                     "name": "cdx:composer:package:type",
@@ -4665,10 +4665,10 @@
             ]
         },
         {
-            "bom-ref": "league/html-to-markdown-5.2.7.0",
+            "bom-ref": "league/html-to-markdown-5.2.10.0",
             "type": "library",
             "name": "html-to-markdown",
-            "version": "5.2.7",
+            "version": "5.2.10",
             "group": "league",
             "description": "An HTML-to-markdown conversion helper for PHP",
             "author": "Colin O'Dell, Nick Cernis",
@@ -4679,17 +4679,17 @@
                     }
                 }
             ],
-            "purl": "pkg:composer/league/html-to-markdown@5.2.7",
+            "purl": "pkg:composer/league/html-to-markdown@5.2.10",
             "externalReferences": [
                 {
                     "type": "distribution",
-                    "url": "https://api.github.com/repos/thephpleague/html-to-markdown/zipball/447070ed7dbd13349f13288a859ac634b4304f4e",
-                    "comment": "dist reference: 447070ed7dbd13349f13288a859ac634b4304f4e"
+                    "url": "https://api.github.com/repos/thephpleague/html-to-markdown/zipball/3b35df28df0c9d2ba4e136e5097e1548589284bf",
+                    "comment": "dist reference: 3b35df28df0c9d2ba4e136e5097e1548589284bf"
                 },
                 {
                     "type": "vcs",
                     "url": "https://github.com/thephpleague/html-to-markdown.git",
-                    "comment": "source reference: 447070ed7dbd13349f13288a859ac634b4304f4e"
+                    "comment": "source reference: 3b35df28df0c9d2ba4e136e5097e1548589284bf"
                 },
                 {
                     "type": "website",
@@ -4703,18 +4703,18 @@
                 },
                 {
                     "type": "vcs",
-                    "url": "https://github.com/thephpleague/html-to-markdown/tree/5.2.7",
+                    "url": "https://github.com/thephpleague/html-to-markdown/tree/5.2.10",
                     "comment": "as detected from Composer manifest 'support.source'"
                 }
             ],
             "properties": [
                 {
                     "name": "cdx:composer:package:distReference",
-                    "value": "447070ed7dbd13349f13288a859ac634b4304f4e"
+                    "value": "3b35df28df0c9d2ba4e136e5097e1548589284bf"
                 },
                 {
                     "name": "cdx:composer:package:sourceReference",
-                    "value": "447070ed7dbd13349f13288a859ac634b4304f4e"
+                    "value": "3b35df28df0c9d2ba4e136e5097e1548589284bf"
                 },
                 {
                     "name": "cdx:composer:package:type",
@@ -5149,10 +5149,10 @@
             ]
         },
         {
-            "bom-ref": "livewire/livewire-4.4.13.0",
+            "bom-ref": "livewire/livewire-4.4.14.0",
             "type": "library",
             "name": "livewire",
-            "version": "v4.4.13",
+            "version": "v4.4.14",
             "group": "livewire",
             "description": "A front-end framework for Laravel.",
             "author": "Caleb Porzio",
@@ -5163,17 +5163,17 @@
                     }
                 }
             ],
-            "purl": "pkg:composer/livewire/livewire@v4.4.13",
+            "purl": "pkg:composer/livewire/livewire@v4.4.14",
             "externalReferences": [
                 {
                     "type": "distribution",
-                    "url": "https://api.github.com/repos/livewire/livewire/zipball/d51410aeccd61d16cf00ec584ca474ceb87195a9",
-                    "comment": "dist reference: d51410aeccd61d16cf00ec584ca474ceb87195a9"
+                    "url": "https://api.github.com/repos/livewire/livewire/zipball/bc405ddd36eea5f08a60113ea79d3030ba3b9911",
+                    "comment": "dist reference: bc405ddd36eea5f08a60113ea79d3030ba3b9911"
                 },
                 {
                     "type": "vcs",
                     "url": "https://github.com/livewire/livewire.git",
-                    "comment": "source reference: d51410aeccd61d16cf00ec584ca474ceb87195a9"
+                    "comment": "source reference: bc405ddd36eea5f08a60113ea79d3030ba3b9911"
                 },
                 {
                     "type": "issue-tracker",
@@ -5182,18 +5182,18 @@
                 },
                 {
                     "type": "vcs",
-                    "url": "https://github.com/livewire/livewire/tree/v4.4.13",
+                    "url": "https://github.com/livewire/livewire/tree/v4.4.14",
                     "comment": "as detected from Composer manifest 'support.source'"
                 }
             ],
             "properties": [
                 {
                     "name": "cdx:composer:package:distReference",
-                    "value": "d51410aeccd61d16cf00ec584ca474ceb87195a9"
+                    "value": "bc405ddd36eea5f08a60113ea79d3030ba3b9911"
                 },
                 {
                     "name": "cdx:composer:package:sourceReference",
-                    "value": "d51410aeccd61d16cf00ec584ca474ceb87195a9"
+                    "value": "bc405ddd36eea5f08a60113ea79d3030ba3b9911"
                 },
                 {
                     "name": "cdx:composer:package:type",
@@ -5313,10 +5313,10 @@
             ]
         },
         {
-            "bom-ref": "masterminds/html5-2.13.0.0",
+            "bom-ref": "masterminds/html5-2.15.1.0",
             "type": "library",
             "name": "html5",
-            "version": "2.13.0",
+            "version": "2.15.1",
             "group": "masterminds",
             "description": "An HTML5 parser and serializer.",
             "author": "Matt Butcher, Matt Farina, Asmir Mustafic",
@@ -5327,17 +5327,17 @@
                     }
                 }
             ],
-            "purl": "pkg:composer/masterminds/html5@2.13.0",
+            "purl": "pkg:composer/masterminds/html5@2.15.1",
             "externalReferences": [
                 {
                     "type": "distribution",
-                    "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/a0d4fa584963d60c6abef6606e1f11ad91df07fd",
-                    "comment": "dist reference: a0d4fa584963d60c6abef6606e1f11ad91df07fd"
+                    "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/22508b6c6e2c2755476053289eb98a7241717519",
+                    "comment": "dist reference: 22508b6c6e2c2755476053289eb98a7241717519"
                 },
                 {
                     "type": "vcs",
                     "url": "https://github.com/Masterminds/html5-php.git",
-                    "comment": "source reference: a0d4fa584963d60c6abef6606e1f11ad91df07fd"
+                    "comment": "source reference: 22508b6c6e2c2755476053289eb98a7241717519"
                 },
                 {
                     "type": "website",
@@ -5351,18 +5351,18 @@
                 },
                 {
                     "type": "vcs",
-                    "url": "https://github.com/Masterminds/html5-php/tree/2.13.0",
+                    "url": "https://github.com/Masterminds/html5-php/tree/2.15.1",
                     "comment": "as detected from Composer manifest 'support.source'"
                 }
             ],
             "properties": [
                 {
                     "name": "cdx:composer:package:distReference",
-                    "value": "a0d4fa584963d60c6abef6606e1f11ad91df07fd"
+                    "value": "22508b6c6e2c2755476053289eb98a7241717519"
                 },
                 {
                     "name": "cdx:composer:package:sourceReference",
-                    "value": "a0d4fa584963d60c6abef6606e1f11ad91df07fd"
+                    "value": "22508b6c6e2c2755476053289eb98a7241717519"
                 },
                 {
                     "name": "cdx:composer:package:type",
@@ -5732,10 +5732,10 @@
             ]
         },
         {
-            "bom-ref": "nette/php-generator-4.2.5.0",
+            "bom-ref": "nette/php-generator-4.2.7.0",
             "type": "library",
             "name": "php-generator",
-            "version": "v4.2.5",
+            "version": "v4.2.7",
             "group": "nette",
             "description": "\ud83d\udc18 Nette PHP Generator: generates PHP code from objects. Classes, enums, functions and whole files, with namespaces resolved for you, and always up to date with the latest PHP.",
             "author": "David Grudl",
@@ -5756,17 +5756,17 @@
                     }
                 }
             ],
-            "purl": "pkg:composer/nette/php-generator@v4.2.5",
+            "purl": "pkg:composer/nette/php-generator@v4.2.7",
             "externalReferences": [
                 {
                     "type": "distribution",
-                    "url": "https://api.github.com/repos/nette/php-generator/zipball/b12e0c7a10124c8695dc5bb5d5714403df62567b",
-                    "comment": "dist reference: b12e0c7a10124c8695dc5bb5d5714403df62567b"
+                    "url": "https://api.github.com/repos/nette/php-generator/zipball/0af52e45f94ed9513fef5dae030e306bfbe4a713",
+                    "comment": "dist reference: 0af52e45f94ed9513fef5dae030e306bfbe4a713"
                 },
                 {
                     "type": "vcs",
                     "url": "https://github.com/nette/php-generator.git",
-                    "comment": "source reference: b12e0c7a10124c8695dc5bb5d5714403df62567b"
+                    "comment": "source reference: 0af52e45f94ed9513fef5dae030e306bfbe4a713"
                 },
                 {
                     "type": "website",
@@ -5780,18 +5780,18 @@
                 },
                 {
                     "type": "vcs",
-                    "url": "https://github.com/nette/php-generator/tree/v4.2.5",
+                    "url": "https://github.com/nette/php-generator/tree/v4.2.7",
                     "comment": "as detected from Composer manifest 'support.source'"
                 }
             ],
             "properties": [
                 {
                     "name": "cdx:composer:package:distReference",
-                    "value": "b12e0c7a10124c8695dc5bb5d5714403df62567b"
+                    "value": "0af52e45f94ed9513fef5dae030e306bfbe4a713"
                 },
                 {
                     "name": "cdx:composer:package:sourceReference",
-                    "value": "b12e0c7a10124c8695dc5bb5d5714403df62567b"
+                    "value": "0af52e45f94ed9513fef5dae030e306bfbe4a713"
                 },
                 {
                     "name": "cdx:composer:package:type",
@@ -6152,10 +6152,10 @@
             ]
         },
         {
-            "bom-ref": "openspout/openspout-4.33.1.0",
+            "bom-ref": "openspout/openspout-4.33.2.0",
             "type": "library",
             "name": "openspout",
-            "version": "v4.33.1",
+            "version": "v4.33.2",
             "group": "openspout",
             "description": "PHP Library to read and write spreadsheet files (CSV, XLSX and ODS), in a fast and scalable way",
             "author": "Adrien Loison",
@@ -6166,17 +6166,17 @@
                     }
                 }
             ],
-            "purl": "pkg:composer/openspout/openspout@v4.33.1",
+            "purl": "pkg:composer/openspout/openspout@v4.33.2",
             "externalReferences": [
                 {
                     "type": "distribution",
-                    "url": "https://api.github.com/repos/openspout/openspout/zipball/82f741346e740301c5fcacb330ca5b8bb70e6243",
-                    "comment": "dist reference: 82f741346e740301c5fcacb330ca5b8bb70e6243"
+                    "url": "https://api.github.com/repos/openspout/openspout/zipball/f83e2a48257434caf73d61dfb84c92dd5f6ef62f",
+                    "comment": "dist reference: f83e2a48257434caf73d61dfb84c92dd5f6ef62f"
                 },
                 {
                     "type": "vcs",
                     "url": "https://github.com/openspout/openspout.git",
-                    "comment": "source reference: 82f741346e740301c5fcacb330ca5b8bb70e6243"
+                    "comment": "source reference: f83e2a48257434caf73d61dfb84c92dd5f6ef62f"
                 },
                 {
                     "type": "website",
@@ -6190,18 +6190,18 @@
                 },
                 {
                     "type": "vcs",
-                    "url": "https://github.com/openspout/openspout/tree/v4.33.1",
+                    "url": "https://github.com/openspout/openspout/tree/v4.33.2",
                     "comment": "as detected from Composer manifest 'support.source'"
                 }
             ],
             "properties": [
                 {
                     "name": "cdx:composer:package:distReference",
-                    "value": "82f741346e740301c5fcacb330ca5b8bb70e6243"
+                    "value": "f83e2a48257434caf73d61dfb84c92dd5f6ef62f"
                 },
                 {
                     "name": "cdx:composer:package:sourceReference",
-                    "value": "82f741346e740301c5fcacb330ca5b8bb70e6243"
+                    "value": "f83e2a48257434caf73d61dfb84c92dd5f6ef62f"
                 },
                 {
                     "name": "cdx:composer:package:type",
@@ -14338,13 +14338,13 @@
         {
             "ref": "aliziodev/laravel-taxonomy-2.16.0.0",
             "dependsOn": [
-                "laravel/framework-13.49.0.0"
+                "laravel/framework-13.50.0.0"
             ]
         },
         {
             "ref": "anourvalar/eloquent-serialize-1.3.13.0",
             "dependsOn": [
-                "laravel/framework-13.49.0.0"
+                "laravel/framework-13.50.0.0"
             ]
         },
         {
@@ -14477,7 +14477,7 @@
             "dependsOn": [
                 "dompdf/php-font-lib-1.0.2.0",
                 "dompdf/php-svg-lib-1.0.2.0",
-                "masterminds/html5-2.13.0.0"
+                "masterminds/html5-2.15.1.0"
             ]
         },
         {
@@ -14501,7 +14501,7 @@
             ]
         },
         {
-            "ref": "egulias/email-validator-4.0.5.0",
+            "ref": "egulias/email-validator-4.0.7.0",
             "dependsOn": [
                 "doctrine/lexer-3.0.3.0",
                 "symfony/polyfill-intl-idn-1.43.0.0"
@@ -14511,7 +14511,7 @@
             "ref": "eightcedars/filament-inactivity-guard-1.1.0.0",
             "dependsOn": [
                 "filament/filament-5.12.7.0",
-                "livewire/livewire-4.4.13.0",
+                "livewire/livewire-4.4.14.0",
                 "spatie/laravel-package-tools-1.93.3.0"
             ]
         },
@@ -14534,7 +14534,7 @@
                 "filament/notifications-5.12.7.0",
                 "filament/support-5.12.7.0",
                 "league/csv-9.31.1.0",
-                "openspout/openspout-4.33.1.0"
+                "openspout/openspout-4.33.2.0"
             ]
         },
         {
@@ -14604,8 +14604,8 @@
                 "kirschbaum-development/eloquent-power-joins-4.4.1.0",
                 "league/flysystem-3.36.0.0",
                 "league/uri-components-7.10.1.0",
-                "livewire/livewire-4.4.13.0",
-                "nette/php-generator-4.2.5.0",
+                "livewire/livewire-4.4.14.0",
+                "nette/php-generator-4.2.7.0",
                 "ryangjchandler/blade-capture-directive-1.1.1.0",
                 "spatie/invade-2.2.0.0",
                 "spatie/laravel-package-tools-1.93.3.0",
@@ -14721,8 +14721,8 @@
                 "filament/filament-5.12.7.0",
                 "filament/notifications-5.12.7.0",
                 "filament/support-5.12.7.0",
-                "league/html-to-markdown-5.2.7.0",
-                "livewire/livewire-4.4.13.0",
+                "league/html-to-markdown-5.2.10.0",
+                "livewire/livewire-4.4.14.0",
                 "spatie/laravel-package-tools-1.93.3.0",
                 "symfony/html-sanitizer-8.2.2.0"
             ]
@@ -14749,12 +14749,12 @@
             ]
         },
         {
-            "ref": "laravel/framework-13.49.0.0",
+            "ref": "laravel/framework-13.50.0.0",
             "dependsOn": [
                 "brick/math-1.0.0.0",
                 "doctrine/inflector-2.1.1.0",
                 "dragonmantank/cron-expression-3.6.1.0",
-                "egulias/email-validator-4.0.5.0",
+                "egulias/email-validator-4.0.7.0",
                 "fruitcake/php-cors-1.4.0.0",
                 "guzzlehttp/guzzle-8.9.1.0",
                 "guzzlehttp/promises-3.3.0.0",
@@ -14762,7 +14762,7 @@
                 "guzzlehttp/uri-template-2.0.1.0",
                 "laravel/prompts-0.3.29.0",
                 "laravel/serializable-closure-2.2.0.0",
-                "league/commonmark-2.11.5.0",
+                "league/commonmark-2.12.1.0",
                 "league/flysystem-3.36.0.0",
                 "league/flysystem-local-3.35.3.0",
                 "league/uri-7.10.1.0",
@@ -14853,7 +14853,7 @@
             ]
         },
         {
-            "ref": "league/commonmark-2.11.5.0",
+            "ref": "league/commonmark-2.12.1.0",
             "dependsOn": [
                 "league/config-1.2.0.0",
                 "psr/event-dispatcher-1.0.0.0",
@@ -14900,7 +14900,7 @@
             ]
         },
         {
-            "ref": "league/html-to-markdown-5.2.7.0"
+            "ref": "league/html-to-markdown-5.2.10.0"
         },
         {
             "ref": "league/mime-type-detection-1.17.0.0"
@@ -14948,12 +14948,12 @@
             "dependsOn": [
                 "filament/schemas-5.12.7.0",
                 "filament/widgets-5.12.7.0",
-                "livewire/livewire-4.4.13.0",
+                "livewire/livewire-4.4.14.0",
                 "spatie/laravel-package-tools-1.93.3.0"
             ]
         },
         {
-            "ref": "livewire/livewire-4.4.13.0",
+            "ref": "livewire/livewire-4.4.14.0",
             "dependsOn": [
                 "laravel/prompts-0.3.29.0",
                 "league/mime-type-detection-1.17.0.0",
@@ -14976,7 +14976,7 @@
             ]
         },
         {
-            "ref": "masterminds/html5-2.13.0.0"
+            "ref": "masterminds/html5-2.15.1.0"
         },
         {
             "ref": "mobiledetect/mobiledetectlib-4.11.0.0",
@@ -15017,7 +15017,7 @@
             ]
         },
         {
-            "ref": "nette/php-generator-4.2.5.0",
+            "ref": "nette/php-generator-4.2.7.0",
             "dependsOn": [
                 "nette/utils-4.1.7.0"
             ]
@@ -15055,7 +15055,7 @@
             ]
         },
         {
-            "ref": "openspout/openspout-4.33.1.0"
+            "ref": "openspout/openspout-4.33.2.0"
         },
         {
             "ref": "opis/json-schema-2.6.3.0",
@@ -15603,7 +15603,7 @@
         {
             "ref": "symfony/mailer-8.2.2.0",
             "dependsOn": [
-                "egulias/email-validator-4.0.5.0",
+                "egulias/email-validator-4.0.7.0",
                 "psr/event-dispatcher-1.0.0.0",
                 "psr/log-3.0.2.0",
                 "symfony/deprecation-contracts-3.8.1.0",
@@ -15860,17 +15860,17 @@
                 "guzzlehttp/guzzle-8.9.1.0",
                 "jeffgreco13/filament-breezy-3.2.12.0",
                 "kirschbaum-development/commentions-1.0.6.0",
-                "laravel/framework-13.49.0.0",
+                "laravel/framework-13.50.0.0",
                 "laravel/passport-13.14.0.0",
                 "laravel/prompts-0.3.29.0",
                 "laravel/sanctum-4.5.0.0",
                 "laravel/tinker-3.2.0.0",
                 "league/flysystem-aws-s3-v3-3.35.3.0",
                 "leandrocfe/filament-apex-charts-5.1.4.0",
-                "livewire/livewire-4.4.13.0",
+                "livewire/livewire-4.4.14.0",
                 "mangoldsecurity/filament-settings-2.4.0.0",
                 "nwidart/laravel-modules-13.7.0.0",
-                "openspout/openspout-4.33.1.0",
+                "openspout/openspout-4.33.2.0",
                 "pxlrbt/filament-activity-log-3.1.3.0",
                 "socialiteproviders/auth0-4.2.0.0",
                 "socialiteproviders/authentik-5.3.0.0",
