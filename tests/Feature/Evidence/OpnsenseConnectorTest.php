@@ -7,6 +7,7 @@ use App\Enums\EvidenceSourceType;
 use App\Models\EvidenceSource;
 use App\Services\Evidence\ConnectorRegistry;
 use App\Services\Evidence\Connectors\OpnsenseConnector;
+use App\Services\Evidence\ValidationRuleEvaluator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -121,7 +122,12 @@ class OpnsenseConnectorTest extends TestCase
         $this->assertSame(25.0, $record->payload['resources']['memory_used_percent']);
         $this->assertSame(10, $record->payload['interface_statistics']['received_packets']);
         $this->assertSame(2000, $record->payload['interface_statistics']['sent_bytes']);
+        $this->assertSame(10, $record->payload['interface_statistics']['error_total']);
         $this->assertSame('WAN_DHCP', $record->payload['gateways'][0]['name']);
+        $this->assertSame(1, $record->payload['gateway_summary']['total']);
+        $this->assertSame(1, $record->payload['gateway_summary']['online']);
+        $this->assertSame(0, $record->payload['gateway_summary']['down']);
+        $this->assertSame(1.2, $record->payload['gateway_summary']['max_delay_ms']);
         $this->assertSame(3, $record->payload['routes']['total']);
         $this->assertSame(2, $record->payload['routes']['default_routes']);
         $this->assertSame(2, $record->payload['arp']['total']);
@@ -161,6 +167,46 @@ class OpnsenseConnectorTest extends TestCase
         $this->assertSame(['os-openssh-1.2', 'os-squid-1.3'], $record->payload['upgrade_packages']);
         $this->assertSame(1, $record->payload['new_package_count']);
         $this->assertSame('Tue Dec 29 03:42:22 UTC 2026', $record->payload['last_check']);
+    }
+
+    #[Test]
+    public function the_network_health_rule_passes_healthy_fails_degraded_and_unknown_missing_data(): void
+    {
+        $definition = [
+            'match' => ['evidence_type' => 'opnsense-firmware'],
+            'assert' => [
+                ['op' => 'eq', 'path' => 'system.ok', 'value' => true],
+                ['op' => 'lte', 'path' => 'resources.memory_used_percent', 'value' => 90],
+                ['op' => 'gt', 'path' => 'gateway_summary.total', 'value' => 0],
+                ['op' => 'eq', 'path' => 'gateway_summary.down', 'value' => 0],
+                ['op' => 'eq', 'path' => 'interface_statistics.error_total', 'value' => 0],
+                ['op' => 'gt', 'path' => 'routes.default_routes', 'value' => 0],
+                ['op' => 'eq', 'path' => 'arp.expired', 'value' => 0],
+                ['op' => 'lte', 'path' => 'evidenceAgeDays', 'value' => 1],
+            ],
+        ];
+        $healthy = [
+            'system' => ['ok' => true],
+            'resources' => ['memory_used_percent' => 29.8],
+            'gateway_summary' => ['total' => 1, 'down' => 0],
+            'interface_statistics' => ['error_total' => 0],
+            'routes' => ['default_routes' => 2],
+            'arp' => ['expired' => 0],
+            'evidenceAgeDays' => 0,
+        ];
+        $evaluator = app(ValidationRuleEvaluator::class);
+
+        $this->assertSame(ControlStatus::Effective, $evaluator->evaluate($definition, $healthy)['status']);
+        $this->assertSame(ControlStatus::Failed, $evaluator->evaluate($definition, array_merge($healthy, [
+            'interface_statistics' => ['error_total' => 3],
+        ]))['status']);
+        $this->assertSame(ControlStatus::Failed, $evaluator->evaluate($definition, array_merge($healthy, [
+            'gateway_summary' => ['total' => 1, 'down' => 1],
+        ]))['status']);
+
+        $missing = $healthy;
+        unset($missing['resources']);
+        $this->assertSame(ControlStatus::Unknown, $evaluator->evaluate($definition, $missing)['status']);
     }
 
     #[Test]

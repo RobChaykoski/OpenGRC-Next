@@ -87,6 +87,7 @@ class OpnsenseConnector implements EvidenceConnector
         $resources = null;
         $interfaceStatistics = null;
         $gateways = null;
+        $gatewaySummary = null;
         $routes = null;
         $arp = null;
         $errors = [];
@@ -197,6 +198,7 @@ class OpnsenseConnector implements EvidenceConnector
                 'send_errors' => 0,
                 'dropped_packets' => 0,
                 'collisions' => 0,
+                'error_total' => 0,
                 'interfaces' => [],
             ];
 
@@ -222,6 +224,7 @@ class OpnsenseConnector implements EvidenceConnector
                 $interfaceStatistics['send_errors'] += $sendErrors;
                 $interfaceStatistics['dropped_packets'] += $dropped;
                 $interfaceStatistics['collisions'] += $collisions;
+                $interfaceStatistics['error_total'] += $receivedErrors + $sendErrors + $dropped + $collisions;
 
                 $interfaceStatistics['interfaces'][] = [
                     'name' => $this->string($item['name'] ?? null),
@@ -245,21 +248,62 @@ class OpnsenseConnector implements EvidenceConnector
             $gatewayPayload = $this->get($client, '/api/routes/gateway/status');
             $items = is_array($gatewayPayload['items'] ?? null) ? $gatewayPayload['items'] : [];
             $gateways = [];
+            $online = 0;
+            $down = 0;
+            $maxLoss = null;
+            $maxDelay = null;
+            $maxStddev = null;
 
             foreach (array_slice($items, 0, 20) as $item) {
                 if (! is_array($item)) {
                     continue;
                 }
 
+                $label = $this->string($item['status_translated'] ?? null);
+                $status = $this->string($item['status'] ?? null);
+                $normalized = strtolower($label ?? $status ?? '');
+                $isOnline = str_contains($normalized, 'online')
+                    || in_array($normalized, ['none', 'up', 'ok', 'healthy'], true);
+
+                if ($isOnline) {
+                    $online++;
+                } else {
+                    $down++;
+                }
+
+                $loss = is_numeric($item['loss'] ?? null) ? (float) $item['loss'] : null;
+                $delay = is_numeric($item['delay'] ?? null) ? (float) $item['delay'] : null;
+                $stddev = is_numeric($item['stddev'] ?? null) ? (float) $item['stddev'] : null;
+
+                if ($loss !== null && ($maxLoss === null || $loss > $maxLoss)) {
+                    $maxLoss = $loss;
+                }
+                if ($delay !== null && ($maxDelay === null || $delay > $maxDelay)) {
+                    $maxDelay = $delay;
+                }
+                if ($stddev !== null && ($maxStddev === null || $stddev > $maxStddev)) {
+                    $maxStddev = $stddev;
+                }
+
                 $gateways[] = [
                     'name' => $this->string($item['name'] ?? null),
-                    'status' => $this->string($item['status'] ?? null),
-                    'status_label' => $this->string($item['status_translated'] ?? null),
+                    'status' => $status,
+                    'status_label' => $label,
+                    'online' => $isOnline,
                     'loss' => $this->string($item['loss'] ?? null),
                     'delay' => $this->string($item['delay'] ?? null),
                     'stddev' => $this->string($item['stddev'] ?? null),
                 ];
             }
+
+            $gatewaySummary = [
+                'total' => count($gateways),
+                'online' => $online,
+                'down' => $down,
+                'max_loss_percent' => $maxLoss,
+                'max_delay_ms' => $maxDelay,
+                'max_stddev_ms' => $maxStddev,
+            ];
         } catch (Throwable $exception) {
             $errors['gateways'] = mb_substr($exception->getMessage(), 0, 160);
         }
@@ -336,6 +380,7 @@ class OpnsenseConnector implements EvidenceConnector
                 'interfaces' => $interfaces,
                 'interface_statistics' => $interfaceStatistics,
                 'gateways' => $gateways,
+                'gateway_summary' => $gatewaySummary,
                 'routes' => $routes,
                 'arp' => $arp,
                 'errors' => $errors,
