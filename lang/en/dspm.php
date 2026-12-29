@@ -120,6 +120,9 @@ return [
         'last_collected' => 'Last collected :date',
         'never' => 'Never collected',
         'not_configured' => 'No catalog evidence yet. Configure an OpenMetadata source and run collection.',
+        'quality' => 'Data quality tests',
+        'quality_detail' => ':tests test(s) · :failed failed · open report',
+        'quality_unknown' => 'No data-quality test cases reported yet',
     ],
 
     'sql' => [

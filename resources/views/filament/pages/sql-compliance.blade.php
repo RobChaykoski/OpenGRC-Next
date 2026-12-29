@@ -15,6 +15,9 @@
             <button type="button" wire:click="exportReviews" class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-white">
                 {{ __('sql_compliance.actions.export_csv') }}
             </button>
+            <a href="{{ \App\Filament\Pages\DataGovernanceReport::getUrl() }}" class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-white">
+                {{ __('data_governance_report.navigation') }}
+            </a>
         </x-grc.page-hero>
 
         <div class="flex items-start gap-3 rounded-2xl border border-sky-200 bg-sky-50/70 p-4 text-sm text-sky-900 dark:border-sky-400/20 dark:bg-sky-400/5 dark:text-sky-200">

@@ -128,6 +128,12 @@ class DspmDashboardTest extends TestCase
                 ['name' => 'Analytics PostgreSQL'],
                 ['name' => 'OpenCyberRange Lab'],
             ],
+            'dataQuality' => [
+                'total' => 5,
+                'success' => 4,
+                'failed' => 1,
+                'passRate' => 80.0,
+            ],
         ];
 
         EvidenceRecord::create([
@@ -154,6 +160,8 @@ class DspmDashboardTest extends TestCase
                 'columns' => '6,587',
             ]))
             ->assertSee(__('dspm.catalog.coverage_unknown'))
+            ->assertSee('80%')
+            ->assertSee(__('dspm.catalog.quality_detail', ['tests' => '5', 'failed' => '1']))
             ->assertDontSee('Analytics PostgreSQL');
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Pages\DataGovernanceReport;
 use App\Models\EvidenceRecord;
 use Carbon\CarbonInterface;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
@@ -27,6 +28,10 @@ class CatalogGovernanceWidget extends BaseWidget
         $inventoryPayload = $inventory !== null && is_array($inventory->payload) ? $inventory->payload : [];
         $counts = is_array($inventoryPayload['counts'] ?? null) ? $inventoryPayload['counts'] : [];
         $inventoryServices = is_array($inventoryPayload['services'] ?? null) ? count($inventoryPayload['services']) : 0;
+        $quality = is_array($inventoryPayload['dataQuality'] ?? null) ? $inventoryPayload['dataQuality'] : [];
+        $qualityTotal = (int) ($quality['total'] ?? $counts['testCases'] ?? 0);
+        $qualityFailed = (int) ($quality['failed'] ?? 0);
+        $qualityPassRate = $quality['passRate'] ?? null;
 
         if ($records->isEmpty() && $inventory === null) {
             return [
@@ -148,6 +153,20 @@ class CatalogGovernanceWidget extends BaseWidget
                     : __('dspm.catalog.last_collected', ['date' => $lastCollected->toDayDateTimeString()]))
                 ->descriptionIcon('heroicon-m-clock')
                 ->color($freshnessColor),
+
+            Stat::make(
+                __('dspm.catalog.quality'),
+                $qualityTotal > 0 && $qualityPassRate !== null ? $qualityPassRate.'%' : '—'
+            )
+                ->description($qualityTotal > 0
+                    ? __('dspm.catalog.quality_detail', [
+                        'tests' => number_format($qualityTotal),
+                        'failed' => number_format($qualityFailed),
+                    ])
+                    : __('dspm.catalog.quality_unknown'))
+                ->descriptionIcon('heroicon-m-check-badge')
+                ->color($qualityTotal === 0 ? 'gray' : ($qualityFailed > 0 ? 'warning' : 'success'))
+                ->url(DataGovernanceReport::getUrl()),
         ];
     }
 
