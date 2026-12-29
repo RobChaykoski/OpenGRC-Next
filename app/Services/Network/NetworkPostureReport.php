@@ -94,6 +94,21 @@ final class NetworkPostureReport
                 'down' => (int) ($payload['interfaces']['down'] ?? 0),
                 'enabled' => (int) ($payload['interfaces']['enabled'] ?? 0),
             ] : null,
+            'resources' => is_array($payload['resources'] ?? null) ? $payload['resources'] : null,
+            'interface_statistics' => is_array($payload['interface_statistics'] ?? null) ? [
+                'count' => (int) ($payload['interface_statistics']['count'] ?? 0),
+                'received_packets' => (int) ($payload['interface_statistics']['received_packets'] ?? 0),
+                'received_bytes' => (int) ($payload['interface_statistics']['received_bytes'] ?? 0),
+                'sent_packets' => (int) ($payload['interface_statistics']['sent_packets'] ?? 0),
+                'sent_bytes' => (int) ($payload['interface_statistics']['sent_bytes'] ?? 0),
+                'errors' => (int) ($payload['interface_statistics']['received_errors'] ?? 0)
+                    + (int) ($payload['interface_statistics']['send_errors'] ?? 0)
+                    + (int) ($payload['interface_statistics']['dropped_packets'] ?? 0)
+                    + (int) ($payload['interface_statistics']['collisions'] ?? 0),
+            ] : null,
+            'gateways' => is_array($payload['gateways'] ?? null) ? $payload['gateways'] : null,
+            'routes' => is_array($payload['routes'] ?? null) ? $payload['routes'] : null,
+            'arp' => is_array($payload['arp'] ?? null) ? $payload['arp'] : null,
             'errors' => is_array($payload['errors'] ?? null) ? $payload['errors'] : [],
             'last_check' => $this->string($payload['last_check'] ?? null),
             'collected_at' => $record->collected_at !== null

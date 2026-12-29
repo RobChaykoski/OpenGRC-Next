@@ -88,6 +88,10 @@ return [
         'system_attention' => 'Needs attention',
         'interfaces' => 'Interfaces: :up of :total up (:enabled enabled)',
         'partial' => 'Some optional status endpoints were not readable: :details',
+        'memory' => 'Memory used: :percent%',
+        'traffic' => 'Interface traffic: :received received / :sent sent packets · :errors errors',
+        'routes' => 'Routes: :total (:default default)',
+        'arp' => 'ARP entries: :total (:expired expired)',
     ],
 
     'links' => [

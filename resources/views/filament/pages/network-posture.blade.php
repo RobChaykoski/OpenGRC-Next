@@ -128,7 +128,40 @@
                                 ]) }}
                             </span>
                         @endif
+                        @if (($firmware['resources']['memory_used_percent'] ?? null) !== null)
+                            <span>{{ __('network_posture.firmware.memory', ['percent' => $firmware['resources']['memory_used_percent']]) }}</span>
+                        @endif
+                        @if ($firmware['interface_statistics'] !== null)
+                            <span>{{ __('network_posture.firmware.traffic', [
+                                'received' => number_format($firmware['interface_statistics']['received_packets']),
+                                'sent' => number_format($firmware['interface_statistics']['sent_packets']),
+                                'errors' => number_format($firmware['interface_statistics']['errors']),
+                            ]) }}</span>
+                        @endif
+                        @if ($firmware['routes'] !== null)
+                            <span>{{ __('network_posture.firmware.routes', [
+                                'total' => $firmware['routes']['total'] ?? 0,
+                                'default' => $firmware['routes']['default_routes'] ?? 0,
+                            ]) }}</span>
+                        @endif
+                        @if ($firmware['arp'] !== null)
+                            <span>{{ __('network_posture.firmware.arp', [
+                                'total' => $firmware['arp']['total'] ?? 0,
+                                'expired' => $firmware['arp']['expired'] ?? 0,
+                            ]) }}</span>
+                        @endif
                     </div>
+                    @if (is_array($firmware['gateways'] ?? null) && $firmware['gateways'] !== [])
+                        <div class="mt-3 flex flex-wrap gap-2 text-xs">
+                            @foreach ($firmware['gateways'] as $gateway)
+                                <span class="rounded-lg bg-gray-100 px-2 py-1 text-gray-700 dark:bg-white/10 dark:text-gray-200">
+                                    {{ $gateway['name'] ?? 'Gateway' }}: {{ $gateway['status_label'] ?? $gateway['status'] ?? '—' }}
+                                    @if (($gateway['loss'] ?? null) !== null) · {{ $gateway['loss'] }}% @endif
+                                    @if (($gateway['delay'] ?? null) !== null) · {{ $gateway['delay'] }} ms @endif
+                                </span>
+                            @endforeach
+                        </div>
+                    @endif
                 @endif
                 @if ($firmware['errors'] !== [])
                     <p class="mt-2 text-xs text-amber-700 dark:text-amber-400">

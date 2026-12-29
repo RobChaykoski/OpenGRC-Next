@@ -66,6 +66,34 @@ class OpnsenseConnectorTest extends TestCase
                     ],
                 ],
             ], 200),
+            'https://opnsense.test/api/diagnostics/system/system_information' => Http::response([
+                'name' => 'firewall.example',
+                'versions' => ['OPNsense 26.7.11p3-amd64', 'FreeBSD 15.1-RELEASE-p8', 'OpenSSL 3.5.10'],
+                'updates' => [],
+            ], 200),
+            'https://opnsense.test/api/diagnostics/system/system_resources' => Http::response([
+                'memory' => ['total' => '1000', 'used' => '250'],
+            ], 200),
+            'https://opnsense.test/api/diagnostics/interface/get_interface_statistics' => Http::response([
+                'statistics' => [
+                    'wan' => ['name' => 're0', 'received-packets' => 10, 'received-bytes' => 1000, 'received-errors' => 1, 'sent-packets' => 20, 'sent-bytes' => 2000, 'send-errors' => 2, 'dropped-packets' => 3, 'collisions' => 4, 'address' => 'should-not-be-stored'],
+                ],
+            ], 200),
+            'https://opnsense.test/api/routes/gateway/status' => Http::response([
+                'items' => [
+                    ['name' => 'WAN_DHCP', 'status' => 'none', 'status_translated' => 'Online', 'loss' => '0.0', 'delay' => '1.2', 'stddev' => '0.1', 'address' => '203.0.113.1'],
+                ],
+                'status' => 'ok',
+            ], 200),
+            'https://opnsense.test/api/diagnostics/interface/get_routes' => Http::response([
+                ['destination' => '0.0.0.0/1', 'gateway' => '203.0.113.1'],
+                ['destination' => '128.0.0.0/1', 'gateway' => '203.0.113.1'],
+                ['destination' => '192.168.1.0/24', 'gateway' => 'link#1'],
+            ], 200),
+            'https://opnsense.test/api/diagnostics/interface/get_arp' => Http::response([
+                ['ip' => '203.0.113.9', 'mac' => '00:11:22:33:44:55', 'expired' => false, 'permanent' => false],
+                ['ip' => '203.0.113.10', 'mac' => '00:11:22:33:44:66', 'expired' => true, 'permanent' => true],
+            ], 200),
         ]);
 
         $records = iterator_to_array(app(OpnsenseConnector::class)->collect($this->source()));
@@ -89,8 +117,20 @@ class OpnsenseConnectorTest extends TestCase
         $this->assertSame(1, $record->payload['interfaces']['enabled']);
         $this->assertSame('wan', $record->payload['interfaces']['details'][0]['identifier']);
         $this->assertTrue($record->payload['interfaces']['details'][0]['has_ipv4']);
+        $this->assertSame(['OPNsense 26.7.11p3-amd64', 'FreeBSD 15.1-RELEASE-p8', 'OpenSSL 3.5.10'], $record->payload['system_information']['versions']);
+        $this->assertSame(25.0, $record->payload['resources']['memory_used_percent']);
+        $this->assertSame(10, $record->payload['interface_statistics']['received_packets']);
+        $this->assertSame(2000, $record->payload['interface_statistics']['sent_bytes']);
+        $this->assertSame('WAN_DHCP', $record->payload['gateways'][0]['name']);
+        $this->assertSame(3, $record->payload['routes']['total']);
+        $this->assertSame(2, $record->payload['routes']['default_routes']);
+        $this->assertSame(2, $record->payload['arp']['total']);
+        $this->assertSame(1, $record->payload['arp']['expired']);
+        $this->assertSame([], $record->payload['errors']);
         $this->assertStringNotContainsString('should-not-be-stored', json_encode($record->payload) ?: '');
         $this->assertStringNotContainsString('203.0.113.1', json_encode($record->payload) ?: '');
+        $this->assertStringNotContainsString('203.0.113.9', json_encode($record->payload) ?: '');
+        $this->assertStringNotContainsString('00:11:22:33:44:55', json_encode($record->payload) ?: '');
         $this->assertArrayNotHasKey('key', $record->payload);
         $this->assertArrayNotHasKey('secret', $record->payload);
 

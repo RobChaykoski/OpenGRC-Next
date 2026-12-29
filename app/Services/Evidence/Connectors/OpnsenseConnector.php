@@ -83,6 +83,12 @@ class OpnsenseConnector implements EvidenceConnector
 
         $system = null;
         $interfaces = null;
+        $systemInfo = null;
+        $resources = null;
+        $interfaceStatistics = null;
+        $gateways = null;
+        $routes = null;
+        $arp = null;
         $errors = [];
 
         try {
@@ -149,6 +155,156 @@ class OpnsenseConnector implements EvidenceConnector
             $errors['interfaces'] = mb_substr($exception->getMessage(), 0, 160);
         }
 
+        try {
+            $infoPayload = $this->get($client, '/api/diagnostics/system/system_information');
+            $versions = is_array($infoPayload['versions'] ?? null)
+                ? array_values(array_filter($infoPayload['versions'], 'is_string'))
+                : [];
+            $systemInfo = ['versions' => array_slice($versions, 0, 10)];
+        } catch (Throwable $exception) {
+            $errors['system_information'] = mb_substr($exception->getMessage(), 0, 160);
+        }
+
+        try {
+            $resourcesPayload = $this->get($client, '/api/diagnostics/system/system_resources');
+            $memory = is_array($resourcesPayload['memory'] ?? null) ? $resourcesPayload['memory'] : [];
+            $total = is_numeric($memory['total'] ?? null) ? (float) $memory['total'] : null;
+            $used = is_numeric($memory['used'] ?? null) ? (float) $memory['used'] : null;
+            $resources = [
+                'memory_total_bytes' => $total !== null ? (int) $total : null,
+                'memory_used_bytes' => $used !== null ? (int) $used : null,
+                'memory_used_percent' => $total !== null && $total > 0 && $used !== null
+                    ? round($used / $total * 100, 1)
+                    : null,
+                'memory_available_percent' => $total !== null && $total > 0 && $used !== null
+                    ? round(max(0, $total - $used) / $total * 100, 1)
+                    : null,
+            ];
+        } catch (Throwable $exception) {
+            $errors['system_resources'] = mb_substr($exception->getMessage(), 0, 160);
+        }
+
+        try {
+            $statsPayload = $this->get($client, '/api/diagnostics/interface/get_interface_statistics');
+            $stats = is_array($statsPayload['statistics'] ?? null) ? $statsPayload['statistics'] : [];
+            $interfaceStatistics = [
+                'count' => count($stats),
+                'received_packets' => 0,
+                'received_bytes' => 0,
+                'received_errors' => 0,
+                'sent_packets' => 0,
+                'sent_bytes' => 0,
+                'send_errors' => 0,
+                'dropped_packets' => 0,
+                'collisions' => 0,
+                'interfaces' => [],
+            ];
+
+            foreach (array_slice(array_values($stats), 0, 50) as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+
+                $receivedPackets = is_numeric($item['received-packets'] ?? null) ? (int) $item['received-packets'] : 0;
+                $receivedBytes = is_numeric($item['received-bytes'] ?? null) ? (int) $item['received-bytes'] : 0;
+                $sentPackets = is_numeric($item['sent-packets'] ?? null) ? (int) $item['sent-packets'] : 0;
+                $sentBytes = is_numeric($item['sent-bytes'] ?? null) ? (int) $item['sent-bytes'] : 0;
+                $receivedErrors = is_numeric($item['received-errors'] ?? null) ? (int) $item['received-errors'] : 0;
+                $sendErrors = is_numeric($item['send-errors'] ?? null) ? (int) $item['send-errors'] : 0;
+                $dropped = is_numeric($item['dropped-packets'] ?? null) ? (int) $item['dropped-packets'] : 0;
+                $collisions = is_numeric($item['collisions'] ?? null) ? (int) $item['collisions'] : 0;
+
+                $interfaceStatistics['received_packets'] += $receivedPackets;
+                $interfaceStatistics['received_bytes'] += $receivedBytes;
+                $interfaceStatistics['received_errors'] += $receivedErrors;
+                $interfaceStatistics['sent_packets'] += $sentPackets;
+                $interfaceStatistics['sent_bytes'] += $sentBytes;
+                $interfaceStatistics['send_errors'] += $sendErrors;
+                $interfaceStatistics['dropped_packets'] += $dropped;
+                $interfaceStatistics['collisions'] += $collisions;
+
+                $interfaceStatistics['interfaces'][] = [
+                    'name' => $this->string($item['name'] ?? null),
+                    'flags' => $this->string($item['flags'] ?? null),
+                    'mtu' => is_numeric($item['mtu'] ?? null) ? (int) $item['mtu'] : null,
+                    'received_packets' => $receivedPackets,
+                    'received_bytes' => $receivedBytes,
+                    'received_errors' => $receivedErrors,
+                    'sent_packets' => $sentPackets,
+                    'sent_bytes' => $sentBytes,
+                    'send_errors' => $sendErrors,
+                    'dropped_packets' => $dropped,
+                    'collisions' => $collisions,
+                ];
+            }
+        } catch (Throwable $exception) {
+            $errors['interface_statistics'] = mb_substr($exception->getMessage(), 0, 160);
+        }
+
+        try {
+            $gatewayPayload = $this->get($client, '/api/routes/gateway/status');
+            $items = is_array($gatewayPayload['items'] ?? null) ? $gatewayPayload['items'] : [];
+            $gateways = [];
+
+            foreach (array_slice($items, 0, 20) as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+
+                $gateways[] = [
+                    'name' => $this->string($item['name'] ?? null),
+                    'status' => $this->string($item['status'] ?? null),
+                    'status_label' => $this->string($item['status_translated'] ?? null),
+                    'loss' => $this->string($item['loss'] ?? null),
+                    'delay' => $this->string($item['delay'] ?? null),
+                    'stddev' => $this->string($item['stddev'] ?? null),
+                ];
+            }
+        } catch (Throwable $exception) {
+            $errors['gateways'] = mb_substr($exception->getMessage(), 0, 160);
+        }
+
+        try {
+            $routePayload = $this->get($client, '/api/diagnostics/interface/get_routes');
+            $routeRows = is_array($routePayload) ? $routePayload : [];
+            $defaultRoutes = 0;
+
+            foreach ($routeRows as $route) {
+                $destination = is_array($route) ? $this->string($route['destination'] ?? null) : null;
+
+                if ($destination !== null && in_array($destination, ['0.0.0.0/1', '128.0.0.0/1', '::/1', '8000::/1', 'default'], true)) {
+                    $defaultRoutes++;
+                }
+            }
+
+            $routes = ['total' => count($routeRows), 'default_routes' => $defaultRoutes];
+        } catch (Throwable $exception) {
+            $errors['routes'] = mb_substr($exception->getMessage(), 0, 160);
+        }
+
+        try {
+            $arpPayload = $this->get($client, '/api/diagnostics/interface/get_arp');
+            $arpRows = is_array($arpPayload) ? $arpPayload : [];
+            $expired = 0;
+            $permanent = 0;
+
+            foreach ($arpRows as $entry) {
+                if (! is_array($entry)) {
+                    continue;
+                }
+                if ($this->bool($entry['expired'] ?? false)) {
+                    $expired++;
+                }
+                if ($this->bool($entry['permanent'] ?? false)) {
+                    $permanent++;
+                }
+            }
+
+            $arp = ['total' => count($arpRows), 'expired' => $expired, 'permanent' => $permanent];
+        } catch (Throwable $exception) {
+            $errors['arp'] = mb_substr($exception->getMessage(), 0, 160);
+        }
+
         if ($system !== null && ! $system['ok']) {
             $effective = false;
         }
@@ -175,7 +331,13 @@ class OpnsenseConnector implements EvidenceConnector
                 'new_package_count' => count($newPackages),
                 'new_packages' => array_slice($newPackages, 0, 100),
                 'system' => $system,
+                'system_information' => $systemInfo,
+                'resources' => $resources,
                 'interfaces' => $interfaces,
+                'interface_statistics' => $interfaceStatistics,
+                'gateways' => $gateways,
+                'routes' => $routes,
+                'arp' => $arp,
                 'errors' => $errors,
                 'last_check' => $this->string($payload['last_check'] ?? null)
                     ?? $this->string($payload['product']['product_check']['last_check'] ?? null),
