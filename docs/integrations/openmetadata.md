@@ -110,6 +110,12 @@ the database. If no per-database evidence exists yet, the page falls back to the
 latest `catalog-inventory` database list with coverage unknown until the next
 collection.
 
+The latest consolidated inventory also carries data-quality test case counts
+from `/v1/dataQuality/testCases`: total, success/failed/aborted/queued, pass
+rate and dimension counts. Only metadata is stored; row-level results and values
+are never requested. The command centre catalog card and the data governance
+report show this quality summary.
+
 The **Data posture** page shows the latest aggregate per service as ownership
 and classification coverage cards, plus the age of the oldest collection. It
 also reads the latest consolidated `catalog-inventory` record for database,
