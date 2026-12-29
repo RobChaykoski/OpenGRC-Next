@@ -207,7 +207,15 @@ view is aggregate-only: matched values, content, file names, hashes and
 reviewer notes are never selected or rendered. DLP findings themselves store
 metadata and a content hash, never the content.
 
-## OpenMetadata consolidation
+## OpenMetadata consolidation and page alignment
+
+The **Estate** page reads the OpenMetadata `catalog-inventory` counts
+(databases, schemas, tables and columns) alongside governance coverage, and its
+platform card uses the scoped Homepage machine API for category, service and
+link counts. The **Data posture** catalog widget reads the same inventory record,
+falls back to it when only inventory evidence exists, and takes the newest
+collected time from inventory or governance evidence. These views therefore
+agree with the command centre when another application updates its metadata.
 
 `App\Services\Evidence\Connectors\OpenMetadataConnector` reads the catalog
 through the read-only bot token. In addition to per-service `catalog-governance`

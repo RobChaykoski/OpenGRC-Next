@@ -110,6 +110,8 @@ return [
         'description' => 'Ownership and classification coverage from OpenMetadata. Aggregates only; no table names or rows.',
         'services' => 'Catalog services',
         'services_detail' => ':tables table(s) catalogued',
+        'inventory_detail' => ':databases databases · :schemas schemas · :tables tables · :columns columns',
+        'coverage_unknown' => 'Coverage not collected yet',
         'owners' => 'Owner coverage',
         'owners_detail' => ':owned of :total tables have an owner',
         'classification' => 'Classification coverage',

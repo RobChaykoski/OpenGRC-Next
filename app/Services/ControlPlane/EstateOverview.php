@@ -244,8 +244,14 @@ final class EstateOverview
             ->orderByDesc('id')
             ->first();
         $inventoryCounts = is_array($inventory?->payload['counts'] ?? null) ? $inventory->payload['counts'] : [];
+        $inventoryServices = is_array($inventory?->payload['services'] ?? null) ? count($inventory->payload['services']) : 0;
         $databases = (int) ($inventoryCounts['databases'] ?? 0);
         $schemas = (int) ($inventoryCounts['schemas'] ?? 0);
+
+        if ($inventory?->collected_at instanceof CarbonInterface
+            && ($lastCollected === null || $inventory->collected_at->gt($lastCollected))) {
+            $lastCollected = $inventory->collected_at;
+        }
 
         foreach ($records as $record) {
             $payload = is_array($record->payload) ? $record->payload : [];
@@ -284,17 +290,21 @@ final class EstateOverview
             ];
         }
 
+        $hasGovernance = $records->isNotEmpty();
+
         return [
-            'configured' => $records->isNotEmpty(),
-            'services' => count($rows),
+            'configured' => $hasGovernance || $inventory !== null,
+            'services' => count($rows) > 0
+                ? count($rows)
+                : ((int) ($inventoryCounts['databaseServices'] ?? 0) ?: $inventoryServices),
             'databases' => $databases,
             'schemas' => $schemas,
-            'tables' => $tables,
-            'columns' => $columns,
+            'tables' => $tables > 0 ? $tables : (int) ($inventoryCounts['tables'] ?? 0),
+            'columns' => $columns > 0 ? $columns : (int) ($inventoryCounts['columns'] ?? 0),
             'owned' => $owned,
             'classified' => $classified,
-            'owner_percent' => $tables > 0 ? round($owned / $tables * 100, 1) : null,
-            'classified_percent' => $tables > 0 ? round($classified / $tables * 100, 1) : null,
+            'owner_percent' => $hasGovernance && $tables > 0 ? round($owned / $tables * 100, 1) : null,
+            'classified_percent' => $hasGovernance && $tables > 0 ? round($classified / $tables * 100, 1) : null,
             'last_collected' => $lastCollected,
             'rows' => collect($rows)->sortBy('name')->values()->all(),
         ];
@@ -408,7 +418,13 @@ final class EstateOverview
                 'status' => $metadata['status'],
                 'tone' => $metadata['tone'],
                 'detail' => $catalog['configured'] ?? false
-                    ? __('pages.estate.platforms.catalog_ready', ['services' => $catalog['services'], 'tables' => number_format($catalog['tables'])])
+                    ? __('pages.estate.platforms.catalog_ready', [
+                        'services' => $catalog['services'],
+                        'databases' => $catalog['databases'] ?? 0,
+                        'schemas' => $catalog['schemas'] ?? 0,
+                        'tables' => number_format($catalog['tables']),
+                        'columns' => number_format($catalog['columns'] ?? 0),
+                    ])
                     : $metadata['detail'],
                 'url' => $metadataUrl ?? DataPosture::getUrl(),
             ],

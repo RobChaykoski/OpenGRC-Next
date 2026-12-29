@@ -123,6 +123,59 @@ class EstatePageTest extends TestCase
     }
 
     #[Test]
+    public function the_estate_catalog_card_uses_the_latest_catalog_inventory_counts(): void
+    {
+        $editor = User::factory()->create(['role' => UserRole::Editor]);
+
+        $source = EvidenceSource::create([
+            'name' => 'OpenMetadata',
+            'type' => EvidenceSourceType::OpenMetadata,
+            'enabled' => true,
+            'configuration' => ['base_url' => 'https://catalog.example.test/api', 'token' => 'secret-token'],
+            'health_status' => EvidenceSourceHealth::Healthy,
+            'last_successful_at' => now(),
+        ]);
+
+        EvidenceRecord::create([
+            'source_id' => $source->getKey(),
+            'external_id' => 'openmetadata:inventory',
+            'evidence_type' => 'catalog-inventory',
+            'status' => ControlStatus::Effective,
+            'collected_at' => now(),
+            'payload' => [
+                'source' => 'openmetadata',
+                'counts' => [
+                    'databaseServices' => 1,
+                    'databases' => 4,
+                    'schemas' => 7,
+                    'tables' => 12,
+                    'columns' => 40,
+                ],
+                'services' => [['name' => 'Lab PostgreSQL']],
+            ],
+            'payload_sha256' => hash('sha256', 'catalog-inventory'),
+            'idempotency_key' => hash('sha256', 'catalog-inventory-key'),
+            'ingested_at' => now(),
+        ]);
+
+        $this->actingAs($editor)
+            ->get(Estate::getUrl())
+            ->assertOk()
+            ->assertSee(__('pages.estate.catalog'))
+            ->assertSee(__('pages.estate.catalog_inventory_tree', ['databases' => '4', 'schemas' => '7']))
+            ->assertSee(__('pages.estate.catalog_columns_count', ['columns' => '40']))
+            ->assertSee(__('pages.estate.platforms.catalog_ready', [
+                'services' => 1,
+                'databases' => 4,
+                'schemas' => 7,
+                'tables' => '12',
+                'columns' => '40',
+            ]))
+            ->assertDontSee(__('pages.estate.catalog_not_connected'))
+            ->assertDontSee('secret-token');
+    }
+
+    #[Test]
     public function homepage_card_uses_scoped_api_metadata_without_rendering_the_token(): void
     {
         Cache::flush();

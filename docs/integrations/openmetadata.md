@@ -44,6 +44,9 @@ identity for the same collection time.
 
 The **Data posture** page shows the latest aggregate per service as ownership
 and classification coverage cards, plus the age of the oldest collection. It
+also reads the latest consolidated `catalog-inventory` record for database,
+schema, table and column counts and for catalog freshness, so it agrees with the
+command centre and Estate pages when only inventory evidence has arrived. It
 reads evidence, not the live API, so the numbers stay honest when collection
 stops.
 

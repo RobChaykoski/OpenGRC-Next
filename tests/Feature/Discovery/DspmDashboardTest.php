@@ -102,6 +102,60 @@ class DspmDashboardTest extends TestCase
     }
 
     #[Test]
+    public function the_catalog_widget_uses_the_latest_inventory_counts_when_governance_is_not_yet_available(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $source = EvidenceSource::create([
+            'name' => 'OpenMetadata',
+            'type' => EvidenceSourceType::OpenMetadata,
+            'enabled' => true,
+            'configuration' => [],
+        ]);
+
+        $payload = [
+            'source' => 'openmetadata',
+            'counts' => [
+                'databaseServices' => 2,
+                'databases' => 9,
+                'schemas' => 11,
+                'tables' => 627,
+                'columns' => 6587,
+            ],
+            'services' => [
+                ['name' => 'Analytics PostgreSQL'],
+                ['name' => 'OpenCyberRange Lab'],
+            ],
+        ];
+
+        EvidenceRecord::create([
+            'source_id' => $source->getKey(),
+            'external_id' => 'openmetadata:inventory',
+            'evidence_type' => 'catalog-inventory',
+            'status' => ControlStatus::Effective,
+            'collected_at' => now(),
+            'payload' => $payload,
+            'payload_sha256' => hash('sha256', json_encode($payload) ?: ''),
+            'idempotency_key' => Str::uuid()->toString(),
+            'ingested_at' => now(),
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(DataPosture::getUrl())
+            ->assertOk()
+            ->assertSee(__('dspm.catalog.heading'))
+            ->assertSee(__('dspm.catalog.inventory_detail', [
+                'databases' => '9',
+                'schemas' => '11',
+                'tables' => '627',
+                'columns' => '6,587',
+            ]))
+            ->assertSee(__('dspm.catalog.coverage_unknown'))
+            ->assertDontSee('Analytics PostgreSQL');
+    }
+
+    #[Test]
     public function the_catalog_widget_shows_aggregate_coverage_without_table_names(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);

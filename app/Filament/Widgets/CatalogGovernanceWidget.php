@@ -23,8 +23,12 @@ class CatalogGovernanceWidget extends BaseWidget
     protected function getStats(): array
     {
         $records = $this->latestRecords();
+        $inventory = $this->latestInventoryRecord();
+        $inventoryPayload = $inventory !== null && is_array($inventory->payload) ? $inventory->payload : [];
+        $counts = is_array($inventoryPayload['counts'] ?? null) ? $inventoryPayload['counts'] : [];
+        $inventoryServices = is_array($inventoryPayload['services'] ?? null) ? count($inventoryPayload['services']) : 0;
 
-        if ($records->isEmpty()) {
+        if ($records->isEmpty() && $inventory === null) {
             return [
                 Stat::make(__('dspm.catalog.heading'), '—')
                     ->description(__('dspm.catalog.not_configured'))
@@ -37,6 +41,7 @@ class CatalogGovernanceWidget extends BaseWidget
         $owned = 0;
         $classified = 0;
         $lastCollected = null;
+        $hasGovernance = $records->isNotEmpty();
 
         foreach ($records as $record) {
             $payload = is_array($record->payload) ? $record->payload : [];
@@ -53,8 +58,32 @@ class CatalogGovernanceWidget extends BaseWidget
             }
         }
 
-        $ownerPercent = $tables > 0 ? round($owned / $tables * 100, 1) : null;
-        $classifiedPercent = $tables > 0 ? round($classified / $tables * 100, 1) : null;
+        $serviceCount = $records->count();
+        $databases = (int) ($counts['databases'] ?? 0);
+        $schemas = (int) ($counts['schemas'] ?? 0);
+        $columns = (int) ($counts['columns'] ?? 0);
+        $inventoryTables = (int) ($counts['tables'] ?? 0);
+
+        if ($serviceCount === 0) {
+            $serviceCount = (int) ($counts['databaseServices'] ?? 0);
+            if ($serviceCount === 0) {
+                $serviceCount = $inventoryServices;
+            }
+        }
+
+        if ($tables === 0) {
+            $tables = $inventoryTables;
+        }
+
+        $inventoryCollectedAt = $inventory?->collected_at;
+        if ($inventoryCollectedAt instanceof CarbonInterface
+            && ($lastCollected === null || $inventoryCollectedAt->gt($lastCollected))) {
+            $lastCollected = $inventoryCollectedAt;
+        }
+
+        $ownerPercent = $hasGovernance && $tables > 0 ? round($owned / $tables * 100, 1) : null;
+        $classifiedPercent = $hasGovernance && $tables > 0 ? round($classified / $tables * 100, 1) : null;
+        $hasInventoryDetail = $databases > 0 || $schemas > 0 || $columns > 0;
         $staleAfter = max(1, (int) config('openmetadata.stale_after_days', 7));
 
         $coverageColor = fn (?float $value): string => match (true) {
@@ -72,8 +101,15 @@ class CatalogGovernanceWidget extends BaseWidget
         };
 
         return [
-            Stat::make(__('dspm.catalog.services'), $records->count())
-                ->description(__('dspm.catalog.services_detail', ['tables' => number_format($tables)]))
+            Stat::make(__('dspm.catalog.services'), $serviceCount)
+                ->description($hasInventoryDetail
+                    ? __('dspm.catalog.inventory_detail', [
+                        'databases' => number_format($databases),
+                        'schemas' => number_format($schemas),
+                        'tables' => number_format($tables),
+                        'columns' => number_format($columns),
+                    ])
+                    : __('dspm.catalog.services_detail', ['tables' => number_format($tables)]))
                 ->descriptionIcon('heroicon-m-circle-stack')
                 ->color('gray'),
 
@@ -81,10 +117,12 @@ class CatalogGovernanceWidget extends BaseWidget
                 __('dspm.catalog.owners'),
                 $ownerPercent === null ? '—' : $ownerPercent.'%'
             )
-                ->description(__('dspm.catalog.owners_detail', [
-                    'owned' => number_format($owned),
-                    'total' => number_format($tables),
-                ]))
+                ->description($ownerPercent === null
+                    ? __('dspm.catalog.coverage_unknown')
+                    : __('dspm.catalog.owners_detail', [
+                        'owned' => number_format($owned),
+                        'total' => number_format($tables),
+                    ]))
                 ->descriptionIcon('heroicon-m-user-circle')
                 ->color($coverageColor($ownerPercent)),
 
@@ -92,10 +130,12 @@ class CatalogGovernanceWidget extends BaseWidget
                 __('dspm.catalog.classification'),
                 $classifiedPercent === null ? '—' : $classifiedPercent.'%'
             )
-                ->description(__('dspm.catalog.classification_detail', [
-                    'classified' => number_format($classified),
-                    'total' => number_format($tables),
-                ]))
+                ->description($classifiedPercent === null
+                    ? __('dspm.catalog.coverage_unknown')
+                    : __('dspm.catalog.classification_detail', [
+                        'classified' => number_format($classified),
+                        'total' => number_format($tables),
+                    ]))
                 ->descriptionIcon('heroicon-m-tag')
                 ->color($coverageColor($classifiedPercent)),
 
@@ -124,5 +164,18 @@ class CatalogGovernanceWidget extends BaseWidget
             ->groupBy('external_id');
 
         return EvidenceRecord::query()->whereIn('id', $ids)->get();
+    }
+
+    /**
+     * The latest consolidated catalog inventory record, used for the wider
+     * entity counts and freshness shown alongside governance coverage.
+     */
+    protected function latestInventoryRecord(): ?EvidenceRecord
+    {
+        return EvidenceRecord::query()
+            ->where('evidence_type', 'catalog-inventory')
+            ->orderByDesc('collected_at')
+            ->orderByDesc('id')
+            ->first();
     }
 }
