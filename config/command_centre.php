@@ -236,6 +236,6 @@ return [
         'scanopy' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'verified-tls'],
         'vaultwarden' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'internal', 'transport' => 'verified-tls'],
         'reporting' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'internal', 'transport' => 'verified-tls'],
-        'homepage' => ['identity' => 'authentik', 'scoped_api' => false, 'secret_store' => 'openbao', 'transport' => 'verified-tls'],
+        'homepage' => ['identity' => 'authentik', 'scoped_api' => true, 'secret_store' => 'openbao', 'transport' => 'verified-tls'],
     ],
 ];

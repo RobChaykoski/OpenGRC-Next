@@ -25,6 +25,7 @@ cookie or query string is stored in the conversation log.
 | External/automation | OpenGRC | `https://opengrc.swocts.com/api/...` | Sanctum personal access tokens; scoped middleware for evidence write, stream and access decisions | `opengrc-api`, `opengrc-api-auth` |
 | Authentik | Apps | OIDC callbacks configured per provider (Forgejo, OpenGRC, OpenMetadata, GoPhish, Scanopy, etc.) | Per-app OIDC client; Client IDs are in Authentik, secrets in each app/OpenBao | `authentik-oidc`, per-app probes |
 | Prometheus blackbox | All internal APIs | Health endpoints or auth boundaries listed in `~/health-monitoring/prometheus/targets/local/api*.yml` on `opengrc-prod` | None; probes are unauthenticated and expect 200/204 or 401/403/302 | `blackbox-http-api*` |
+| Machine consumer | Homepage API | `https://homepage-api.swocts.com/api/v1/homepage/status` and `/catalog` | Bearer token in OpenBao `secret/opengrc/homepage-api`; read-only Homepage/lab-status metadata | `homepage` service probe, lab-status |
 
 Internal API probes deliberately target health endpoints or unauthenticated auth
 boundaries. A `401`/`403` from an auth boundary is a success for the probe: it
@@ -46,6 +47,7 @@ Additional internal endpoints in the probe set:
 - Scanopy: `https://scanopy.swocts.com/api/health` (verified TLS)
 - Grafana: `/api/health`
 - Wazuh: `https://wazuh-api.swocts.com/` (`401`, verified TLS via NPM; Wazuh UFW allows port 55000 only from OpenGRC `172.16.16.88` and NPM `172.16.16.11`)
+- Homepage API: `https://homepage-api.swocts.com/api/v1/homepage/status` (`401` without Bearer token; `200` with scoped token; verified TLS via NPM)
 - OPNsense: `https://opnsense.swocts.com/api/core/firmware/status` (`302` to login; verified TLS via NPM)
 - OPNsense: `https://opnsense.swocts.com/` (web console `200`; verified TLS)
 
