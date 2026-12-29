@@ -239,6 +239,13 @@ return [
         'dlp_policies_overdue' => ':count DLP policy review(s) overdue',
         'dlp_policies_detail' => 'Document DLP intent, ownership, scope and review dates so protections are governed, not just running.',
         'manage_dlp_policies' => 'Manage DLP policies',
+        'sql_review_pending' => ':count SQL database review(s) pending',
+        'sql_review_pending_detail' => 'Databases awaiting compliance review: :databases',
+        'sql_review_changed' => ':count SQL review(s) have newer catalog metadata',
+        'sql_review_changed_detail' => 'Open the review to see what changed; accepted data assets are not overwritten automatically.',
+        'sql_catalog_stale' => ':count SQL database record(s) have stale catalog metadata',
+        'sql_catalog_stale_detail' => 'Run OpenMetadata collection from the SQL compliance page or wait for the scheduled collection.',
+        'review_sql' => 'Review SQL compliance',
     ],
 
     'dlp' => [
@@ -332,6 +339,9 @@ return [
         'not_connected' => 'No OpenMetadata catalog evidence yet.',
         'not_connected_detail' => 'Configure the OpenMetadata source and run a collection to consolidate catalog services, databases, schemas, tables and ownership here.',
         'consolidated_from' => 'Consolidated from :services catalog service(s) and :databases database(s).',
+        'sql_heading' => 'SQL compliance review',
+        'sql_detail' => ':databases SQL database(s): :pending pending, :accepted accepted, :sensitive sensitive table(s) of :tables',
+        'sql_open' => 'Open SQL compliance',
     ],
 
     'conversations' => [

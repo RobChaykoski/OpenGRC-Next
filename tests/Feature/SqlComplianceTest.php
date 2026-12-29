@@ -6,6 +6,7 @@ use App\Enums\ControlStatus;
 use App\Enums\DataExposure;
 use App\Enums\EvidenceSourceType;
 use App\Enums\UserRole;
+use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\SqlCompliance;
 use App\Http\Middleware\RequireTwoFactorAuthentication;
 use App\Models\DataAsset;
@@ -165,6 +166,65 @@ class SqlComplianceTest extends TestCase
     }
 
     #[Test]
+    public function an_exact_catalog_owner_is_suggested_and_assigned_on_acceptance(): void
+    {
+        $catalogOwner = User::factory()->create([
+            'name' => 'Rob Chaykoski',
+            'email' => 'rob@swocts.com',
+            'role' => UserRole::Editor,
+        ]);
+        $reviewer = User::factory()->create(['role' => UserRole::Editor]);
+        $source = $this->source();
+        $key = $this->databaseEvidence($source, 'shop-pg', 'shop', owners: ['Rob Chaykoski']);
+
+        $this->actingAs($reviewer)
+            ->get(SqlCompliance::getUrl())
+            ->assertOk()
+            ->assertSee(__('sql_compliance.table.catalog_owner', ['owners' => 'Rob Chaykoski']))
+            ->assertSee(__('sql_compliance.table.suggested_owner', ['owner' => 'Rob Chaykoski']));
+
+        Livewire::actingAs($reviewer)
+            ->test(SqlCompliance::class)
+            ->call('accept', $key);
+
+        $this->assertSame($catalogOwner->getKey(), DataAsset::query()->sole()->owner_id);
+    }
+
+    #[Test]
+    public function a_viewer_can_export_the_review_as_csv(): void
+    {
+        $viewer = User::factory()->create(['role' => UserRole::Viewer]);
+        $source = $this->source();
+        $this->databaseEvidence($source, 'shop-pg', 'shop');
+
+        Livewire::actingAs($viewer)
+            ->test(SqlCompliance::class)
+            ->call('exportReviews')
+            ->assertFileDownloaded('sql-compliance-'.now()->format('Y-m-d').'.csv');
+    }
+
+    #[Test]
+    public function pending_sql_reviews_appear_in_the_command_centre_and_action_queue(): void
+    {
+        $editor = User::factory()->create(['role' => UserRole::Editor]);
+        $source = $this->source();
+        $this->databaseEvidence($source, 'shop-pg', 'shop');
+
+        $this->actingAs($editor)
+            ->get(Dashboard::getUrl())
+            ->assertOk()
+            ->assertSee(__('command_centre.catalog.sql_heading'))
+            ->assertSee(__('command_centre.catalog.sql_detail', [
+                'databases' => 1,
+                'pending' => 1,
+                'accepted' => 0,
+                'sensitive' => 4,
+                'tables' => 10,
+            ]))
+            ->assertSee(__('command_centre.queue.sql_review_pending', ['count' => 1]));
+    }
+
+    #[Test]
     public function a_tampered_or_stale_database_key_is_rejected_server_side(): void
     {
         $editor = User::factory()->create(['role' => UserRole::Editor]);
@@ -295,6 +355,7 @@ class SqlComplianceTest extends TestCase
         int $classified = 4,
         array $tags = ['PII.Sensitive' => 3],
         array $mapped = ['personal_information' => 3],
+        array $owners = [],
     ): string {
         $key = 'openmetadata:database:'.$service.'.'.$database;
         $payload = [
@@ -306,6 +367,7 @@ class SqlComplianceTest extends TestCase
             'columnCount' => $columns,
             'ownedTableCount' => $owned,
             'classifiedTableCount' => $classified,
+            'sensitiveTableCount' => $tags === [] ? 0 : $classified,
             'unownedTableCount' => $tables - $owned,
             'unclassifiedTableCount' => $tables - $classified,
             'ownerCoveragePercent' => $tables > 0 ? round($owned / $tables * 100, 1) : 0.0,
@@ -313,6 +375,7 @@ class SqlComplianceTest extends TestCase
             'classificationNamespaces' => ['pii'],
             'classificationTags' => $tags,
             'mappedClassifications' => $mapped,
+            'owners' => $owners,
             'paginationComplete' => true,
             'capturedAt' => now()->toIso8601ZuluString(),
         ];

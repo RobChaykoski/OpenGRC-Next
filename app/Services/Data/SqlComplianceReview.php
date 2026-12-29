@@ -43,6 +43,7 @@ final class SqlComplianceReview
         $tables = 0;
         $owned = 0;
         $classified = 0;
+        $sensitive = 0;
         $lastCollected = null;
         $pending = 0;
         $accepted = 0;
@@ -53,6 +54,7 @@ final class SqlComplianceReview
             $tables += $row['tables'];
             $owned += $row['owned'];
             $classified += $row['classified'];
+            $sensitive += $row['sensitive'];
 
             if ($row['stale']) {
                 $stale++;
@@ -81,8 +83,10 @@ final class SqlComplianceReview
                 'tables' => $tables,
                 'owned' => $owned,
                 'classified' => $classified,
+                'sensitive' => $sensitive,
                 'owner_percent' => $tables > 0 ? round($owned / $tables * 100, 1) : null,
                 'classified_percent' => $tables > 0 ? round($classified / $tables * 100, 1) : null,
+                'sensitive_percent' => $tables > 0 ? round($sensitive / $tables * 100, 1) : null,
                 'last_collected' => $lastCollected,
                 'stale_after_days' => max(1, (int) config('openmetadata.stale_after_days', 7)),
             ],
@@ -129,7 +133,7 @@ final class SqlComplianceReview
                         'tables' => $row['tables'],
                         'columns' => $row['columns'],
                     ]),
-                    'owner_id' => null,
+                    'owner_id' => $row['suggested_owner_id'] ?? null,
                     'asset_id' => null,
                     'application_id' => null,
                     'classification_id' => $suggestion['classification_id'] ?? null,
@@ -270,6 +274,7 @@ final class SqlComplianceReview
             ->get()
             ->keyBy('code');
 
+        $users = User::query()->get(['id', 'name', 'email']);
         $staleDays = max(1, (int) config('openmetadata.stale_after_days', 7));
         $rows = [];
 
@@ -295,6 +300,7 @@ final class SqlComplianceReview
                 staleDays: $staleDays,
                 decision: $decisions->get($record->external_id),
                 classifications: $classifications,
+                users: $users,
             );
         }
 
@@ -329,6 +335,7 @@ final class SqlComplianceReview
                     staleDays: $staleDays,
                     decision: $decisions->get('openmetadata:database:'.$service.'.'.$database),
                     classifications: $classifications,
+                    users: $users,
                 );
             }
         }
@@ -346,6 +353,7 @@ final class SqlComplianceReview
     /**
      * @param  array<string, mixed>  $payload
      * @param  Collection<string, DataClassification>  $classifications
+     * @param  Collection<int, User>  $users
      * @return array<string, mixed>
      */
     private function buildRow(
@@ -357,14 +365,21 @@ final class SqlComplianceReview
         int $staleDays,
         ?DataCatalogReview $decision,
         Collection $classifications,
+        Collection $users,
     ): array {
         $tables = (int) ($payload['tableCount'] ?? 0);
         $columns = (int) ($payload['columnCount'] ?? 0);
         $owned = (int) ($payload['ownedTableCount'] ?? 0);
         $classified = (int) ($payload['classifiedTableCount'] ?? 0);
+        $sensitive = (int) ($payload['sensitiveTableCount'] ?? 0);
         $schemas = (int) ($payload['schemaCount'] ?? 0);
         $tags = is_array($payload['classificationTags'] ?? null) ? $payload['classificationTags'] : [];
         $mapped = is_array($payload['mappedClassifications'] ?? null) ? $payload['mappedClassifications'] : [];
+        $catalogOwners = array_values(array_filter(
+            is_array($payload['owners'] ?? null) ? $payload['owners'] : [],
+            fn (mixed $owner): bool => is_string($owner) && trim($owner) !== '',
+        ));
+        $suggestedOwner = $this->matchOwner($catalogOwners, $users);
         $collected = $collectedAt instanceof CarbonInterface ? $collectedAt : null;
 
         $status = 'pending';
@@ -402,8 +417,10 @@ final class SqlComplianceReview
             'columns' => $columns,
             'owned' => $owned,
             'classified' => $classified,
+            'sensitive' => $sensitive,
             'owner_percent' => $tables > 0 ? round($owned / $tables * 100, 1) : null,
             'classified_percent' => $tables > 0 ? round($classified / $tables * 100, 1) : null,
+            'sensitive_percent' => $tables > 0 ? round($sensitive / $tables * 100, 1) : null,
             'classification_tags' => $tags,
             'mapped_classifications' => $mapped,
             'collected_at' => $collected,
@@ -414,8 +431,52 @@ final class SqlComplianceReview
             'data_asset_id' => $assetId,
             'data_asset_url' => $assetUrl,
             'catalog_updated_since_review' => $updatedSinceReview,
+            'catalog_owners' => $catalogOwners,
+            'suggested_owner_id' => $suggestedOwner?->getKey(),
+            'suggested_owner_name' => $suggestedOwner?->name,
             'suggestion' => $suggestion,
         ];
+    }
+
+    /**
+     * Match an OpenMetadata owner name, email or email local part to an
+     * unambiguous OpenGRC user. No fuzzy guesses: an unmatched owner stays for
+     * the reviewer to assign.
+     *
+     * @param  array<int, string>  $catalogOwners
+     * @param  Collection<int, User>  $users
+     */
+    private function matchOwner(array $catalogOwners, Collection $users): ?User
+    {
+        if ($catalogOwners === []) {
+            return null;
+        }
+
+        $matches = [];
+
+        foreach ($users as $user) {
+            $keys = array_filter([
+                strtolower(trim((string) $user->name)),
+                strtolower(trim((string) $user->email)),
+                (string) strtolower(trim((string) strtok((string) $user->email, '@'))),
+            ]);
+
+            foreach ($catalogOwners as $owner) {
+                $normalized = strtolower(trim($owner));
+
+                if ($normalized !== '' && in_array($normalized, $keys, true)) {
+                    $matches[$user->getKey()] = $user;
+                }
+            }
+        }
+
+        if (count($matches) !== 1) {
+            return null;
+        }
+
+        $match = reset($matches);
+
+        return $match instanceof User ? $match : null;
     }
 
     /**

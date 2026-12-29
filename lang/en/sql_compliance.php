@@ -23,7 +23,7 @@ return [
         'accepted' => 'Accepted',
         'accepted_detail' => 'Linked to the data asset register',
         'classification' => 'Catalog classification',
-        'classification_detail' => ':classified of :total tables classified',
+        'classification_detail' => ':classified of :total tables classified · :sensitive sensitive',
         'classification_unknown' => 'No catalog tables counted yet',
     ],
 
@@ -49,6 +49,7 @@ return [
         'clear_selection' => 'Clear selection',
         'open_asset' => 'Open data asset',
         'collect_catalog' => 'Run OpenMetadata collection',
+        'export_csv' => 'Export review CSV',
         'collect_locked' => 'Collection requires admin MFA: :reason',
         'confirm_accept_selected' => 'Accept the selected OpenMetadata suggestions and add them to the data asset register? You can edit each data asset afterwards.',
         'confirm_dismiss' => 'Dismiss this suggestion? It stays out of the data asset register.',
@@ -67,6 +68,8 @@ return [
         'actions' => 'Actions',
         'selected' => 'Select :database for bulk review',
         'stale' => 'Stale',
+        'catalog_owner' => 'Catalog owner: :owners',
+        'suggested_owner' => 'Suggested owner: :owner',
     ],
 
     'suggestion' => [

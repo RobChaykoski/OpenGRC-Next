@@ -72,6 +72,8 @@ class OpenMetadataConnector implements EvidenceConnector
                 'columns' => 0,
                 'owned' => 0,
                 'classified' => 0,
+                'sensitive' => 0,
+                'owners' => [],
                 'tags' => [],
                 'mapped' => [],
             ];
@@ -81,22 +83,42 @@ class OpenMetadataConnector implements EvidenceConnector
 
             if ($this->hasOwner($table)) {
                 $groups[$service]['owned']++;
+
+                foreach ($this->ownerNames($table) as $ownerName) {
+                    if (count($groups[$service]['owners']) < 5 && ! in_array($ownerName, $groups[$service]['owners'], true)) {
+                        $groups[$service]['owners'][] = $ownerName;
+                    }
+                }
             }
 
             $tags = $this->classificationTags($table);
-
-            if ($tags !== []) {
-                $groups[$service]['classified']++;
-            }
+            $isClassified = $tags !== [];
+            $isSensitive = false;
 
             foreach ($tags as $tag) {
                 $groups[$service]['tags'][$tag] = ($groups[$service]['tags'][$tag] ?? 0) + 1;
 
                 $mapped = $this->tagMap[$tag] ?? null;
 
+                if ($mapped === 'non_sensitive') {
+                    $groups[$service]['mapped'][$mapped] = ($groups[$service]['mapped'][$mapped] ?? 0) + 1;
+
+                    continue;
+                }
+
+                $isSensitive = true;
+
                 if ($mapped !== null) {
                     $groups[$service]['mapped'][$mapped] = ($groups[$service]['mapped'][$mapped] ?? 0) + 1;
                 }
+            }
+
+            if ($isClassified) {
+                $groups[$service]['classified']++;
+            }
+
+            if ($isSensitive) {
+                $groups[$service]['sensitive']++;
             }
 
             $database = $this->databaseName($table);
@@ -113,6 +135,8 @@ class OpenMetadataConnector implements EvidenceConnector
                     'columns' => 0,
                     'owned' => 0,
                     'classified' => 0,
+                    'sensitive' => 0,
+                    'owners' => [],
                     'tags' => [],
                     'mapped' => [],
                 ];
@@ -126,20 +150,41 @@ class OpenMetadataConnector implements EvidenceConnector
 
                 if ($this->hasOwner($table)) {
                     $databaseGroups[$databaseKey]['owned']++;
+
+                    foreach ($this->ownerNames($table) as $ownerName) {
+                        if (count($databaseGroups[$databaseKey]['owners']) < 5 && ! in_array($ownerName, $databaseGroups[$databaseKey]['owners'], true)) {
+                            $databaseGroups[$databaseKey]['owners'][] = $ownerName;
+                        }
+                    }
                 }
 
-                if ($tags !== []) {
-                    $databaseGroups[$databaseKey]['classified']++;
-                }
+                $databaseClassified = $tags !== [];
+                $databaseSensitive = false;
 
                 foreach ($tags as $tag) {
                     $databaseGroups[$databaseKey]['tags'][$tag] = ($databaseGroups[$databaseKey]['tags'][$tag] ?? 0) + 1;
 
                     $mapped = $this->tagMap[$tag] ?? null;
 
+                    if ($mapped === 'non_sensitive') {
+                        $databaseGroups[$databaseKey]['mapped'][$mapped] = ($databaseGroups[$databaseKey]['mapped'][$mapped] ?? 0) + 1;
+
+                        continue;
+                    }
+
+                    $databaseSensitive = true;
+
                     if ($mapped !== null) {
                         $databaseGroups[$databaseKey]['mapped'][$mapped] = ($databaseGroups[$databaseKey]['mapped'][$mapped] ?? 0) + 1;
                     }
+                }
+
+                if ($databaseClassified) {
+                    $databaseGroups[$databaseKey]['classified']++;
+                }
+
+                if ($databaseSensitive) {
+                    $databaseGroups[$databaseKey]['sensitive']++;
                 }
             }
         }
@@ -189,6 +234,8 @@ class OpenMetadataConnector implements EvidenceConnector
                     'columnCount' => $group['columns'],
                     'ownedTableCount' => $owned,
                     'classifiedTableCount' => $classified,
+                    'sensitiveTableCount' => (int) ($group['sensitive'] ?? 0),
+                    'owners' => array_values((array) ($group['owners'] ?? [])),
                     'unownedTableCount' => $tables - $owned,
                     'unclassifiedTableCount' => $tables - $classified,
                     'ownerCoveragePercent' => $this->percent($owned, $tables),
@@ -255,6 +302,8 @@ class OpenMetadataConnector implements EvidenceConnector
                 'columnCount' => (int) $database['columns'],
                 'ownedTableCount' => $owned,
                 'classifiedTableCount' => $classified,
+                'sensitiveTableCount' => (int) ($database['sensitive'] ?? 0),
+                'owners' => array_values((array) ($database['owners'] ?? [])),
                 'unownedTableCount' => $tables - $owned,
                 'unclassifiedTableCount' => $tables - $classified,
                 'ownerCoveragePercent' => $this->percent($owned, $tables),
@@ -607,6 +656,39 @@ class OpenMetadataConnector implements EvidenceConnector
         $owners = $table['owners'] ?? null;
 
         return is_array($owners) && $owners !== [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $table
+     * @return array<int, string>
+     */
+    protected function ownerNames(array $table): array
+    {
+        $owners = $table['owners'] ?? null;
+
+        if (! is_array($owners)) {
+            return [];
+        }
+
+        $names = [];
+
+        foreach ($owners as $owner) {
+            $name = null;
+
+            if (is_array($owner)) {
+                $name = $this->string($owner['displayName'] ?? null)
+                    ?? $this->string($owner['name'] ?? null)
+                    ?? $this->string($owner['email'] ?? null);
+            } elseif (is_string($owner)) {
+                $name = trim($owner);
+            }
+
+            if ($name !== null && $name !== '') {
+                $names[$name] = true;
+            }
+        }
+
+        return array_slice(array_keys($names), 0, 5);
     }
 
     /**

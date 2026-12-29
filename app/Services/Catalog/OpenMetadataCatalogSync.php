@@ -686,6 +686,7 @@ final class OpenMetadataCatalogSync
             $tagSensitivity = match ($tag) {
                 'PII.Sensitive' => 4,
                 'PII.NonSensitive' => 3,
+                'PII.None' => 2,
                 default => $levelSensitivity,
             };
 

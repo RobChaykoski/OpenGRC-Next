@@ -12,6 +12,9 @@
             <a href="{{ $links['data_posture'] }}" class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-white">
                 {{ __('sql_compliance.links.posture') }}
             </a>
+            <button type="button" wire:click="exportReviews" class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10 hover:text-white">
+                {{ __('sql_compliance.actions.export_csv') }}
+            </button>
         </x-grc.page-hero>
 
         <div class="flex items-start gap-3 rounded-2xl border border-sky-200 bg-sky-50/70 p-4 text-sm text-sky-900 dark:border-sky-400/20 dark:bg-sky-400/5 dark:text-sky-200">
@@ -49,7 +52,7 @@
                 :label="__('sql_compliance.stats.classification')"
                 :value="$summary['classified_percent'] === null ? '—' : $summary['classified_percent'].'%'"
                 :detail="$summary['tables'] > 0
-                    ? __('sql_compliance.stats.classification_detail', ['classified' => number_format($summary['classified']), 'total' => number_format($summary['tables'])])
+                    ? __('sql_compliance.stats.classification_detail', ['classified' => number_format($summary['classified']), 'total' => number_format($summary['tables']), 'sensitive' => number_format($summary['sensitive'])])
                     : __('sql_compliance.stats.classification_unknown')"
                 :tone="$summary['classified_percent'] !== null && $summary['classified_percent'] >= 90 ? 'success' : 'warning'"
                 icon="heroicon-o-tag"
@@ -189,6 +192,16 @@
                                         <td class="py-3 pr-3">
                                             <p class="font-medium text-gray-950 dark:text-white">{{ $row['database'] }}</p>
                                             <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ $row['service'] }}</p>
+                                            @if ($row['catalog_owners'] !== [])
+                                                <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                                                    {{ __('sql_compliance.table.catalog_owner', ['owners' => implode(', ', $row['catalog_owners'])]) }}
+                                                </p>
+                                            @endif
+                                            @if ($row['suggested_owner_name'])
+                                                <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
+                                                    {{ __('sql_compliance.table.suggested_owner', ['owner' => $row['suggested_owner_name']]) }}
+                                                </p>
+                                            @endif
                                             @if ($row['stale'])
                                                 <x-filament::badge color="warning" class="mt-1">{{ __('sql_compliance.table.stale') }}</x-filament::badge>
                                             @endif

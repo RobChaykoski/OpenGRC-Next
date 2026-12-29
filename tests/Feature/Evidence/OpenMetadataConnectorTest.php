@@ -115,10 +115,40 @@ class OpenMetadataConnectorTest extends TestCase
         $this->assertSame(4, $database->payload['columnCount']);
         $this->assertSame(1, $database->payload['ownedTableCount']);
         $this->assertSame(1, $database->payload['classifiedTableCount']);
+        $this->assertSame(1, $database->payload['sensitiveTableCount']);
         $this->assertSame(['PII.Sensitive' => 1], $database->payload['classificationTags']);
         $this->assertSame(['personal_information' => 1], $database->payload['mappedClassifications']);
+        $this->assertSame(['Data Team'], $database->payload['owners']);
         $this->assertArrayNotHasKey('rows', $database->payload);
         $this->assertArrayNotHasKey('columns', $database->payload);
+    }
+
+    #[Test]
+    public function pii_none_is_classified_as_non_sensitive_without_counting_as_sensitive(): void
+    {
+        config(['openmetadata.tag_map' => [
+            'PII.Sensitive' => 'personal_information',
+            'PII.NonSensitive' => 'personal_information',
+            'PII.None' => 'non_sensitive',
+        ]]);
+
+        Http::fake([
+            'https://openmetadata.test/api/v1/tables*' => Http::response([
+                'data' => [
+                    $this->table('analytics.public_catalog', [['name' => 'Data Team']], ['PII.None']),
+                ],
+                'paging' => ['total' => 1],
+            ]),
+        ]);
+
+        $records = iterator_to_array(app(OpenMetadataConnector::class)->collect($this->source()));
+        $governance = collect($records)->firstWhere('evidenceType', OpenMetadataConnector::EVIDENCE_TYPE);
+
+        $this->assertNotNull($governance);
+        $this->assertSame(1, $governance->payload['classifiedTableCount']);
+        $this->assertSame(0, $governance->payload['sensitiveTableCount']);
+        $this->assertSame(['non_sensitive' => 1], $governance->payload['mappedClassifications']);
+        $this->assertSame(['PII.None' => 1], $governance->payload['classificationTags']);
     }
 
     #[Test]

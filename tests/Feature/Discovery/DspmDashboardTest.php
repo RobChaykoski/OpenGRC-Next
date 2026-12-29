@@ -44,7 +44,9 @@ class DspmDashboardTest extends TestCase
             ->assertSee(__('dspm.metrics.coverage'))
             ->assertSee(__('dspm.metrics.freshness'))
             ->assertSee(__('dspm.catalog.heading'))
-            ->assertSee(__('dspm.catalog.not_configured'));
+            ->assertSee(__('dspm.catalog.not_configured'))
+            ->assertSee(__('dspm.sql.heading'))
+            ->assertSee(__('dspm.sql.not_configured'));
     }
 
     #[Test]

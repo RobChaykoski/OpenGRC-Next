@@ -780,6 +780,10 @@
         {
             "name": "2026_12_28_250000_create_data_catalog_reviews_table",
             "sha256": "8d21190a5aeb71a73054dfec7eb977836d116ce19d62ff43e08f7595a6d06807"
+        },
+        {
+            "name": "2026_12_28_260000_add_non_sensitive_data_classification",
+            "sha256": "9553de905af14303f2b5f013aad29b9c136e2a7cbbc182e2dbc294eabc491a43"
         }
     ]
 }

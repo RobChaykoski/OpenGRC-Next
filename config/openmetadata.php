@@ -28,6 +28,7 @@ return [
     'tag_map' => [
         'PII.Sensitive' => 'personal_information',
         'PII.NonSensitive' => 'personal_information',
+        'PII.None' => 'non_sensitive',
     ],
 
     /*
@@ -46,6 +47,11 @@ return [
             'classification' => 'personal_information',
             'sensitivity' => 3,
             'data_types' => ['pii'],
+        ],
+        'PII.None' => [
+            'classification' => 'non_sensitive',
+            'sensitivity' => 2,
+            'data_types' => [],
         ],
     ],
 

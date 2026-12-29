@@ -29,6 +29,7 @@ return [
     */
     'common' => [
         ['code' => 'personal_information', 'label' => 'Personal Information', 'level' => 'confidential', 'description' => 'Information about an identifiable individual.'],
+        ['code' => 'non_sensitive', 'label' => 'Non-sensitive', 'level' => 'internal', 'description' => 'Explicitly assessed as containing no sensitive or personal data.'],
         ['code' => 'pii', 'label' => 'Personally Identifiable Information (PII)', 'level' => 'confidential', 'description' => 'Identifiers that can single out a person.'],
         ['code' => 'confidential_business', 'label' => 'Confidential Business Information', 'level' => 'confidential', 'description' => 'Commercial terms, plans, or internal analysis.'],
         ['code' => 'intellectual_property', 'label' => 'Intellectual Property', 'level' => 'confidential', 'description' => 'Source code, designs, research, or trade secrets.'],

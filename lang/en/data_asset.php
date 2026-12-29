@@ -88,6 +88,7 @@ return [
     ],
     'table' => [
         'code' => 'Code',
+        'scope' => 'Scope',
         'name' => 'Name',
         'owner' => 'Owner',
         'classification' => 'Classification',
@@ -95,6 +96,25 @@ return [
         'exposure' => 'Exposure',
         'risk' => 'Data risk',
         'updated' => 'Updated',
+    ],
+    'scope' => [
+        'catalog' => 'OpenMetadata table',
+        'sql' => 'SQL compliance database',
+        'manual' => 'Manual register',
+    ],
+    'filters' => [
+        'scope' => 'Register scope',
+        'unowned' => 'Missing owner',
+        'unclassified' => 'Missing classification',
+        'missing_criticality' => 'Missing criticality',
+    ],
+    'actions' => [
+        'assign_owner' => 'Assign owner',
+        'assign_classification' => 'Assign classification',
+        'set_criticality' => 'Set business criticality',
+        'set_exposure' => 'Set exposure',
+        'set_regimes' => 'Set regulatory regimes',
+        'export_selected' => 'Export selected',
     ],
     'risk' => [
         'unknown' => 'Unknown',

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
@@ -123,6 +124,72 @@ class SqlCompliance extends Page
                 'data_posture' => DataPosture::getUrl(),
             ],
         ];
+    }
+
+    public function exportReviews(): StreamedResponse
+    {
+        $rows = app(SqlComplianceReview::class)->overview()['rows'];
+        $handle = fopen('php://temp', 'r+');
+
+        if ($handle === false) {
+            throw new RuntimeException(__('sql_compliance.notifications.collection_failed'));
+        }
+
+        fputcsv($handle, [
+            'Service',
+            'Database',
+            'Review status',
+            'Schemas',
+            'Tables',
+            'Columns',
+            'Sensitive tables',
+            'Owner coverage %',
+            'Classification coverage %',
+            'Suggested classification',
+            'Suggested sensitivity',
+            'Suggested data types',
+            'Rationale',
+            'Reviewer',
+            'Reviewed at',
+            'Catalog collected at',
+            'Catalog updated since review',
+        ]);
+
+        foreach ($rows as $row) {
+            $suggestion = $row['suggestion'];
+
+            fputcsv($handle, [
+                $this->csvCell($row['service']),
+                $this->csvCell($row['database']),
+                $this->csvCell($row['status']),
+                $row['schemas'],
+                $row['tables'],
+                $row['columns'],
+                $row['sensitive'],
+                $row['owner_percent'] ?? '',
+                $row['classified_percent'] ?? '',
+                $this->csvCell($suggestion['classification_label'] ?? ''),
+                $this->csvCell($suggestion['sensitivity_label'] ?? ''),
+                $this->csvCell(implode('; ', $suggestion['data_type_labels'] ?? [])),
+                $this->csvCell(implode('; ', $suggestion['rationale'] ?? [])),
+                $this->csvCell($row['reviewed_by'] ?? ''),
+                $row['reviewed_at']?->toIso8601String() ?? '',
+                $row['collected_at']?->toIso8601String() ?? '',
+                $row['catalog_updated_since_review'] ? 'yes' : 'no',
+            ]);
+        }
+
+        rewind($handle);
+        $csv = (string) stream_get_contents($handle);
+        fclose($handle);
+
+        return response()->streamDownload(
+            function () use ($csv): void {
+                echo $csv;
+            },
+            'sql-compliance-'.now()->format('Y-m-d').'.csv',
+            ['Content-Type' => 'text/csv; charset=UTF-8'],
+        );
     }
 
     public function collectCatalog(): void
@@ -310,6 +377,15 @@ class SqlCompliance extends Page
         );
 
         return $user;
+    }
+
+    private function csvCell(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@'], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 
     private function recordAction(User $user, string $action, string $outcome, string $detail): void

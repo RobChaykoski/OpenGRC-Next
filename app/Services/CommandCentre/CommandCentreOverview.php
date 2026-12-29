@@ -10,6 +10,7 @@ use App\Filament\Pages\DataPosture;
 use App\Filament\Pages\DlpQuality;
 use App\Filament\Pages\Estate;
 use App\Filament\Pages\FrameworkMatrix;
+use App\Filament\Pages\SqlCompliance;
 use App\Filament\Resources\EvidenceRecordResource;
 use App\Filament\Resources\FindingResource;
 use App\Filament\Resources\NonHumanIdentityResource;
@@ -25,6 +26,7 @@ use App\Models\Finding;
 use App\Models\NonHumanIdentity;
 use App\Models\ServiceStatusSnapshot;
 use App\Models\User;
+use App\Services\Data\SqlComplianceReview;
 use App\Services\Dlp\DlpQualityMetrics;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -51,6 +53,7 @@ final class CommandCentreOverview
         $services = $this->services($user);
         $conversations = $this->conversations();
         $catalog = $this->catalog();
+        $sqlCompliance = $this->sqlCompliance();
         $posture = $this->posture();
         $dlp = $this->dlp($user);
         $policy = $this->policy($user, $services);
@@ -60,16 +63,18 @@ final class CommandCentreOverview
             'services' => $services,
             'conversations' => $conversations,
             'catalog' => $catalog,
+            'sql_compliance' => $sqlCompliance,
             'posture' => $posture,
             'dlp' => $dlp,
             'policy' => $policy,
             'zero_trust' => $zeroTrust,
-            'queue' => $this->actionQueue($services, $conversations, $catalog, $posture, $zeroTrust, $dlp),
+            'queue' => $this->actionQueue($services, $conversations, $catalog, $sqlCompliance, $posture, $zeroTrust, $dlp),
             'recent_actions' => $this->recentActions($user),
             'links' => [
                 'estate' => Estate::getUrl(),
                 'api_conversations' => ApiConversations::getUrl(),
                 'data_posture' => DataPosture::getUrl(),
+                'sql_compliance' => SqlCompliance::getUrl(),
                 'evidence_records' => EvidenceRecordResource::getUrl(),
                 'findings' => FindingResource::getUrl(),
                 'identities' => NonHumanIdentityResource::getUrl(),
@@ -287,8 +292,12 @@ final class CommandCentreOverview
         arsort($topTags);
         arsort($mapped);
 
+        $hasDatabaseEvidence = EvidenceRecord::query()
+            ->where('evidence_type', 'catalog-database')
+            ->exists();
+
         return [
-            'configured' => $governance->isNotEmpty() || $inventoryRecord !== null,
+            'configured' => $governance->isNotEmpty() || $inventoryRecord !== null || $hasDatabaseEvidence,
             'inventory' => [
                 'database_services' => (int) ($counts['databaseServices'] ?? count($sources)),
                 'databases' => (int) ($counts['databases'] ?? count($databases)),
@@ -319,6 +328,22 @@ final class CommandCentreOverview
             'last_collected' => $lastCollected,
             'stale' => $lastCollected === null || $lastCollected->lt(now()->subDays(2)),
             'openmetadata_url' => $this->openMetadataUrl(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function sqlCompliance(): array
+    {
+        $overview = app(SqlComplianceReview::class)->overview();
+        $rows = collect($overview['rows']);
+
+        return [
+            'summary' => $overview['summary'],
+            'pending_databases' => $rows->where('status', 'pending')->pluck('database')->take(6)->values()->all(),
+            'changed_count' => $rows->where('catalog_updated_since_review', true)->count(),
+            'url' => SqlCompliance::getUrl(),
         ];
     }
 
@@ -426,12 +451,13 @@ final class CommandCentreOverview
      * @param  array<int, array<string, mixed>>  $services
      * @param  array<string, mixed>  $conversations
      * @param  array<string, mixed>  $catalog
+     * @param  array<string, mixed>  $sqlCompliance
      * @param  array<string, mixed>  $posture
      * @param  array<string, mixed>  $zeroTrust
      * @param  array<string, mixed>  $dlp
      * @return array<int, array<string, mixed>>
      */
-    private function actionQueue(array $services, array $conversations, array $catalog, array $posture, array $zeroTrust, array $dlp): array
+    private function actionQueue(array $services, array $conversations, array $catalog, array $sqlCompliance, array $posture, array $zeroTrust, array $dlp): array
     {
         $items = [];
 
@@ -527,6 +553,38 @@ final class CommandCentreOverview
                 'detail' => __('command_centre.queue.catalog_gaps_detail'),
                 'url' => DataPosture::getUrl(),
                 'label' => __('command_centre.queue.view_catalog'),
+            ];
+        }
+
+        if ((int) ($sqlCompliance['summary']['pending'] ?? 0) > 0) {
+            $items[] = [
+                'severity' => 'warning',
+                'title' => __('command_centre.queue.sql_review_pending', ['count' => $sqlCompliance['summary']['pending']]),
+                'detail' => __('command_centre.queue.sql_review_pending_detail', [
+                    'databases' => implode(', ', $sqlCompliance['pending_databases'] ?? []),
+                ]),
+                'url' => $sqlCompliance['url'],
+                'label' => __('command_centre.queue.review_sql'),
+            ];
+        }
+
+        if ((int) ($sqlCompliance['changed_count'] ?? 0) > 0) {
+            $items[] = [
+                'severity' => 'info',
+                'title' => __('command_centre.queue.sql_review_changed', ['count' => $sqlCompliance['changed_count']]),
+                'detail' => __('command_centre.queue.sql_review_changed_detail'),
+                'url' => $sqlCompliance['url'],
+                'label' => __('command_centre.queue.review_sql'),
+            ];
+        }
+
+        if ((int) ($sqlCompliance['summary']['stale'] ?? 0) > 0) {
+            $items[] = [
+                'severity' => 'warning',
+                'title' => __('command_centre.queue.sql_catalog_stale', ['count' => $sqlCompliance['summary']['stale']]),
+                'detail' => __('command_centre.queue.sql_catalog_stale_detail'),
+                'url' => $sqlCompliance['url'],
+                'label' => __('command_centre.queue.review_sql'),
             ];
         }
 

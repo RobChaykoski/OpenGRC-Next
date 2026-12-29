@@ -122,6 +122,20 @@ return [
         'not_configured' => 'No catalog evidence yet. Configure an OpenMetadata source and run collection.',
     ],
 
+    'sql' => [
+        'heading' => 'SQL compliance review',
+        'description' => 'Database metadata from OpenMetadata with tag-derived classification suggestions. OpenGRC records review decisions; it never connects to or manages SQL databases.',
+        'databases' => 'SQL databases',
+        'databases_detail' => ':pending pending · :accepted accepted',
+        'pending' => 'Needs review',
+        'pending_detail' => ':stale stale · :dismissed dismissed',
+        'accepted' => 'Accepted',
+        'accepted_detail' => 'Linked to the data asset register',
+        'classification' => 'Catalog classification',
+        'classification_detail' => ':classified of :total tables classified · :sensitive sensitive',
+        'not_configured' => 'No SQL database metadata yet. Run an OpenMetadata collection.',
+    ],
+
     'dlp' => [
         'blocked' => 'Blocked (7 days)',
         'blocked_description' => 'Policy stopped the action',

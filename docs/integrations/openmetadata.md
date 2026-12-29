@@ -49,6 +49,10 @@ database from the table's `database` and `databaseSchema` references:
 
 - external id `openmetadata:database:<service>.<database>`;
 - database-level table, column, schema, ownership and classification counts;
+- `sensitiveTableCount` separate from total classified tables: `PII.None`
+  maps to the explicit `non_sensitive` classification with sensitivity 2 and is
+  not counted as a sensitive table;
+- bounded catalog owner names (up to five per database) for owner suggestion;
 - classification tags and mapped OpenGRC classifications;
 - no table names, column values, sample rows or database credentials.
 
@@ -65,12 +69,24 @@ The page is a compliance review workflow, not a database manager:
 - dismissing records why the database stays out of the register;
 - every decision is stored in `data_catalog_reviews` with reviewer, timestamp
   and a metadata-only suggestion snapshot;
+- catalog owner names are shown and an unambiguous exact match to an OpenGRC
+  user (name, email or email local part) is suggested and assigned on
+  acceptance; unmatched owners remain for the reviewer;
 - if new catalog evidence arrives after a decision, the row flags
   **Catalog updated after review** rather than silently overwriting the
   reviewer's choice;
-- viewers can read the page and suggestions but cannot accept or dismiss;
+- viewers can read the page, export the review CSV and see suggestions but
+  cannot accept or dismiss;
 - admins with confirmed MFA can run **Run OpenMetadata collection** from the page
-  header; the action uses the command-centre policy, throttle and audit log.
+  header; the action uses the command-centre policy, throttle and audit log;
+- pending, stale and changed SQL reviews appear in the command-centre catalog
+  card and action queue, and the Data posture page includes SQL review status
+  and sensitive-table counts.
+
+The **Data assets** register adds a scope column (`OpenMetadata table`,
+`SQL compliance database`, `Manual register`), scope/owner/classification/
+missing-governance filters, CSV export, and bulk actions to assign an owner,
+classification, criticality, exposure and regulatory regimes.
 
 OpenGRC never accepts SQL credentials and never connects to, queries or manages
 the database. If no per-database evidence exists yet, the page falls back to the

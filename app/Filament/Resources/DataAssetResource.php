@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Enums\DataExposure;
+use App\Filament\Exports\DataAssetExporter;
 use App\Filament\Resources\DataAssetResource\Pages\CreateDataAsset;
 use App\Filament\Resources\DataAssetResource\Pages\EditDataAsset;
 use App\Filament\Resources\DataAssetResource\Pages\ListDataAssets;
@@ -11,10 +12,13 @@ use App\Models\DataAsset;
 use App\Services\Data\DataAssetRisk;
 use BackedEnum;
 use Carbon\CarbonImmutable;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ExportAction;
+use Filament\Actions\ExportBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -28,9 +32,11 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The dataset register behind the data map and the risk-first dashboard.
@@ -324,6 +330,14 @@ class DataAssetResource extends Resource
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('scope')
+                    ->label(__('data_asset.table.scope'))
+                    ->badge()
+                    ->state(fn (DataAsset $record): string => self::scopeLabel($record))
+                    ->color(fn (DataAsset $record): string => self::scopeColor($record))
+                    ->searchable(false)
+                    ->sortable(false),
+
                 TextColumn::make('name')
                     ->label(__('data_asset.table.name'))
                     ->searchable()
@@ -365,14 +379,66 @@ class DataAssetResource extends Resource
                     ->sortable(),
             ])
             ->filters([
+                SelectFilter::make('owner_id')
+                    ->label(__('data_asset.fields.owner'))
+                    ->relationship('owner', 'name')
+                    ->searchable()
+                    ->preload(),
+
+                SelectFilter::make('classification_id')
+                    ->label(__('data_asset.fields.classification'))
+                    ->relationship('classification', 'label')
+                    ->searchable()
+                    ->preload(),
+
                 SelectFilter::make('exposure')
                     ->label(__('data_asset.fields.exposure'))
                     ->options(collect(DataExposure::cases())->mapWithKeys(
                         fn (DataExposure $case): array => [$case->value => $case->getLabel()],
                     )),
 
+                Filter::make('scope')
+                    ->label(__('data_asset.filters.scope'))
+                    ->form([
+                        Select::make('kind')
+                            ->label(__('data_asset.filters.scope'))
+                            ->options([
+                                'catalog' => __('data_asset.scope.catalog'),
+                                'sql' => __('data_asset.scope.sql'),
+                                'manual' => __('data_asset.scope.manual'),
+                            ]),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return match ($data['kind'] ?? null) {
+                            'catalog' => $query->where('code', 'like', 'OM-%'),
+                            'sql' => $query->where('code', 'like', 'SQL-%'),
+                            'manual' => $query->where('code', 'not like', 'OM-%')->where('code', 'not like', 'SQL-%'),
+                            default => $query,
+                        };
+                    }),
+
+                Filter::make('unowned')
+                    ->label(__('data_asset.filters.unowned'))
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query->whereNull('owner_id')),
+
+                Filter::make('unclassified')
+                    ->label(__('data_asset.filters.unclassified'))
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query->whereNull('classification_id')),
+
+                Filter::make('missing_criticality')
+                    ->label(__('data_asset.filters.missing_criticality'))
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query->whereNull('business_criticality')),
+
                 TernaryFilter::make('is_active')
                     ->label(__('data_asset.fields.is_active')),
+            ])
+            ->headerActions([
+                ExportAction::make()
+                    ->exporter(DataAssetExporter::class)
+                    ->icon('heroicon-o-arrow-down-tray'),
             ])
             ->recordActions([
                 ViewAction::make(),
@@ -381,6 +447,93 @@ class DataAssetResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    BulkAction::make('assignOwner')
+                        ->label(__('data_asset.actions.assign_owner'))
+                        ->icon('heroicon-o-user')
+                        ->authorize(fn (): bool => auth()->user()?->can('create', DataAsset::class) ?? false)
+                        ->form([
+                            Select::make('owner_id')
+                                ->label(__('data_asset.fields.owner'))
+                                ->relationship('owner', 'name')
+                                ->searchable()
+                                ->preload()
+                                ->required(),
+                        ])
+                        ->action(function ($records, array $data): void {
+                            $records->each->update(['owner_id' => $data['owner_id']]);
+                        })
+                        ->deselectRecordsAfterCompletion(),
+
+                    BulkAction::make('assignClassification')
+                        ->label(__('data_asset.actions.assign_classification'))
+                        ->icon('heroicon-o-tag')
+                        ->authorize(fn (): bool => auth()->user()?->can('create', DataAsset::class) ?? false)
+                        ->form([
+                            Select::make('classification_id')
+                                ->label(__('data_asset.fields.classification'))
+                                ->relationship('classification', 'label')
+                                ->searchable()
+                                ->preload()
+                                ->required(),
+                        ])
+                        ->action(function ($records, array $data): void {
+                            $records->each->update(['classification_id' => $data['classification_id']]);
+                        })
+                        ->deselectRecordsAfterCompletion(),
+
+                    BulkAction::make('setBusinessCriticality')
+                        ->label(__('data_asset.actions.set_criticality'))
+                        ->icon('heroicon-o-fire')
+                        ->authorize(fn (): bool => auth()->user()?->can('create', DataAsset::class) ?? false)
+                        ->form([
+                            Select::make('business_criticality')
+                                ->label(__('data_asset.fields.business_criticality'))
+                                ->options(__('data_asset.criticality'))
+                                ->required(),
+                        ])
+                        ->action(function ($records, array $data): void {
+                            $records->each->update(['business_criticality' => $data['business_criticality']]);
+                        })
+                        ->deselectRecordsAfterCompletion(),
+
+                    BulkAction::make('setExposure')
+                        ->label(__('data_asset.actions.set_exposure'))
+                        ->icon('heroicon-o-eye')
+                        ->authorize(fn (): bool => auth()->user()?->can('create', DataAsset::class) ?? false)
+                        ->form([
+                            Select::make('exposure')
+                                ->label(__('data_asset.fields.exposure'))
+                                ->options(collect(DataExposure::cases())->mapWithKeys(
+                                    fn (DataExposure $case): array => [$case->value => $case->getLabel()],
+                                ))
+                                ->required(),
+                        ])
+                        ->action(function ($records, array $data): void {
+                            $records->each->update(['exposure' => $data['exposure']]);
+                        })
+                        ->deselectRecordsAfterCompletion(),
+
+                    BulkAction::make('setRegulatoryRegimes')
+                        ->label(__('data_asset.actions.set_regimes'))
+                        ->icon('heroicon-o-scale')
+                        ->authorize(fn (): bool => auth()->user()?->can('create', DataAsset::class) ?? false)
+                        ->form([
+                            Select::make('regulatory_regimes')
+                                ->label(__('data_asset.fields.regulatory_regimes'))
+                                ->options(__('data_asset.regimes'))
+                                ->multiple()
+                                ->required(),
+                        ])
+                        ->action(function ($records, array $data): void {
+                            $records->each->update(['regulatory_regimes' => $data['regulatory_regimes']]);
+                        })
+                        ->deselectRecordsAfterCompletion(),
+
+                    ExportBulkAction::make()
+                        ->exporter(DataAssetExporter::class)
+                        ->label(__('data_asset.actions.export_selected'))
+                        ->icon('heroicon-o-arrow-down-tray'),
+
                     DeleteBulkAction::make(),
                 ]),
             ])
@@ -404,6 +557,24 @@ class DataAssetResource extends Resource
     private static function risk(DataAsset $record, bool $withControls = true): array
     {
         return app(DataAssetRisk::class)->evaluate($record, $withControls);
+    }
+
+    private static function scopeLabel(DataAsset $record): string
+    {
+        return match (true) {
+            str_starts_with((string) $record->code, 'OM-') => __('data_asset.scope.catalog'),
+            str_starts_with((string) $record->code, 'SQL-') => __('data_asset.scope.sql'),
+            default => __('data_asset.scope.manual'),
+        };
+    }
+
+    private static function scopeColor(DataAsset $record): string
+    {
+        return match (true) {
+            str_starts_with((string) $record->code, 'OM-') => 'info',
+            str_starts_with((string) $record->code, 'SQL-') => 'success',
+            default => 'gray',
+        };
     }
 
     private static function riskLabel(DataAsset $record): string

@@ -3,6 +3,7 @@
     $services = $cc['services'];
     $conversations = $cc['conversations'];
     $catalog = $cc['catalog'];
+    $sqlCompliance = $cc['sql_compliance'] ?? ['summary' => [], 'url' => $cc['links']['sql_compliance'] ?? null];
     $posture = $cc['posture'];
     $dlp = $cc['dlp'];
     $policy = $cc['policy'];
@@ -500,6 +501,28 @@
                     <p class="mt-1 text-lg font-semibold tabular-nums text-gray-950 dark:text-white">{{ $catalog['inventory']['topics'] }} / {{ $catalog['inventory']['domains'] }}</p>
                 </div>
             </div>
+
+            @if (($sqlCompliance['summary']['databases'] ?? 0) > 0)
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 dark:border-white/10 dark:bg-white/5">
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-gray-900 dark:text-white">{{ __('command_centre.catalog.sql_heading') }}</p>
+                        <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">
+                            {{ __('command_centre.catalog.sql_detail', [
+                                'databases' => $sqlCompliance['summary']['databases'] ?? 0,
+                                'pending' => $sqlCompliance['summary']['pending'] ?? 0,
+                                'accepted' => $sqlCompliance['summary']['accepted'] ?? 0,
+                                'sensitive' => $sqlCompliance['summary']['sensitive'] ?? 0,
+                                'tables' => $sqlCompliance['summary']['tables'] ?? 0,
+                            ]) }}
+                        </p>
+                    </div>
+                    @if ($sqlCompliance['url'])
+                        <a href="{{ $sqlCompliance['url'] }}" class="shrink-0 text-xs font-semibold text-primary-600 hover:text-primary-500 dark:text-primary-400">
+                            {{ __('command_centre.catalog.sql_open') }} &rarr;
+                        </a>
+                    @endif
+                </div>
+            @endif
 
             <div class="mt-4 grid gap-4 lg:grid-cols-2">
                 <div>
