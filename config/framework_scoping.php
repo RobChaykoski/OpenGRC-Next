@@ -79,7 +79,7 @@ return [
             'regions' => [], 'industries' => ['government', 'critical_infrastructure', 'technology'], 'labels' => [],
             'rationale' => 'A control catalogue for organisations that need a broad, testable control set.',
             'drivers' => ['Regulatory', 'Contractual'], 'documents' => ['Information Security Policy', 'Access Control Standard', 'Incident Response Plan'],
-            'controls' => ['CTRL-GOV-001', 'CTRL-RISK-001', 'CTRL-ASSET-001', 'CTRL-ACCESS-001', 'CTRL-ACCESS-002', 'CTRL-ACCESS-003', 'CTRL-VULN-001', 'CTRL-LOG-001', 'CTRL-IR-001', 'CTRL-CRYPTO-001', 'CTRL-NET-001', 'CTRL-NET-002', 'CTRL-NET-003', 'CTRL-NET-004'],
+            'controls' => ['CTRL-GOV-001', 'CTRL-RISK-001', 'CTRL-ASSET-001', 'CTRL-ACCESS-001', 'CTRL-ACCESS-002', 'CTRL-ACCESS-003', 'CTRL-VULN-001', 'CTRL-LOG-001', 'CTRL-IR-001', 'CTRL-TRAIN-001', 'CTRL-BCP-001', 'CTRL-SDLC-001', 'CTRL-CRYPTO-001', 'CTRL-NET-001', 'CTRL-NET-002', 'CTRL-NET-003', 'CTRL-NET-004'],
         ],
         'cis_v8' => [
             'name' => 'CIS Critical Security Controls v8', 'category' => 'Cybersecurity', 'priority' => 1,
