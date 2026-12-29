@@ -54,6 +54,7 @@ return [
         'trend' => ':change over :days days',
         'no_trend' => 'No trend yet — the daily snapshot builds it.',
         'weight' => ':weight% weight',
+        'failing' => ':count outcome(s) have a failing validation. The score measures review and evidence coverage, not operating effectiveness.',
         'help' => 'A weighted view of reviewed links and evidence quality. It is not a compliance percentage; read the components before acting on it.',
         'unavailable' => 'No score yet — this framework has no outcomes in the catalogue.',
         'components' => [

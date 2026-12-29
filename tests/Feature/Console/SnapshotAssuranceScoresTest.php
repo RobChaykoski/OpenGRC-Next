@@ -28,6 +28,7 @@ class SnapshotAssuranceScoresTest extends TestCase
         $this->assertSame(now()->toDateString(), $snapshot->snapshot_date->toDateString());
         $this->assertSame(25, $snapshot->score);
         $this->assertSame(1, $snapshot->counts['reviewed']);
+        $this->assertArrayHasKey('failing', $snapshot->counts);
         $this->assertArrayHasKey('quality', $snapshot->components);
     }
 

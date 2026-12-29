@@ -53,6 +53,7 @@ return [
         'trend' => ':change sur :days jours',
         'no_trend' => 'Pas encore de tendance — l\'instantané quotidien la construit.',
         'weight' => ':weight% du poids',
+        'failing' => ':count résultat(s) ont une validation en échec. Le score mesure la revue et la couverture des preuves, pas l\'efficacité opérationnelle.',
         'help' => 'Une vue pondérée des liens revus et de la qualité des preuves. Ce n\'est pas un pourcentage de conformité ; lisez les composantes avant d\'agir.',
         'unavailable' => 'Pas encore de score — ce référentiel n\'a aucun résultat dans le catalogue.',
         'components' => [

@@ -36,7 +36,7 @@
                     :label="__('assurance.score.total')"
                     :value="$score['score'].'/100'"
                     :detail="__('assurance.score.counts', ['reviewed' => $score['counts']['reviewed'], 'outcomes' => $score['outcomes']])"
-                    :tone="$score['score'] >= 80 ? 'success' : ($score['score'] >= 60 ? 'warning' : 'danger')"
+                    :tone="($score['counts']['failing'] ?? 0) > 0 ? 'danger' : ($score['score'] >= 80 ? 'success' : ($score['score'] >= 60 ? 'warning' : 'danger'))"
                     icon="heroicon-o-shield-check"
                 />
 
@@ -48,6 +48,12 @@
                     />
                 @endforeach
             </div>
+
+            @if (($score['counts']['failing'] ?? 0) > 0)
+                <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">
+                    {{ __('assurance.score.failing', ['count' => $score['counts']['failing']]) }}
+                </div>
+            @endif
 
             <p class="text-xs leading-5 text-gray-500 dark:text-gray-400">
                 {{ __('assurance.score.help') }}

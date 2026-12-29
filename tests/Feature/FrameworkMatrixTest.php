@@ -140,7 +140,8 @@ class FrameworkMatrixTest extends TestCase
         Livewire::actingAs(User::factory()->create(['role' => UserRole::Viewer]))
             ->test(FrameworkMatrix::class)
             ->assertSee(__('assurance.status.evidence_stale'))
-            ->assertSee(__('assurance.status.validation_failing'));
+            ->assertSee(__('assurance.status.validation_failing'))
+            ->assertSee(__('assurance.score.failing', ['count' => 1]));
     }
 
     #[Test]

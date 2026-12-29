@@ -75,16 +75,24 @@ The score is framework-specific and has no cross-framework total. A framework
 with no outcomes has no score. **It is not a compliance percentage**: read the
 components before acting on it.
 
+The score also reports `failing`, the number of required outcomes whose current
+validation status is failed. When it is non-zero the page shows a failing
+warning and uses a danger tone for the score card or dashboard ring. The score
+itself keeps the confidence basis above (a failed rule is still a high-confidence
+measurement); it does not become a pass result. See ADR 0074.
+
 ### Trend
 
 ```bash
 php artisan opengrc:assurance:snapshot
 ```
 
-Stores one row per framework per day, including the components and counts.
-Running it twice on the same day updates that day's row rather than duplicating
-it. It is scheduled daily at 06:15. The page shows a 30-day delta once at least
-two snapshots exist; before that it says so instead of inventing history.
+Stores one row per framework per day, including the components and counts
+(including `failing`). Running it twice on the same day updates that day's row
+rather than duplicating it. Older snapshots without `counts.failing` treat it
+as unknown/zero; do not back-date a failure into history. It is scheduled daily
+at 06:15. The page shows a 30-day delta once at least two snapshots exist;
+before that it says so instead of inventing history.
 
 ## Gaps filter
 

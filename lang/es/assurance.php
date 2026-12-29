@@ -53,6 +53,7 @@ return [
         'trend' => ':change en :days días',
         'no_trend' => 'Aún no hay tendencia: la instantánea diaria la construye.',
         'weight' => ':weight% de peso',
+        'failing' => ':count resultado(s) tienen una validacion fallida. La puntuacion mide revision y cobertura de evidencia, no eficacia operativa.',
         'help' => 'Una vista ponderada de los vínculos revisados y la calidad de la evidencia. No es un porcentaje de cumplimiento; lea los componentes antes de actuar.',
         'unavailable' => 'Aún no hay puntuación: este marco no tiene resultados en el catálogo.',
         'components' => [

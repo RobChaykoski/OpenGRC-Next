@@ -95,3 +95,4 @@ What gets easier, what gets harder, and what we accept as debt.
 | [0071](0071-opnsense-reporting-service.md) | OPNsense reporting is a separate rendering service | accepted |
 | [0072](0072-evidence-provenance-model.md) | Evidence is the centre: provenance, artifacts and reproducible assessment | accepted |
 | [0073](0073-evidence-connector-runtime-secrets.md) | Evidence connectors fetch their own credentials from OpenBao at runtime | accepted |
+| [0074](0074-assurance-score-failing-visibility.md) | Assurance score surfaces failing validations without changing its basis | accepted |

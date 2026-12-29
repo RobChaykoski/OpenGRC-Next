@@ -77,7 +77,8 @@
                             $score = (int) $assurance['score'];
                             $circumference = 2 * M_PI * 42;
                             $dash = $circumference * max(0, min(100, $score)) / 100;
-                            $ringClass = $score >= 80 ? 'text-emerald-400' : ($score >= 60 ? 'text-amber-400' : 'text-rose-400');
+                            $failing = (int) ($assurance['counts']['failing'] ?? 0);
+                            $ringClass = $failing > 0 ? 'text-rose-400' : ($score >= 80 ? 'text-emerald-400' : ($score >= 60 ? 'text-amber-400' : 'text-rose-400'));
                         @endphp
 
                         <div class="mt-3 flex items-center gap-4">
@@ -97,6 +98,11 @@
                                 <p class="mt-1 text-xs text-slate-300">
                                     {{ __('assurance.score.counts', ['reviewed' => $assurance['counts']['reviewed'], 'outcomes' => $assurance['outcomes']]) }}
                                 </p>
+                                @if (($assurance['counts']['failing'] ?? 0) > 0)
+                                    <p class="mt-1 text-xs font-medium text-rose-300">
+                                        {{ __('assurance.score.failing', ['count' => $assurance['counts']['failing']]) }}
+                                    </p>
+                                @endif
                                 @if ($assurance['trend'] !== null)
                                     <p class="mt-1 text-xs {{ $assurance['trend']['change'] < 0 ? 'text-rose-300' : 'text-emerald-300' }}">
                                         {{ __('dashboard.hero.trend', [

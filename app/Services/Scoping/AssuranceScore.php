@@ -33,7 +33,7 @@ final class AssuranceScore
      *     framework: string,
      *     name: string,
      *     outcomes: int,
-     *     counts: array{reviewed: int, evidenced: int, automated: int, monitored: int},
+     *     counts: array{reviewed: int, evidenced: int, automated: int, monitored: int, failing: int},
      *     components: array<string, array{weight: int, value: int, weighted: float}>,
      *     score: int,
      *     computed_at: string
@@ -58,6 +58,7 @@ final class AssuranceScore
         $evidenced = 0;
         $automated = 0;
         $monitored = 0;
+        $failing = 0;
         $confidenceTotal = 0;
 
         foreach ($rows as $row) {
@@ -76,6 +77,13 @@ final class AssuranceScore
 
             if ($row['monitored']) {
                 $monitored++;
+            }
+
+            // A failed validation is evidence of a failure, not operating
+            // effectiveness. Keep the confidence basis unchanged, but surface
+            // the failure count wherever the score is shown (ADR 0074).
+            if ($row['latest_validation_status'] === 'failed') {
+                $failing++;
             }
         }
 
@@ -114,6 +122,7 @@ final class AssuranceScore
                 'evidenced' => $evidenced,
                 'automated' => $automated,
                 'monitored' => $monitored,
+                'failing' => $failing,
             ],
             'components' => $components,
             'score' => (int) round($total),

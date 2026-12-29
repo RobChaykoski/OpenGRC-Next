@@ -64,7 +64,7 @@ class AssuranceScoreTest extends TestCase
         $this->assertNotNull($result);
         $this->assertSame(4, $result['outcomes']);
         $this->assertSame(
-            ['reviewed' => 3, 'evidenced' => 2, 'automated' => 1, 'monitored' => 2],
+            ['reviewed' => 3, 'evidenced' => 2, 'automated' => 1, 'monitored' => 2, 'failing' => 0],
             $result['counts']
         );
 
@@ -81,6 +81,32 @@ class AssuranceScoreTest extends TestCase
         $this->assertSame(10, $result['components']['monitoring']['weight']);
 
         $this->assertSame(58, $result['score']);
+    }
+
+    #[Test]
+    public function it_counts_failing_validations_separately_from_the_score(): void
+    {
+        $outcome = $this->outcome('CTRL-VULN-001');
+        $this->framework('test_framework', [$outcome]);
+
+        $control = Control::factory()->create(['code' => 'SI-2']);
+        $control->canonicalOutcomes()->attach($outcome->getKey());
+        ControlValidationRule::create([
+            'control_id' => $control->getKey(),
+            'definition' => [],
+            'enabled' => true,
+        ]);
+        ControlValidation::create([
+            'control_id' => $control->getKey(),
+            'status' => ControlStatus::Failed,
+            'evaluated_at' => now(),
+        ]);
+
+        $result = app(AssuranceScore::class)->forFramework('test_framework');
+
+        $this->assertNotNull($result);
+        $this->assertSame(1, $result['counts']['failing']);
+        $this->assertSame(1, $result['counts']['evidenced']);
     }
 
     #[Test]
