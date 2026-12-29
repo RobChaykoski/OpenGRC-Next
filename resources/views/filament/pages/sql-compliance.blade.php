@@ -60,6 +60,22 @@
             :title="__('sql_compliance.title')"
             :description="__('sql_compliance.callout.body')"
         >
+            <x-slot name="actions">
+                @if ($canCollect)
+                    <button
+                        type="button"
+                        wire:click="collectCatalog"
+                        class="inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 dark:bg-white/5 dark:text-gray-200 dark:ring-white/10 dark:hover:bg-white/10"
+                    >
+                        {{ __('sql_compliance.actions.collect_catalog') }}
+                    </button>
+                @elseif ($collectionBlockedReason)
+                    <p class="max-w-xs text-right text-[11px] text-amber-700 dark:text-amber-400">
+                        {{ __('sql_compliance.actions.collect_locked', ['reason' => $collectionBlockedReason]) }}
+                    </p>
+                @endif
+            </x-slot>
+
             @if ($totalRows === 0)
                 <x-grc.empty-state
                     icon="heroicon-o-table-cells"
@@ -94,12 +110,12 @@
                             </select>
                         </label>
                     </div>
-                    <div class="text-xs text-gray-500 dark:text-gray-400">
+                    <div class="flex flex-col items-start gap-1 text-xs text-gray-500 dark:text-gray-400 sm:items-end">
                         <p>{{ __('sql_compliance.filters.showing', ['shown' => $filteredRows, 'total' => $totalRows]) }}</p>
                         @if ($summary['last_collected'])
-                            <p class="mt-1">{{ __('sql_compliance.filters.last_collected', ['time' => $summary['last_collected']->diffForHumans()]) }}</p>
+                            <p>{{ __('sql_compliance.filters.last_collected', ['time' => $summary['last_collected']->diffForHumans()]) }}</p>
                         @else
-                            <p class="mt-1">{{ __('sql_compliance.filters.never_collected') }}</p>
+                            <p>{{ __('sql_compliance.filters.never_collected') }}</p>
                         @endif
                     </div>
                 </div>

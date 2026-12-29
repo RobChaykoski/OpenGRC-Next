@@ -2,16 +2,25 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\EvidenceSourceType;
 use App\Filament\Pages\Concerns\UsesDashboardHero;
 use App\Filament\Resources\DataAssetResource;
+use App\Models\CommandCentreAction;
 use App\Models\DataAsset;
+use App\Models\EvidenceSource;
 use App\Models\User;
+use App\Services\CommandCentre\CommandCentreAuthorizer;
+use App\Services\Connectivity\ApiConversationRecorder;
 use App\Services\Data\SqlComplianceReview;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
+use RuntimeException;
+use Throwable;
 
 /**
  * SQL compliance review over OpenMetadata database metadata.
@@ -91,17 +100,100 @@ class SqlCompliance extends Page
             return str_contains(strtolower($haystack), $search);
         }));
 
+        $user = auth()->user();
+        $collectDecision = app(CommandCentreAuthorizer::class)->decide(
+            $user instanceof User ? $user : null,
+            'run_collection',
+        );
+
         return [
             'rows' => $rows,
             'totalRows' => count($overview['rows']),
             'filteredRows' => count($rows),
             'summary' => $overview['summary'],
             'canReview' => $this->canReview(),
+            'canCollect' => $collectDecision->allowed,
+            'collectionBlockedReason' => $user instanceof User
+                && $user->isAdmin()
+                && ! $collectDecision->allowed
+                ? $collectDecision->reasonLabel()
+                : null,
             'links' => [
                 'data_assets' => DataAssetResource::getUrl(),
                 'data_posture' => DataPosture::getUrl(),
             ],
         ];
+    }
+
+    public function collectCatalog(): void
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User) {
+            abort(403);
+        }
+
+        $action = 'run_collection';
+        $decision = app(CommandCentreAuthorizer::class)->decide($user, $action);
+
+        if (! $decision->allowed) {
+            $this->recordAction($user, $action, 'denied', $decision->reasonLabel());
+
+            Notification::make()
+                ->title(__('command_centre.action_notifications.denied_title'))
+                ->body($decision->reasonLabel())
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $throttleKey = 'command-centre:'.$action.':'.$user->getKey();
+
+        if (! Cache::add($throttleKey, true, now()->addSeconds(10))) {
+            Notification::make()
+                ->title(__('command_centre.action_notifications.throttled'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        try {
+            $source = EvidenceSource::query()
+                ->where('type', EvidenceSourceType::OpenMetadata)
+                ->where('enabled', true)
+                ->orderBy('id')
+                ->first();
+
+            if (! $source instanceof EvidenceSource) {
+                throw new RuntimeException(__('sql_compliance.notifications.no_catalog_source'));
+            }
+
+            $exit = Artisan::call('opengrc:evidence:collect', ['--source' => $source->getKey()]);
+
+            if ($exit !== 0) {
+                throw new RuntimeException(__('sql_compliance.notifications.collection_failed'));
+            }
+
+            $this->selected = [];
+            $detail = __('sql_compliance.notifications.collected');
+            $this->recordAction($user, $action, 'succeeded', $detail);
+
+            Notification::make()
+                ->title($detail)
+                ->success()
+                ->send();
+        } catch (Throwable $exception) {
+            $detail = app(ApiConversationRecorder::class)->sanitizeError($exception->getMessage());
+            $this->recordAction($user, $action, 'failed', $detail);
+
+            Notification::make()
+                ->title(__('command_centre.action_notifications.failed_title'))
+                ->body($detail)
+                ->danger()
+                ->send();
+        }
     }
 
     public function selectAllPending(): void
@@ -218,5 +310,21 @@ class SqlCompliance extends Page
         );
 
         return $user;
+    }
+
+    private function recordAction(User $user, string $action, string $outcome, string $detail): void
+    {
+        try {
+            CommandCentreAction::create([
+                'user_id' => $user->getKey(),
+                'action' => $action,
+                'service_key' => null,
+                'outcome' => $outcome,
+                'detail' => mb_substr($detail, 0, 500),
+                'created_at' => now(),
+            ]);
+        } catch (Throwable) {
+            // The collection result still reaches the operator if auditing fails.
+        }
     }
 }

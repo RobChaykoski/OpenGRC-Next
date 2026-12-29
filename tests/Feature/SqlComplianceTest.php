@@ -15,6 +15,8 @@ use App\Models\EvidenceSource;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -51,6 +53,7 @@ class SqlComplianceTest extends TestCase
             ->assertSee(__('sql_compliance.callout.title'))
             ->assertDontSee('super-secret-catalog-token')
             ->assertDontSee(__('sql_compliance.actions.accept'))
+            ->assertDontSee(__('sql_compliance.actions.collect_catalog'))
             ->assertDontSee(__('sql_compliance.actions.select_all_pending'));
     }
 
@@ -178,6 +181,70 @@ class SqlComplianceTest extends TestCase
     }
 
     #[Test]
+    public function catalog_collection_requires_admin_mfa_and_denials_are_audited(): void
+    {
+        $editor = User::factory()->create(['role' => UserRole::Editor]);
+        $adminWithoutMfa = User::factory()->create(['role' => UserRole::Admin]);
+
+        Livewire::actingAs($editor)
+            ->test(SqlCompliance::class)
+            ->call('collectCatalog')
+            ->assertNotified(__('command_centre.action_notifications.denied_title'));
+
+        Livewire::actingAs($adminWithoutMfa)
+            ->test(SqlCompliance::class)
+            ->call('collectCatalog')
+            ->assertNotified(__('command_centre.action_notifications.denied_title'));
+
+        $this->assertDatabaseHas('command_centre_actions', [
+            'user_id' => $editor->getKey(),
+            'action' => 'run_collection',
+            'outcome' => 'denied',
+        ]);
+        $this->assertDatabaseHas('command_centre_actions', [
+            'user_id' => $adminWithoutMfa->getKey(),
+            'action' => 'run_collection',
+            'outcome' => 'denied',
+            'detail' => __('command_centre.reasons.mfa_required'),
+        ]);
+        $this->assertDatabaseCount('evidence_jobs', 0);
+    }
+
+    #[Test]
+    public function an_admin_with_mfa_can_run_catalog_collection_from_the_sql_compliance_page(): void
+    {
+        Cache::flush();
+        Http::fake([
+            'https://catalog.example.test/api/v1/tables*' => Http::response([
+                'data' => [],
+                'paging' => ['total' => 0],
+            ]),
+        ]);
+
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $this->enrolMfa($admin);
+        $source = $this->source();
+
+        Livewire::actingAs($admin)
+            ->test(SqlCompliance::class)
+            ->assertSee(__('sql_compliance.actions.collect_catalog'))
+            ->call('collectCatalog')
+            ->assertNotified(__('sql_compliance.notifications.collected'));
+
+        $this->assertDatabaseHas('command_centre_actions', [
+            'user_id' => $admin->getKey(),
+            'action' => 'run_collection',
+            'outcome' => 'succeeded',
+        ]);
+        $this->assertDatabaseCount('evidence_jobs', 1);
+        $this->assertDatabaseHas('evidence_records', [
+            'source_id' => $source->getKey(),
+            'external_id' => 'openmetadata:catalog',
+            'evidence_type' => 'catalog-governance',
+        ]);
+    }
+
+    #[Test]
     public function an_editor_cannot_dismiss_an_already_accepted_database(): void
     {
         $editor = User::factory()->create(['role' => UserRole::Editor]);
@@ -264,5 +331,18 @@ class SqlComplianceTest extends TestCase
         ]);
 
         return $key;
+    }
+
+    private function enrolMfa(User $user): void
+    {
+        $user->breezySessions()->create([
+            'two_factor_secret' => 'test-secret',
+            'two_factor_recovery_codes' => [],
+            'two_factor_confirmed_at' => now(),
+            'panel_id' => 'app',
+        ]);
+
+        $user->load('breezySession');
+        $user->unsetRelation('breezySession');
     }
 }

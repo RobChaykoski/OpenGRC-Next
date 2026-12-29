@@ -68,7 +68,9 @@ The page is a compliance review workflow, not a database manager:
 - if new catalog evidence arrives after a decision, the row flags
   **Catalog updated after review** rather than silently overwriting the
   reviewer's choice;
-- viewers can read the page and suggestions but cannot accept or dismiss.
+- viewers can read the page and suggestions but cannot accept or dismiss;
+- admins with confirmed MFA can run **Run OpenMetadata collection** from the page
+  header; the action uses the command-centre policy, throttle and audit log.
 
 OpenGRC never accepts SQL credentials and never connects to, queries or manages
 the database. If no per-database evidence exists yet, the page falls back to the
