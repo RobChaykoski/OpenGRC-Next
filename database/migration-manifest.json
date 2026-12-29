@@ -784,6 +784,10 @@
         {
             "name": "2026_12_28_260000_add_non_sensitive_data_classification",
             "sha256": "9553de905af14303f2b5f013aad29b9c136e2a7cbbc182e2dbc294eabc491a43"
+        },
+        {
+            "name": "2026_12_28_280000_add_opnsense_firmware_validation_rule",
+            "sha256": "2683c44db084d09bf0dd3742e36e9ad52dd4b8c5a6aaa1ab2e931de1c5b1286d"
         }
     ]
 }
