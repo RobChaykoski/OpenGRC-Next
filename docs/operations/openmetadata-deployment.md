@@ -195,6 +195,14 @@ business; the tag descriptions record that caveat.
   explicit production change). For additional business databases, create a
   similarly scoped read-only role and workflow after owner approval.
 
+The Homepage operations dashboard now includes **OpenMetadata** and **OpenBao**
+cards. The `lab-status` sidecar exposes `GET /api/openmetadata`, which reads the
+OpenMetadata API with the read-only bot token (injected as
+`HOMEPAGE_VAR_OPENMETADATA_TOKEN`; the same env bundle is mirrored to OpenBao
+`secret/opengrc/homepage-credentials`) and returns service, table, column,
+owner-coverage and classification-coverage counts for the Homepage widget.
+The token is read-only and never rendered in the dashboard.
+
 Run a collection from the OpenGRC host:
 
 ```bash
