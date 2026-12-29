@@ -191,7 +191,7 @@ final class DataGovernanceReport
      *
      * @return list<array{date: string, tables: int, owned_percent: float|null, classified_percent: float|null, sensitive: int}>
      */
-    private function trends(): array
+    public function trends(): array
     {
         $records = EvidenceRecord::query()
             ->where('evidence_type', 'catalog-governance')

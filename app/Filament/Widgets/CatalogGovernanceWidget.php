@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Filament\Pages\DataGovernanceReport;
 use App\Models\EvidenceRecord;
+use App\Services\Data\DataGovernanceReport as DataGovernanceReportService;
 use Carbon\CarbonInterface;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -105,6 +106,50 @@ class CatalogGovernanceWidget extends BaseWidget
             default => 'danger',
         };
 
+        $trends = app(DataGovernanceReportService::class)->trends();
+        $ownerTrend = array_values(array_filter(array_map(
+            fn (array $point): mixed => $point['owned_percent'] ?? null,
+            $trends,
+        ), 'is_numeric'));
+        $classifiedTrend = array_values(array_filter(array_map(
+            fn (array $point): mixed => $point['classified_percent'] ?? null,
+            $trends,
+        ), 'is_numeric'));
+
+        $ownerStat = Stat::make(
+            __('dspm.catalog.owners'),
+            $ownerPercent === null ? '—' : $ownerPercent.'%'
+        )
+            ->description($ownerPercent === null
+                ? __('dspm.catalog.coverage_unknown')
+                : __('dspm.catalog.owners_detail', [
+                    'owned' => number_format($owned),
+                    'total' => number_format($tables),
+                ]))
+            ->descriptionIcon('heroicon-m-user-circle')
+            ->color($coverageColor($ownerPercent));
+
+        if (count($ownerTrend) >= 2) {
+            $ownerStat->chart($ownerTrend);
+        }
+
+        $classifiedStat = Stat::make(
+            __('dspm.catalog.classification'),
+            $classifiedPercent === null ? '—' : $classifiedPercent.'%'
+        )
+            ->description($classifiedPercent === null
+                ? __('dspm.catalog.coverage_unknown')
+                : __('dspm.catalog.classification_detail', [
+                    'classified' => number_format($classified),
+                    'total' => number_format($tables),
+                ]))
+            ->descriptionIcon('heroicon-m-tag')
+            ->color($coverageColor($classifiedPercent));
+
+        if (count($classifiedTrend) >= 2) {
+            $classifiedStat->chart($classifiedTrend);
+        }
+
         return [
             Stat::make(__('dspm.catalog.services'), $serviceCount)
                 ->description($hasInventoryDetail
@@ -118,31 +163,8 @@ class CatalogGovernanceWidget extends BaseWidget
                 ->descriptionIcon('heroicon-m-circle-stack')
                 ->color('gray'),
 
-            Stat::make(
-                __('dspm.catalog.owners'),
-                $ownerPercent === null ? '—' : $ownerPercent.'%'
-            )
-                ->description($ownerPercent === null
-                    ? __('dspm.catalog.coverage_unknown')
-                    : __('dspm.catalog.owners_detail', [
-                        'owned' => number_format($owned),
-                        'total' => number_format($tables),
-                    ]))
-                ->descriptionIcon('heroicon-m-user-circle')
-                ->color($coverageColor($ownerPercent)),
-
-            Stat::make(
-                __('dspm.catalog.classification'),
-                $classifiedPercent === null ? '—' : $classifiedPercent.'%'
-            )
-                ->description($classifiedPercent === null
-                    ? __('dspm.catalog.coverage_unknown')
-                    : __('dspm.catalog.classification_detail', [
-                        'classified' => number_format($classified),
-                        'total' => number_format($tables),
-                    ]))
-                ->descriptionIcon('heroicon-m-tag')
-                ->color($coverageColor($classifiedPercent)),
+            $ownerStat,
+            $classifiedStat,
 
             Stat::make(
                 __('dspm.catalog.freshness'),

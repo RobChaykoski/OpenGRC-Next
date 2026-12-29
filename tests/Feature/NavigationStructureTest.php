@@ -79,6 +79,7 @@ class NavigationStructureTest extends TestCase
             'Checklists',
             'Exercises',
             'Assurance reports',
+            'Executive assurance',
         ], $navigation['Assurance']);
         $this->assertSame([
             'Assets',

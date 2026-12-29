@@ -10,6 +10,7 @@ use App\Filament\Pages\DataGovernanceReport;
 use App\Filament\Pages\DataMap;
 use App\Filament\Pages\DataPosture;
 use App\Filament\Pages\DlpQuality;
+use App\Filament\Pages\ExecutiveAssuranceReport;
 use App\Filament\Pages\FrameworkMatrix;
 use App\Filament\Pages\MyApprovals;
 use App\Filament\Pages\MyAttestations;
@@ -68,6 +69,7 @@ class InterfaceConsistencyTest extends TestCase
             DataMap::class => __('data_map.title'),
             SqlCompliance::class => __('sql_compliance.title'),
             DataGovernanceReport::class => __('data_governance_report.title'),
+            ExecutiveAssuranceReport::class => __('executive_assurance.title'),
             MyApprovals::class => __('My approvals'),
             MyAttestations::class => __('My control attestations'),
             MyPolicies::class => __('Policy acknowledgement'),
