@@ -19,6 +19,14 @@
 
 ---
 
+> **SWOCTS platform architecture:** this repository is the governance and
+> evidence ledger of the SWOCTS platform. The canonical cross-repo logical,
+> deployment and repository-ownership diagrams are maintained at
+> `E:\Repos\Opnsense-Fork\ARCHITECTURE.md`
+> (`docs/assets/platform-architecture.svg`, `docs/assets/platform-topology.svg`,
+> `docs/assets/repo-architecture-map.svg`). Link to the published copy rather
+> than duplicating them.
+
 OpenGRC is the engine for compliance, testing and verification. It connects what applies to
 your organisation, what you have done about it, and what your evidence proves right now —
 without a six-figure budget or a three-week onboarding. It is not trying to replace a large
