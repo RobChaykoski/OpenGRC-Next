@@ -288,6 +288,7 @@ final class CommandCentreOverview
         $counts = is_array($inventoryPayload['counts'] ?? null) ? $inventoryPayload['counts'] : [];
         $sources = is_array($inventoryPayload['services'] ?? null) ? $inventoryPayload['services'] : [];
         $databases = is_array($inventoryPayload['databases'] ?? null) ? $inventoryPayload['databases'] : [];
+        $quality = is_array($inventoryPayload['dataQuality'] ?? null) ? $inventoryPayload['dataQuality'] : [];
 
         arsort($topTags);
         arsort($mapped);
@@ -310,6 +311,9 @@ final class CommandCentreOverview
                 'ml_models' => (int) ($counts['mlModels'] ?? 0),
                 'domains' => (int) ($counts['domains'] ?? 0),
                 'glossaries' => (int) ($counts['glossaries'] ?? 0),
+                'test_cases' => (int) ($counts['testCases'] ?? $quality['total'] ?? 0),
+                'quality_failed' => (int) ($quality['failed'] ?? 0),
+                'quality_pass_rate' => $quality['passRate'] ?? null,
             ],
             'summary' => [
                 'services' => count($rows),

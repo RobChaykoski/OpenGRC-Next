@@ -465,6 +465,17 @@
                 @if ($catalog['stale'])
                     <x-filament::badge color="warning">{{ __('command_centre.catalog.stale') }}</x-filament::badge>
                 @endif
+                <span>
+                    @if (($catalog['inventory']['test_cases'] ?? 0) > 0)
+                        {{ __('command_centre.catalog.data_quality', [
+                            'tests' => number_format($catalog['inventory']['test_cases']),
+                            'failed' => number_format($catalog['inventory']['quality_failed'] ?? 0),
+                            'rate' => $catalog['inventory']['quality_pass_rate'] ?? '—',
+                        ]) }}
+                    @else
+                        {{ __('command_centre.catalog.data_quality_unknown') }}
+                    @endif
+                </span>
             </div>
 
             <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">

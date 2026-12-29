@@ -72,6 +72,15 @@
                 'total' => number_format($report['catalog']['tables']),
                 'sensitive' => number_format($report['catalog']['sensitive']),
             ]) }}
+            @if (($report['catalog']['test_cases'] ?? 0) > 0)
+                · {{ __('data_governance_report.catalog.quality', [
+                    'tests' => number_format($report['catalog']['test_cases']),
+                    'failed' => number_format($report['catalog']['quality_failed'] ?? 0),
+                    'rate' => $report['catalog']['quality_pass_rate'] ?? '—',
+                ]) }}
+            @else
+                · {{ __('data_governance_report.catalog.quality_unknown') }}
+            @endif
         </p>
     @endif
 

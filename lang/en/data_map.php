@@ -13,6 +13,13 @@ return [
     ],
     'select' => 'Data asset',
     'empty' => 'Create a data asset to build a map from your own register.',
+    'filters' => [
+        'scope' => 'Register scope',
+        'scope_all' => 'All active assets (:count)',
+        'scope_catalog' => 'OpenMetadata tables (:count)',
+        'scope_sql' => 'SQL compliance databases (:count)',
+        'scope_manual' => 'Manual register (:count)',
+    ],
     'graph' => [
         'heading' => 'Relationship graph',
         'description' => 'Click a node to see what it is and how it connects. Drag to pan, scroll to zoom.',

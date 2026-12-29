@@ -40,6 +40,8 @@ return [
         'top_tags' => 'Top classification tags',
         'mapped' => 'Mapped OpenGRC classifications',
         'no_tags' => 'No classification tags recorded.',
+        'quality' => 'Data quality: :tests test case(s), :failed failed, pass rate :rate%',
+        'quality_unknown' => 'Data quality: no test cases reported yet.',
     ],
 
     'sql' => [

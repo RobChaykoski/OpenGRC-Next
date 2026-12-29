@@ -339,6 +339,8 @@ return [
         'not_connected' => 'No OpenMetadata catalog evidence yet.',
         'not_connected_detail' => 'Configure the OpenMetadata source and run a collection to consolidate catalog services, databases, schemas, tables and ownership here.',
         'consolidated_from' => 'Consolidated from :services catalog service(s) and :databases database(s).',
+        'data_quality' => 'Data quality: :tests test(s), :failed failed, pass rate :rate%',
+        'data_quality_unknown' => 'Data quality: no test cases reported yet.',
         'sql_heading' => 'SQL compliance review',
         'sql_detail' => ':databases SQL database(s): :pending pending, :accepted accepted, :sensitive sensitive table(s) of :tables',
         'sql_open' => 'Open SQL compliance',

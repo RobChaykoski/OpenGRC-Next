@@ -44,13 +44,30 @@ class DataMap extends Page
 
     protected function getViewData(): array
     {
-        $assets = DataAsset::query()
-            ->active()
+        $scope = (string) request()->string('scope')->toString();
+        $scope = in_array($scope, ['catalog', 'sql', 'manual'], true) ? $scope : 'all';
+
+        $base = DataAsset::query()->active();
+        $counts = [
+            'all' => (clone $base)->count(),
+            'catalog' => (clone $base)->where('code', 'like', 'OM-%')->count(),
+            'sql' => (clone $base)->where('code', 'like', 'SQL-%')->count(),
+            'manual' => (clone $base)->where('code', 'not like', 'OM-%')->where('code', 'not like', 'SQL-%')->count(),
+        ];
+
+        $assets = (clone $base)
+            ->when($scope === 'catalog', fn ($query) => $query->where('code', 'like', 'OM-%'))
+            ->when($scope === 'sql', fn ($query) => $query->where('code', 'like', 'SQL-%'))
+            ->when($scope === 'manual', fn ($query) => $query->where('code', 'not like', 'OM-%')->where('code', 'not like', 'SQL-%'))
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'code']);
 
         $requested = request()->integer('asset');
         $selected = $assets->firstWhere('id', $requested) ?? $assets->first();
+        $filters = [
+            'scope' => $scope,
+            'counts' => $counts,
+        ];
         $projector = app(DataMapProjector::class);
         $labels = [
             'types' => __('data_map.types'),
@@ -66,6 +83,7 @@ class DataMap extends Page
             return [
                 'assets' => $assets,
                 'selected' => $selected,
+                'filters' => $filters,
                 'graph' => $graph,
                 'flows' => $projector->flowsForAsset($selected),
                 'labels' => $labels,
@@ -75,6 +93,7 @@ class DataMap extends Page
         return [
             'assets' => $assets,
             'selected' => null,
+            'filters' => $filters,
             'graph' => $projector->demo(),
             'flows' => $projector->demoFlows(),
             'labels' => $labels,

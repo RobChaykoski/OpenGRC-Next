@@ -185,6 +185,13 @@ class OpenMetadataConnectorTest extends TestCase
             'https://openmetadata.test/api/v1/mlmodels*' => Http::response(['data' => [], 'paging' => ['total' => 0]]),
             'https://openmetadata.test/api/v1/domains*' => Http::response(['data' => [], 'paging' => ['total' => 0]]),
             'https://openmetadata.test/api/v1/glossaries*' => Http::response(['data' => [], 'paging' => ['total' => 0]]),
+            'https://openmetadata.test/api/v1/dataQuality/testCases*' => Http::response([
+                'data' => [
+                    ['name' => 'schema_ok', 'testCaseStatus' => 'Success', 'entityFQN' => 'Analytics PostgreSQL.analytics.public.customers', 'dataQualityDimension' => ['name' => 'Validity']],
+                    ['name' => 'row_fresh', 'testCaseStatus' => 'Failed', 'entityFQN' => 'Analytics PostgreSQL.analytics.public.orders', 'dataQualityDimension' => ['name' => 'Freshness']],
+                ],
+                'paging' => ['total' => 2],
+            ]),
         ]);
 
         $records = iterator_to_array(app(OpenMetadataConnector::class)->collect($this->source()));
@@ -202,6 +209,11 @@ class OpenMetadataConnectorTest extends TestCase
         $this->assertSame(2, $inventory->payload['counts']['columns']);
         $this->assertSame('Analytics PostgreSQL', $inventory->payload['services'][0]['name']);
         $this->assertSame('analytics', $inventory->payload['databases'][0]['name']);
+        $this->assertSame(2, $inventory->payload['counts']['testCases']);
+        $this->assertSame(1, $inventory->payload['dataQuality']['success']);
+        $this->assertSame(1, $inventory->payload['dataQuality']['failed']);
+        $this->assertSame(50.0, $inventory->payload['dataQuality']['passRate']);
+        $this->assertSame(['Validity' => 1, 'Freshness' => 1], $inventory->payload['dataQuality']['dimensions']);
         $this->assertTrue($inventory->payload['paginationComplete']);
     }
 

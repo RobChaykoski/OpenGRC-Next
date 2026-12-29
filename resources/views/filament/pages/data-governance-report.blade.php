@@ -116,6 +116,17 @@
                         </table>
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2">
+                        <p class="text-xs text-gray-500 dark:text-gray-400 sm:col-span-2">
+                            @if (($report['catalog']['test_cases'] ?? 0) > 0)
+                                {{ __('data_governance_report.catalog.quality', [
+                                    'tests' => number_format($report['catalog']['test_cases']),
+                                    'failed' => number_format($report['catalog']['quality_failed'] ?? 0),
+                                    'rate' => $report['catalog']['quality_pass_rate'] ?? '—',
+                                ]) }}
+                            @else
+                                {{ __('data_governance_report.catalog.quality_unknown') }}
+                            @endif
+                        </p>
                         <div>
                             <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('data_governance_report.catalog.top_tags') }}</h3>
                             @if ($report['catalog']['top_tags'] === [])

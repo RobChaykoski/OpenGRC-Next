@@ -359,6 +359,7 @@ class OpenMetadataConnector implements EvidenceConnector
             'mlModels' => 0,
             'domains' => 0,
             'glossaries' => 0,
+            'testCases' => 0,
         ];
         $entities = [];
         $errors = [];
@@ -400,6 +401,79 @@ class OpenMetadataConnector implements EvidenceConnector
             }
         }
 
+        $qualityStatuses = [
+            'success' => 0,
+            'failed' => 0,
+            'aborted' => 0,
+            'queued' => 0,
+            'other' => 0,
+        ];
+        $qualityDimensions = [];
+
+        try {
+            $cases = [];
+
+            foreach ($this->paginate('/v1/dataQuality/testCases') as $item) {
+                $counts['testCases']++;
+                $status = $this->string($item['testCaseStatus'] ?? null) ?? 'Unknown';
+                $bucket = match ($status) {
+                    'Success' => 'success',
+                    'Failed' => 'failed',
+                    'Aborted' => 'aborted',
+                    'Queued' => 'queued',
+                    default => 'other',
+                };
+                $qualityStatuses[$bucket]++;
+
+                $dimension = is_array($item['dataQualityDimension'] ?? null)
+                    ? $this->string($item['dataQualityDimension']['name'] ?? null)
+                    : $this->string($item['dataQualityDimension'] ?? null);
+
+                if ($dimension !== null) {
+                    $qualityDimensions[$dimension] = ($qualityDimensions[$dimension] ?? 0) + 1;
+                }
+
+                if (count($cases) < 100) {
+                    $record = [];
+
+                    foreach (['name', 'displayName', 'fullyQualifiedName', 'testCaseStatus', 'entityFQN'] as $field) {
+                        $value = $this->string($item[$field] ?? null);
+
+                        if ($value !== null) {
+                            $record[$field] = $value;
+                        }
+                    }
+
+                    if ($dimension !== null) {
+                        $record['dimension'] = $dimension;
+                    }
+
+                    if ($record !== []) {
+                        $cases[] = $record;
+                    }
+                }
+            }
+
+            $entities['testCases'] = $cases;
+        } catch (\Throwable $exception) {
+            $errors['testCases'] = mb_substr($exception->getMessage(), 0, 160);
+        }
+
+        arsort($qualityDimensions);
+        $totalCases = $counts['testCases'];
+        $dataQuality = [
+            'total' => $totalCases,
+            'success' => $qualityStatuses['success'],
+            'failed' => $qualityStatuses['failed'],
+            'aborted' => $qualityStatuses['aborted'],
+            'queued' => $qualityStatuses['queued'],
+            'other' => $qualityStatuses['other'],
+            'passRate' => $totalCases > 0
+                ? round($qualityStatuses['success'] / max(1, $totalCases - $qualityStatuses['queued']) * 100, 1)
+                : null,
+            'dimensions' => $qualityDimensions,
+        ];
+
         $complete = $errors === [];
 
         return new NormalisedEvidence(
@@ -419,6 +493,8 @@ class OpenMetadataConnector implements EvidenceConnector
                 'mlModels' => $entities['mlModels'] ?? [],
                 'domains' => $entities['domains'] ?? [],
                 'glossaries' => $entities['glossaries'] ?? [],
+                'testCases' => $entities['testCases'] ?? [],
+                'dataQuality' => $dataQuality,
                 'errors' => $errors,
                 'paginationComplete' => $complete,
                 'capturedAt' => $capturedAt->toIso8601ZuluString(),

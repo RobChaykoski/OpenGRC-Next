@@ -18,22 +18,40 @@
 
         @if ($assets->isNotEmpty())
             <x-grc.card>
-                <form method="get" action="{{ \App\Filament\Pages\DataMap::getUrl() }}" class="max-w-xl">
-                    <label class="mb-2 block text-sm font-medium text-gray-950 dark:text-white" for="data-map-asset">
-                        {{ __('data_map.select') }}
-                    </label>
-                    <select
-                        id="data-map-asset"
-                        name="asset"
-                        class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm dark:border-white/10 dark:bg-gray-900 dark:text-white"
-                        x-on:change="$el.form.requestSubmit()"
-                    >
-                        @foreach ($assets as $asset)
-                            <option value="{{ $asset->id }}" @selected($selected?->id === $asset->id)>
-                                {{ $asset->name }}
-                            </option>
-                        @endforeach
-                    </select>
+                <form method="get" action="{{ \App\Filament\Pages\DataMap::getUrl() }}" class="grid max-w-3xl gap-4 sm:grid-cols-[14rem_1fr]">
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-950 dark:text-white" for="data-map-scope">
+                            {{ __('data_map.filters.scope') }}
+                        </label>
+                        <select
+                            id="data-map-scope"
+                            name="scope"
+                            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm dark:border-white/10 dark:bg-gray-900 dark:text-white"
+                            x-on:change="$el.form.requestSubmit()"
+                        >
+                            <option value="all" @selected($filters['scope'] === 'all')>{{ __('data_map.filters.scope_all', ['count' => $filters['counts']['all']]) }}</option>
+                            <option value="catalog" @selected($filters['scope'] === 'catalog')>{{ __('data_map.filters.scope_catalog', ['count' => $filters['counts']['catalog']]) }}</option>
+                            <option value="sql" @selected($filters['scope'] === 'sql')>{{ __('data_map.filters.scope_sql', ['count' => $filters['counts']['sql']]) }}</option>
+                            <option value="manual" @selected($filters['scope'] === 'manual')>{{ __('data_map.filters.scope_manual', ['count' => $filters['counts']['manual']]) }}</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-gray-950 dark:text-white" for="data-map-asset">
+                            {{ __('data_map.select') }}
+                        </label>
+                        <select
+                            id="data-map-asset"
+                            name="asset"
+                            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 shadow-sm dark:border-white/10 dark:bg-gray-900 dark:text-white"
+                            x-on:change="$el.form.requestSubmit()"
+                        >
+                            @foreach ($assets as $asset)
+                                <option value="{{ $asset->id }}" @selected($selected?->id === $asset->id)>
+                                    {{ $asset->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
                 </form>
             </x-grc.card>
         @endif

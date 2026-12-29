@@ -60,6 +60,7 @@ final class DataGovernanceReport
 
         $inventoryPayload = is_array($inventory?->payload) ? $inventory->payload : [];
         $counts = is_array($inventoryPayload['counts'] ?? null) ? $inventoryPayload['counts'] : [];
+        $quality = is_array($inventoryPayload['dataQuality'] ?? null) ? $inventoryPayload['dataQuality'] : [];
 
         $tables = 0;
         $owned = 0;
@@ -133,6 +134,9 @@ final class DataGovernanceReport
             'owner_percent' => $tables > 0 ? round($owned / $tables * 100, 1) : null,
             'classified_percent' => $tables > 0 ? round($classified / $tables * 100, 1) : null,
             'sensitive_percent' => $tables > 0 ? round($sensitive / $tables * 100, 1) : null,
+            'test_cases' => (int) ($counts['testCases'] ?? $quality['total'] ?? 0),
+            'quality_failed' => (int) ($quality['failed'] ?? 0),
+            'quality_pass_rate' => $quality['passRate'] ?? null,
             'top_tags' => array_slice($topTags, 0, 8, true),
             'mapped_classifications' => $mapped,
             'last_collected' => $lastCollected,

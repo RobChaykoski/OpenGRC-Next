@@ -294,7 +294,7 @@ Phase 1 does not:
 
 - mirror columns or the lineage graph into OpenGRC (the separate register sync
   above projects table-level data assets only);
-- collect data-quality results or data contracts;
+- collect data contracts or row-level data-quality results (test-case status aggregates are collected);
 - write tags, owners or glossary terms back to the catalog;
 - support more than one catalog per source or an implicit multi-tenant merge;
 - replace OpenDiscoveryEngine or OpenDLP. The catalog says where data is and who

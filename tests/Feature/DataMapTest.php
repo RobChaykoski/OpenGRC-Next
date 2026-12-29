@@ -33,6 +33,22 @@ class DataMapTest extends TestCase
     }
 
     #[Test]
+    public function the_data_map_can_be_scoped_to_the_sql_or_catalog_register(): void
+    {
+        $viewer = User::factory()->create(['role' => UserRole::Viewer]);
+        DataAsset::factory()->create(['code' => 'OM-CATALOG-1234', 'name' => 'Catalog table asset']);
+        DataAsset::factory()->create(['code' => 'SQL-SHOP-1234', 'name' => 'SQL compliance database']);
+
+        $this->actingAs($viewer)
+            ->get(DataMap::getUrl().'?scope=sql')
+            ->assertOk()
+            ->assertSee(__('data_map.filters.scope'))
+            ->assertSee(__('data_map.filters.scope_sql', ['count' => 1]))
+            ->assertSee('SQL compliance database')
+            ->assertDontSee('Catalog table asset');
+    }
+
+    #[Test]
     public function the_demo_estate_is_available_without_register_rows(): void
     {
         $user = User::factory()->create(['role' => UserRole::Viewer]);
