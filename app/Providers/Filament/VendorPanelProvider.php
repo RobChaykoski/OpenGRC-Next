@@ -39,7 +39,7 @@ class VendorPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Teal,
             ])
-            ->brandName($this->getPortalName())
+            ->brandName('SWOCTS · '.$this->getPortalName())
             ->spa()
             ->discoverResources(in: app_path('Filament/Vendor/Resources'), for: 'App\\Filament\\Vendor\\Resources')
             ->discoverPages(in: app_path('Filament/Vendor/Pages'), for: 'App\\Filament\\Vendor\\Pages')
@@ -65,6 +65,14 @@ class VendorPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn () => view('components.session-expiration-handler')
+            )
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                fn (): string => '<link rel="stylesheet" href="'.e(asset('css/swocts-auth.css')).'">'
+            )
+            ->renderHook(
+                PanelsRenderHook::SIMPLE_PAGE_START,
+                fn (): string => view('components.swocts.login-brand')->render()
             )
             ->renderHook(
                 PanelsRenderHook::SIDEBAR_FOOTER,

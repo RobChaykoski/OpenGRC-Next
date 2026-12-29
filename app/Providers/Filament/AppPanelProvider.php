@@ -120,7 +120,7 @@ class AppPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Slate,
             ])
-            ->brandName('OpenGRC')
+            ->brandName('SWOCTS · OpenGRC')
             ->brandLogo(fn () => view('filament.admin.logo'))
             ->globalSearch(true)
             ->databaseNotifications()
@@ -145,6 +145,7 @@ class AppPanelProvider extends PanelProvider
                     )
                     ->enableTwoFactorAuthentication(
                         force: false,
+                        scopeToPanel: false,
                     )
                     ->passwordUpdateRules(
                         rules: [Password::default()->mixedCase()->uncompromised(3)->min(12)],
@@ -181,6 +182,14 @@ class AppPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn () => view('components.session-expiration-handler')
+            )
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                fn (): string => '<link rel="stylesheet" href="'.e(asset('css/swocts-auth.css')).'">'
+            )
+            ->renderHook(
+                PanelsRenderHook::SIMPLE_PAGE_START,
+                fn (): string => view('components.swocts.login-brand')->render()
             )
             ->renderHook(
                 PanelsRenderHook::SIDEBAR_FOOTER,

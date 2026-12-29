@@ -792,6 +792,10 @@
         {
             "name": "2026_12_28_290000_add_opnsense_network_health_validation_rule",
             "sha256": "39a69d45cd47312a2d0152d8da3fc68500d19185d281fcc9d8cb0aacebf6aaca"
+        },
+        {
+            "name": "2026_12_28_300000_unify_breezy_sessions",
+            "sha256": "424cb47ac050ad44472635d4a3d28a7b100d59f340f64aedac1852248205e357"
         }
     ]
 }

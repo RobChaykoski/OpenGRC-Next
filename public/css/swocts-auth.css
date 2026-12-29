@@ -1,0 +1,262 @@
+/* ---------------------------------------------------------------------------
+   SWOCTS authentication presentation
+   Aligns every Filament simple page (login, 2FA challenge, password reset)
+   with the SWOCTS Homepage dark glass style: deep navy background, cyan/indigo
+   and emerald ambient light, hairline glass surfaces and crisp accents.
+   Loaded after the panel theme so it overrides the older blue login shell.
+--------------------------------------------------------------------------- */
+
+.fi-simple-layout {
+    position: relative;
+    min-height: 100dvh;
+    color-scheme: dark;
+    background-color: #070d1a !important;
+    background-image:
+        radial-gradient(1200px 700px at 8% -8%, rgba(56, 189, 248, 0.16), transparent 62%),
+        radial-gradient(1000px 650px at 98% 2%, rgba(129, 140, 248, 0.17), transparent 58%),
+        radial-gradient(1000px 700px at 50% 112%, rgba(16, 185, 129, 0.10), transparent 62%),
+        linear-gradient(180deg, #08101f 0%, #0a1120 48%, #070c16 100%) !important;
+    background-attachment: fixed !important;
+}
+
+.fi-simple-layout::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+    background-size: 52px 52px;
+    -webkit-mask-image: radial-gradient(circle at 50% 30%, black, transparent 74%);
+    mask-image: radial-gradient(circle at 50% 30%, black, transparent 74%);
+}
+
+.fi-simple-main-ctn {
+    position: relative;
+    z-index: 1;
+    padding: 2rem 1rem;
+}
+
+.fi-simple-main {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    max-width: 28rem;
+    border: 1px solid rgba(148, 163, 184, 0.14) !important;
+    border-radius: 20px !important;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.78), rgba(15, 23, 42, 0.58)) !important;
+    box-shadow:
+        0 28px 70px -28px rgba(0, 0, 0, 0.9),
+        inset 0 1px 0 rgba(255, 255, 255, 0.055) !important;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    padding: 2rem !important;
+}
+
+.fi-simple-main::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: linear-gradient(90deg, #38bdf8, #818cf8, #10b981);
+}
+
+.fi-simple-header {
+    gap: 1rem !important;
+}
+
+.fi-simple-header .fi-logo {
+    color: #f1f5f9 !important;
+    font-family: 'Bruno Ace SC', ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.01em;
+}
+
+.fi-simple-header-heading {
+    color: #f8fafc !important;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+}
+
+.fi-simple-header-subheading,
+.fi-simple-page-content {
+    color: #94a3b8 !important;
+}
+
+.fi-simple-main .fi-fo-field-wrp-label,
+.fi-simple-main label {
+    color: #cbd5e1 !important;
+    font-weight: 600;
+}
+
+.fi-simple-main .fi-input-wrp {
+    border-color: rgba(148, 163, 184, 0.18) !important;
+    border-radius: 12px !important;
+    background: rgba(2, 6, 23, 0.42) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03) !important;
+}
+
+.fi-simple-main .fi-input-wrp input,
+.fi-simple-main .fi-input-wrp select,
+.fi-simple-main .fi-input-wrp textarea {
+    color: #f1f5f9 !important;
+}
+
+.fi-simple-main .fi-input-wrp input::placeholder {
+    color: #64748b !important;
+}
+
+.fi-simple-main .fi-input-wrp:focus-within {
+    border-color: rgba(56, 189, 248, 0.65) !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16) !important;
+}
+
+.fi-simple-main .fi-checkbox-input {
+    background: rgba(2, 6, 23, 0.42) !important;
+    border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+.fi-simple-main .fi-btn.fi-color-primary {
+    border-color: transparent !important;
+    border-radius: 12px !important;
+    background-image: linear-gradient(135deg, #38bdf8, #818cf8) !important;
+    color: #04111f !important;
+    font-weight: 700;
+    box-shadow: 0 12px 28px -12px rgba(56, 189, 248, 0.65) !important;
+}
+
+.fi-simple-main .fi-btn.fi-color-primary:hover {
+    background-image: linear-gradient(135deg, #7dd3fc, #a5b4fc) !important;
+}
+
+.fi-simple-main .fi-btn.fi-outlined {
+    border-color: rgba(148, 163, 184, 0.22) !important;
+    border-radius: 12px !important;
+    background: rgba(2, 6, 23, 0.28) !important;
+    color: #e2e8f0 !important;
+    font-weight: 600;
+}
+
+.fi-simple-main .fi-btn.fi-outlined:hover {
+    border-color: rgba(56, 189, 248, 0.4) !important;
+    background: rgba(56, 189, 248, 0.08) !important;
+    color: #f8fafc !important;
+}
+
+.fi-simple-main a:not(.fi-btn) {
+    color: #7dd3fc;
+}
+
+.fi-simple-main a:not(.fi-btn):hover {
+    color: #bae6fd;
+}
+
+.fi-simple-page-content .fi-fo-field-wrp-error-message,
+.fi-simple-page-content .fi-fo-field-wrp-helper-text {
+    color: #94a3b8 !important;
+}
+
+.fi-simple-page-content .fi-fo-field-wrp-error-message {
+    color: #fda4af !important;
+}
+
+/* SWOCTS login brand panel rendered by the SIMPLE_PAGE_START hook. */
+.swocts-login-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    margin-bottom: 1.4rem;
+    padding: 1rem 1.05rem;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 16px;
+    background:
+        radial-gradient(420px 160px at 0% 0%, rgba(56, 189, 248, 0.12), transparent 70%),
+        rgba(2, 6, 23, 0.30);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+}
+
+.swocts-login-brand__top {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.swocts-login-brand__mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.7rem;
+    height: 2.7rem;
+    flex: none;
+    border-radius: 0.9rem;
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(129, 140, 248, 0.30));
+    border: 1px solid rgba(125, 211, 252, 0.32);
+    color: #e0f2fe;
+    font-family: 'Bruno Ace SC', ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    box-shadow: 0 0 24px -10px rgba(56, 189, 248, 0.6);
+}
+
+.swocts-login-brand__name {
+    margin: 0;
+    color: #f8fafc;
+    font-family: 'Bruno Ace SC', ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+.swocts-login-brand__tagline {
+    margin: 0.15rem 0 0;
+    color: #94a3b8;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.swocts-login-brand__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.swocts-login-brand__stats span {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.28rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(15, 23, 42, 0.55);
+    color: #cbd5e1;
+    font-size: 0.68rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+}
+
+.swocts-login-brand__link {
+    align-self: flex-start;
+    color: #7dd3fc !important;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+}
+
+.swocts-login-brand__link:hover {
+    color: #bae6fd !important;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+    .fi-simple-main {
+        padding: 1.4rem !important;
+    }
+
+    .swocts-login-brand {
+        padding: 0.85rem;
+    }
+}

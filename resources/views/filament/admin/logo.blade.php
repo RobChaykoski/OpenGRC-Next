@@ -2,7 +2,7 @@
 <div class="flex flex-col">
     <a class="fi-logo flex text-2xl font-bold leading-5 tracking-tight text-gray-950 dark:text-white"
        href="{{route('filament.app.pages.dashboard')}}">
-        {{ setting('general.name') }}
+        SWOCTS · {{ setting('general.name') }}
     </a>
     <span class="ms-3 mt-1 text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-300">
         {{ __('story.tagline') }}

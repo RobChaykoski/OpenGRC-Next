@@ -49,7 +49,7 @@ return [
     ],
 
     'login' => [
-        'subheading' => 'The engine for compliance, testing and verification',
+        'subheading' => 'SWOCTS operations, compliance and assurance',
     ],
 
     'about' => [

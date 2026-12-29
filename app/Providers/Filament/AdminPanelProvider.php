@@ -62,7 +62,7 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Slate,
             ])
-            ->brandName(name: 'OpenGRC Admin')
+            ->brandName(name: 'SWOCTS · OpenGRC Admin')
             ->viteTheme('resources/css/filament/app/theme.css')
             ->brandLogo(fn () => view('filament.admin.logo'))
             ->globalSearch(true)
@@ -118,6 +118,7 @@ class AdminPanelProvider extends PanelProvider
                     )
                     ->enableTwoFactorAuthentication(
                         force: false,
+                        scopeToPanel: false,
                     ),
                 SettingsPlugin::make()
                     ->pages([
@@ -140,6 +141,14 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn () => view('components.session-expiration-handler')
+            )
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                fn (): string => '<link rel="stylesheet" href="'.e(asset('css/swocts-auth.css')).'">'
+            )
+            ->renderHook(
+                PanelsRenderHook::SIMPLE_PAGE_START,
+                fn (): string => view('components.swocts.login-brand')->render()
             )
             ->navigationItems([
                 NavigationItem::make('Back to OpenGRC')

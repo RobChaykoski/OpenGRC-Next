@@ -26,7 +26,7 @@ class TrustCenterPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Blue,
             ])
-            ->brandName($this->getTrustCenterName())
+            ->brandName('SWOCTS · '.$this->getTrustCenterName())
             ->spa()
             ->discoverResources(in: app_path('Filament/TrustCenter/Resources'), for: 'App\\Filament\\TrustCenter\\Resources')
             ->discoverPages(in: app_path('Filament/TrustCenter/Pages'), for: 'App\\Filament\\TrustCenter\\Pages')
