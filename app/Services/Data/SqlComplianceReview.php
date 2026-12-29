@@ -379,7 +379,11 @@ final class SqlComplianceReview
             is_array($payload['owners'] ?? null) ? $payload['owners'] : [],
             fn (mixed $owner): bool => is_string($owner) && trim($owner) !== '',
         ));
-        $suggestedOwner = $this->matchOwner($catalogOwners, $users);
+        $ownerKeys = array_values(array_filter(
+            is_array($payload['ownerKeys'] ?? null) ? $payload['ownerKeys'] : [],
+            fn (mixed $owner): bool => is_string($owner) && trim($owner) !== '',
+        ));
+        $suggestedOwner = $this->matchOwner($ownerKeys !== [] ? $ownerKeys : $catalogOwners, $users);
         $collected = $collectedAt instanceof CarbonInterface ? $collectedAt : null;
 
         $status = 'pending';

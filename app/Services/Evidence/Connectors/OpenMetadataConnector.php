@@ -137,6 +137,7 @@ class OpenMetadataConnector implements EvidenceConnector
                     'classified' => 0,
                     'sensitive' => 0,
                     'owners' => [],
+                    'ownerKeys' => [],
                     'tags' => [],
                     'mapped' => [],
                 ];
@@ -154,6 +155,12 @@ class OpenMetadataConnector implements EvidenceConnector
                     foreach ($this->ownerNames($table) as $ownerName) {
                         if (count($databaseGroups[$databaseKey]['owners']) < 5 && ! in_array($ownerName, $databaseGroups[$databaseKey]['owners'], true)) {
                             $databaseGroups[$databaseKey]['owners'][] = $ownerName;
+                        }
+                    }
+
+                    foreach ($this->ownerKeys($table) as $ownerKey) {
+                        if (count($databaseGroups[$databaseKey]['ownerKeys']) < 20 && ! in_array($ownerKey, $databaseGroups[$databaseKey]['ownerKeys'], true)) {
+                            $databaseGroups[$databaseKey]['ownerKeys'][] = $ownerKey;
                         }
                     }
                 }
@@ -304,6 +311,7 @@ class OpenMetadataConnector implements EvidenceConnector
                 'classifiedTableCount' => $classified,
                 'sensitiveTableCount' => (int) ($database['sensitive'] ?? 0),
                 'owners' => array_values((array) ($database['owners'] ?? [])),
+                'ownerKeys' => array_values((array) ($database['ownerKeys'] ?? [])),
                 'unownedTableCount' => $tables - $owned,
                 'unclassifiedTableCount' => $tables - $classified,
                 'ownerCoveragePercent' => $this->percent($owned, $tables),
@@ -689,6 +697,40 @@ class OpenMetadataConnector implements EvidenceConnector
         }
 
         return array_slice(array_keys($names), 0, 5);
+    }
+
+    /**
+     * All safe owner identifiers used only for exact matching to an OpenGRC
+     * user. These are kept separate from the display names.
+     *
+     * @param  array<string, mixed>  $table
+     * @return array<int, string>
+     */
+    protected function ownerKeys(array $table): array
+    {
+        $owners = $table['owners'] ?? null;
+
+        if (! is_array($owners)) {
+            return [];
+        }
+
+        $keys = [];
+
+        foreach ($owners as $owner) {
+            if (! is_array($owner)) {
+                continue;
+            }
+
+            foreach (['displayName', 'name', 'email'] as $field) {
+                $value = $this->string($owner[$field] ?? null);
+
+                if ($value !== null) {
+                    $keys[$value] = true;
+                }
+            }
+        }
+
+        return array_slice(array_keys($keys), 0, 20);
     }
 
     /**

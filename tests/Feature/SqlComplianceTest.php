@@ -191,6 +191,36 @@ class SqlComplianceTest extends TestCase
     }
 
     #[Test]
+    public function an_openmetadata_owner_name_identifier_matches_an_email_based_opengrc_user(): void
+    {
+        $catalogOwner = User::factory()->create([
+            'name' => 'rob@swocts.com',
+            'email' => 'rob@swocts.com',
+            'role' => UserRole::Editor,
+        ]);
+        $reviewer = User::factory()->create(['role' => UserRole::Editor]);
+        $source = $this->source();
+        $key = $this->databaseEvidence(
+            $source,
+            'shop-pg',
+            'shop',
+            owners: ['Rob Chaykoski'],
+            ownerKeys: ['Rob Chaykoski', 'rob', 'rob@swocts.com'],
+        );
+
+        $this->actingAs($reviewer)
+            ->get(SqlCompliance::getUrl())
+            ->assertOk()
+            ->assertSee(__('sql_compliance.table.suggested_owner', ['owner' => 'rob@swocts.com']));
+
+        Livewire::actingAs($reviewer)
+            ->test(SqlCompliance::class)
+            ->call('accept', $key);
+
+        $this->assertSame($catalogOwner->getKey(), DataAsset::query()->sole()->owner_id);
+    }
+
+    #[Test]
     public function a_viewer_can_export_the_review_as_csv(): void
     {
         $viewer = User::factory()->create(['role' => UserRole::Viewer]);
@@ -356,6 +386,7 @@ class SqlComplianceTest extends TestCase
         array $tags = ['PII.Sensitive' => 3],
         array $mapped = ['personal_information' => 3],
         array $owners = [],
+        array $ownerKeys = [],
     ): string {
         $key = 'openmetadata:database:'.$service.'.'.$database;
         $payload = [
@@ -376,6 +407,7 @@ class SqlComplianceTest extends TestCase
             'classificationTags' => $tags,
             'mappedClassifications' => $mapped,
             'owners' => $owners,
+            'ownerKeys' => $ownerKeys,
             'paginationComplete' => true,
             'capturedAt' => now()->toIso8601ZuluString(),
         ];
