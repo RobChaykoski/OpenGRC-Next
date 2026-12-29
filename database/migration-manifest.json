@@ -796,6 +796,10 @@
         {
             "name": "2026_12_28_300000_unify_breezy_sessions",
             "sha256": "424cb47ac050ad44472635d4a3d28a7b100d59f340f64aedac1852248205e357"
+        },
+        {
+            "name": "2026_12_29_310000_add_secret_reference_to_evidence_sources",
+            "sha256": "627f2f47b77e6069765aaed695ae32b0792cc38219c0d14b2b9b7f9e47a9f964"
         }
     ]
 }

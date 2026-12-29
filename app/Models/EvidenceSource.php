@@ -13,18 +13,29 @@ use Spatie\Activitylog\Support\LogOptions;
 /**
  * A read-only source of machine evidence (ADR 0009).
  *
- * Credentials live in the encrypted `configuration` attribute. They must never
- * be logged, serialised into evidence payloads, or returned to the browser.
+ * Credentials come from OpenBao when `secret_reference` is set, or otherwise
+ * from the encrypted `configuration` attribute for existing sources. They must
+ * never be logged, serialised into evidence payloads, or returned to the browser.
  */
 class EvidenceSource extends Model
 {
     use LogsActivity;
+
+    /** Configuration keys treated as credentials and never stored with a reference. */
+    public const CREDENTIAL_KEYS = [
+        'password',
+        'token',
+        'patching_password',
+        'key',
+        'secret',
+    ];
 
     protected $fillable = [
         'name',
         'type',
         'enabled',
         'configuration',
+        'secret_reference',
         'schedule',
         'last_run_at',
         'last_attempt_at',
@@ -32,6 +43,16 @@ class EvidenceSource extends Model
         'health_status',
         'owner_id',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (EvidenceSource $source): void {
+            if ($source->hasSecretReference()) {
+                $configuration = is_array($source->configuration) ? $source->configuration : [];
+                $source->configuration = static::withoutStoredSecrets($configuration);
+            }
+        });
+    }
 
     protected $casts = [
         'type' => EvidenceSourceType::class,
@@ -101,6 +122,24 @@ class EvidenceSource extends Model
     public function isEnabled(): bool
     {
         return (bool) $this->enabled;
+    }
+
+    public function hasSecretReference(): bool
+    {
+        return is_string($this->secret_reference) && trim($this->secret_reference) !== '';
+    }
+
+    /**
+     * @param  array<string, mixed>  $configuration
+     * @return array<string, mixed>
+     */
+    public static function withoutStoredSecrets(array $configuration): array
+    {
+        foreach (self::CREDENTIAL_KEYS as $secret) {
+            unset($configuration[$secret]);
+        }
+
+        return $configuration;
     }
 
     /**

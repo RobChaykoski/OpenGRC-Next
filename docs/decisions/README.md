@@ -94,3 +94,4 @@ What gets easier, what gets harder, and what we accept as debt.
 | [0070](0070-compliance-testing-verification-story.md) | The interface tells the compliance, testing and verification story | accepted |
 | [0071](0071-opnsense-reporting-service.md) | OPNsense reporting is a separate rendering service | accepted |
 | [0072](0072-evidence-provenance-model.md) | Evidence is the centre: provenance, artifacts and reproducible assessment | accepted |
+| [0073](0073-evidence-connector-runtime-secrets.md) | Evidence connectors fetch their own credentials from OpenBao at runtime | accepted |

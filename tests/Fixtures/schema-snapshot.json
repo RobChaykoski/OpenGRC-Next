@@ -5375,6 +5375,11 @@
             "nullable": true
         },
         {
+            "name": "secret_reference",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
             "name": "type",
             "type": "varchar",
             "nullable": false

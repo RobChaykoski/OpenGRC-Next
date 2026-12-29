@@ -2,7 +2,9 @@
 
 OpenBao is the secret store; OpenGRC is the identity register. OpenGRC records a
 `secret_reference` and reads **KV v2 metadata** to keep the rotation date honest.
-It never reads the secret value.
+The identity register never reads the secret value; only evidence connectors
+fetch their own referenced credential at collection time through a separate
+runtime token (ADR 0073).
 
 See ADR 0029 for the boundary. OpenBao is an MPL-2.0, separately deployed secret
 manager; it is optional. For the single-node pilot deployment, TLS, unseal
@@ -14,9 +16,14 @@ shares, snapshots and token rotation see
 ```dotenv
 OPENBAO_URL=https://bao.example.com
 OPENBAO_TOKEN=<read-only metadata token>
+OPENBAO_SECRETS_TOKEN=<read-only connector secrets token>
 OPENBAO_KV_MOUNT=secret
 OPENBAO_TIMEOUT=15
 ```
+
+`OPENBAO_TOKEN` is metadata-only. `OPENBAO_SECRETS_TOKEN` is optional and is
+used only by evidence connectors to read their referenced credential paths; see
+"Evidence connector runtime credentials" below.
 
 The token is a read-only metadata reader. A minimal policy:
 
@@ -26,8 +33,10 @@ path "secret/metadata/opengrc/*" {
 }
 ```
 
-Do not grant `read` on `secret/data/*`, root, or `sudo`. TLS only. The token is
-itself a non-human identity: register it in the identity register and rotate it.
+The metadata token must not grant `read` on `secret/data/*`, root, or `sudo`.
+TLS only. The token is itself a non-human identity: register it in the identity
+register and rotate it. Connector credential reads use the separate
+`OPENBAO_SECRETS_TOKEN` described below.
 
 ## Reference convention
 
@@ -93,7 +102,9 @@ a rotated credential.
 
 ## What this does not do
 
-- No secret value, no `data` path, no dynamic lease credential.
+- The metadata sync reads no secret value, no `data` path and no dynamic lease
+  credential; evidence connectors have their own narrowly scoped runtime reader
+  (ADR 0073).
 - No automatic rotation or revocation.
 - No PKI private-key or transit-key export.
 - No OpenBao audit-log ingestion.
@@ -109,6 +120,50 @@ a rotated credential.
   updated or the old credential was revoked. Check both.
 - If OpenBao is unavailable, the register keeps the last known date and marks the
   sync time; do not overwrite it with today's date to make the page green.
+
+## Evidence connector runtime credentials
+
+Evidence sources can reference a secret instead of storing credentials. Set
+`secret_reference` on the source (Admin -> Evidence sources), for example
+`openbao://secret/opengrc/wazuh-api`. The source keeps non-secret settings such
+as `base_url`; credential fields are stripped on save and fetched in memory when
+collection, dry-run or the connection test runs. Sources without a reference
+keep using their stored configuration until migrated.
+
+Use a **separate** runtime token for this, not the metadata token:
+
+```dotenv
+OPENBAO_SECRETS_TOKEN=<read-only connector secrets token>
+```
+
+Minimal policy, granting only the evidence-source paths (never
+`secret/data/opengrc/*` as a wildcard while other secrets such as OIDC clients
+and API tokens share the prefix):
+
+```hcl
+path "secret/data/opengrc/wazuh-api" {
+  capabilities = ["read"]
+}
+path "secret/data/opengrc/patchmon-api" {
+  capabilities = ["read"]
+}
+path "secret/data/opengrc/gophish-api" {
+  capabilities = ["read"]
+}
+path "secret/data/opengrc/openmetadata-reader" {
+  capabilities = ["read"]
+}
+path "secret/data/opengrc/opnsense-api" {
+  capabilities = ["read"]
+}
+```
+
+The resolver accepts only references under `opengrc/` and only overlays
+connection fields (`base_url`, `username`, `password`, `patching_username`,
+`patching_password`, `token`, `key`, `secret`). The secret payload keys should
+match those field names. An OpenBao error or a payload with no recognised field
+fails the collection/job visibly; there is no fallback to stale stored
+credentials. See ADR 0073.
 
 ## Limits
 

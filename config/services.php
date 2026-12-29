@@ -46,10 +46,13 @@ return [
     /*
     | OpenBao secret-store metadata. The token is a read-only metadata reader,
     | never a root token, and the KV mount is where the NHI references point.
+    | connectors_token is a separate runtime identity scoped only to the
+    | evidence-source KV data paths; keep the two tokens distinct.
     */
     'openbao' => [
         'base_url' => env('OPENBAO_URL'),
         'token' => env('OPENBAO_TOKEN'),
+        'secrets_token' => env('OPENBAO_SECRETS_TOKEN'),
         'kv_mount' => env('OPENBAO_KV_MOUNT', 'secret'),
         'timeout' => (int) env('OPENBAO_TIMEOUT', 15),
     ],

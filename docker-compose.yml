@@ -93,9 +93,11 @@ services:
       AUTHENTIK_REQUIRE_VERIFIED_EMAIL: ${AUTHENTIK_REQUIRE_VERIFIED_EMAIL:-true}
 
       # OpenBao metadata reader. The token is scoped to KV v2 metadata only;
-      # it never grants a read of the secret value.
+      # it never grants a read of the secret value. The separate secrets token
+      # is scoped to evidence-source credential paths for runtime collection.
       OPENBAO_URL: ${OPENBAO_URL:-}
       OPENBAO_TOKEN: ${OPENBAO_TOKEN:-}
+      OPENBAO_SECRETS_TOKEN: ${OPENBAO_SECRETS_TOKEN:-}
       OPENBAO_KV_MOUNT: ${OPENBAO_KV_MOUNT:-secret}
       OPENBAO_TIMEOUT: ${OPENBAO_TIMEOUT:-15}
 
@@ -169,9 +171,10 @@ services:
       DB_USERNAME: ${MYSQL_USER:-opengrc_user}
       DB_PASSWORD: ${MYSQL_PASSWORD:-opengrc_password}
 
-      # The worker runs the OpenBao sync scheduled task.
+      # The worker runs the OpenBao sync scheduled task and evidence collection.
       OPENBAO_URL: ${OPENBAO_URL:-}
       OPENBAO_TOKEN: ${OPENBAO_TOKEN:-}
+      OPENBAO_SECRETS_TOKEN: ${OPENBAO_SECRETS_TOKEN:-}
       OPENBAO_KV_MOUNT: ${OPENBAO_KV_MOUNT:-secret}
       OPENBAO_TIMEOUT: ${OPENBAO_TIMEOUT:-15}
 

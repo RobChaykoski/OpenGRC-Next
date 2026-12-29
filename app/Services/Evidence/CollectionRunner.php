@@ -21,6 +21,7 @@ class CollectionRunner
     public function __construct(
         protected ConnectorRegistry $registry,
         protected EvidenceIngestor $ingestor,
+        protected SourceConfigurationResolver $resolver,
     ) {}
 
     public function run(EvidenceSource $source): EvidenceJob
@@ -44,8 +45,9 @@ class CollectionRunner
 
         try {
             $connector = $this->registry->for($source);
+            $resolved = $this->resolver->resolve($source);
 
-            foreach ($connector->collect($source) as $evidence) {
+            foreach ($connector->collect($resolved) as $evidence) {
                 if (! $evidence instanceof NormalisedEvidence) {
                     throw new InvalidArgumentException(
                         'A connector must yield only '.NormalisedEvidence::class.' instances.'

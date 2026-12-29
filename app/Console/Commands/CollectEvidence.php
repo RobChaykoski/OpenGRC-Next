@@ -8,6 +8,7 @@ use App\Models\EvidenceJob;
 use App\Models\EvidenceSource;
 use App\Services\Evidence\CollectionRunner;
 use App\Services\Evidence\ConnectorRegistry;
+use App\Services\Evidence\SourceConfigurationResolver;
 use App\Support\Evidence\NormalisedEvidence;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
@@ -25,7 +26,7 @@ class CollectEvidence extends Command
     public function handle(CollectionRunner $runner, ConnectorRegistry $registry): int
     {
         if ($this->option('dry-run')) {
-            return $this->dryRun($registry);
+            return $this->dryRun($registry, app(SourceConfigurationResolver::class));
         }
 
         if ($this->option('source') !== null) {
@@ -83,7 +84,7 @@ class CollectEvidence extends Command
      * a source, and it mirrors the real command's source selection so a dry run
      * cannot succeed where the real run would refuse.
      */
-    protected function dryRun(ConnectorRegistry $registry): int
+    protected function dryRun(ConnectorRegistry $registry, SourceConfigurationResolver $resolver): int
     {
         if ($this->option('source') !== null) {
             $source = EvidenceSource::query()->find($this->option('source'));
@@ -124,7 +125,9 @@ class CollectEvidence extends Command
             $error = null;
 
             try {
-                foreach ($registry->for($source)->collect($source) as $evidence) {
+                $resolved = $resolver->resolve($source);
+
+                foreach ($registry->for($source)->collect($resolved) as $evidence) {
                     if (! $evidence instanceof NormalisedEvidence) {
                         throw new InvalidArgumentException(
                             'A connector must yield only '.NormalisedEvidence::class.' instances.'

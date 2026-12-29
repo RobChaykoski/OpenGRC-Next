@@ -91,6 +91,7 @@ On `opengrc-prod` (`~/opengrc/.env`):
 ```dotenv
 OPENBAO_URL=https://openbao.swocts.com:8200
 OPENBAO_TOKEN=<output of /root/openbao-offline/opengrc-token.txt on pve3>
+OPENBAO_SECRETS_TOKEN=<separate read-only connector-secrets token>
 OPENBAO_KV_MOUNT=secret
 OPENBAO_TIMEOUT=15
 ```
@@ -106,6 +107,35 @@ php artisan opengrc:openbao:sync
 The Estate and access page shows OpenBao as configured when both URL and token
 are present. Secret values are never rendered; the API and page only show
 metadata such as the current version's created time.
+
+### Evidence connector runtime token (ADR 0073)
+
+`OPENBAO_SECRETS_TOKEN` is a second, separate token scoped to `read` on the
+evidence-source KV **data** paths only, for example:
+
+```hcl
+path "secret/data/opengrc/wazuh-api" { capabilities = ["read"] }
+path "secret/data/opengrc/patchmon-api" { capabilities = ["read"] }
+path "secret/data/opengrc/gophish-api" { capabilities = ["read"] }
+path "secret/data/opengrc/openmetadata-reader" { capabilities = ["read"] }
+path "secret/data/opengrc/opnsense-api" { capabilities = ["read"] }
+```
+
+Do not grant `secret/data/opengrc/*`: the prefix also holds OIDC client secrets,
+the OpenGRC API reader token and other non-evidence credentials. Register the
+runtime token as a non-human identity, rotate it on the same schedule as the
+metadata token and keep both tokens distinct.
+
+To migrate an existing evidence source to runtime credentials:
+
+1. Write the connector credential fields (`base_url` optional, `username`,
+   `password`, `patching_username`, `patching_password`, `token`, `key`,
+   `secret`) to its `secret/opengrc/<name>` path, matching the key names the
+   connector reads.
+2. Set `secret_reference` to `openbao://secret/opengrc/<name>` on the source;
+   saving strips any stored credential fields from `configuration`.
+3. Run `php artisan opengrc:evidence:collect --source=<id> --dry-run` to prove
+   the runtime credential works before the next live collection.
 
 ## Secret layout convention
 

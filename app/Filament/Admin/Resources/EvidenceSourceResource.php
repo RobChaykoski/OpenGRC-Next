@@ -12,6 +12,7 @@ use App\Jobs\CollectEvidenceJob;
 use App\Models\EvidenceSource;
 use App\Services\Evidence\ConnectorRegistry;
 use App\Services\Evidence\Connectors\GophishConnector;
+use App\Services\Evidence\SourceConfigurationResolver;
 use App\Support\Evidence\NormalisedEvidence;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -98,6 +99,14 @@ class EvidenceSourceResource extends Resource
                             ->label(__('evidence.source.form.schedule'))
                             ->helperText(__('evidence.source.form.schedule_help'))
                             ->maxLength(64),
+
+                        TextInput::make('secret_reference')
+                            ->label(__('evidence.source.form.secret_reference'))
+                            ->helperText(__('evidence.source.form.secret_reference_help'))
+                            ->placeholder('openbao://secret/opengrc/wazuh-api')
+                            ->maxLength(512)
+                            ->rule('regex:/^openbao:\/\/[A-Za-z0-9._\-\/]+$/')
+                            ->columnSpanFull(),
                     ]),
 
                 Section::make(__('evidence.source.sections.connection'))
@@ -119,7 +128,8 @@ class EvidenceSourceResource extends Resource
                         TextInput::make('configuration.username')
                             ->label(__('evidence.source.form.username'))
                             ->visible(fn (Get $get): bool => self::usesUsernamePassword($get))
-                            ->required(fn (Get $get): bool => self::usesUsernamePassword($get))
+                            ->required(fn (Get $get): bool => self::usesUsernamePassword($get)
+                                && blank($get('secret_reference')))
                             ->maxLength(255),
 
                         TextInput::make('configuration.password')
@@ -128,7 +138,9 @@ class EvidenceSourceResource extends Resource
                             ->password()
                             ->revealable()
                             ->visible(fn (Get $get): bool => self::usesUsernamePassword($get))
-                            ->required(fn (string $operation, Get $get): bool => $operation === 'create' && self::usesUsernamePassword($get))
+                            ->required(fn (string $operation, Get $get): bool => $operation === 'create'
+                                && self::usesUsernamePassword($get)
+                                && blank($get('secret_reference')))
                             ->dehydrated(fn ($state): bool => filled($state))
                             ->afterStateHydrated(function (TextInput $component): void {
                                 // Never send the stored credential to the browser.
@@ -141,7 +153,9 @@ class EvidenceSourceResource extends Resource
                             ->password()
                             ->revealable()
                             ->visible(fn (Get $get): bool => self::isOpnsense($get))
-                            ->required(fn (string $operation, Get $get): bool => $operation === 'create' && self::isOpnsense($get))
+                            ->required(fn (string $operation, Get $get): bool => $operation === 'create'
+                                && self::isOpnsense($get)
+                                && blank($get('secret_reference')))
                             ->dehydrated(fn ($state): bool => filled($state))
                             ->afterStateHydrated(function (TextInput $component): void {
                                 // Never send the stored API key to the browser.
@@ -154,7 +168,9 @@ class EvidenceSourceResource extends Resource
                             ->password()
                             ->revealable()
                             ->visible(fn (Get $get): bool => self::isOpnsense($get))
-                            ->required(fn (string $operation, Get $get): bool => $operation === 'create' && self::isOpnsense($get))
+                            ->required(fn (string $operation, Get $get): bool => $operation === 'create'
+                                && self::isOpnsense($get)
+                                && blank($get('secret_reference')))
                             ->dehydrated(fn ($state): bool => filled($state))
                             ->afterStateHydrated(function (TextInput $component): void {
                                 // Never send the stored API secret to the browser.
@@ -169,7 +185,9 @@ class EvidenceSourceResource extends Resource
                             ->password()
                             ->revealable()
                             ->visible(fn (Get $get): bool => self::usesToken($get))
-                            ->required(fn (string $operation, Get $get): bool => $operation === 'create' && self::usesToken($get))
+                            ->required(fn (string $operation, Get $get): bool => $operation === 'create'
+                                && self::usesToken($get)
+                                && blank($get('secret_reference')))
                             ->dehydrated(fn ($state): bool => filled($state))
                             ->afterStateHydrated(function (TextInput $component): void {
                                 // Never send the stored API token to the browser.
@@ -239,7 +257,9 @@ class EvidenceSourceResource extends Resource
                             ->helperText(__('evidence.source.form.patching_username_help'))
                             ->maxLength(255)
                             ->visible(fn (Get $get): bool => self::isPatchmon($get) && self::collectsPatchPolicies($get))
-                            ->required(fn (Get $get): bool => self::isPatchmon($get) && self::collectsPatchPolicies($get))
+                            ->required(fn (Get $get): bool => self::isPatchmon($get)
+                                && self::collectsPatchPolicies($get)
+                                && blank($get('secret_reference')))
                             ->dehydrated(fn (Get $get): bool => self::isPatchmon($get) && self::collectsPatchPolicies($get)),
 
                         TextInput::make('configuration.patching_password')
@@ -250,7 +270,8 @@ class EvidenceSourceResource extends Resource
                             ->visible(fn (Get $get): bool => self::isPatchmon($get) && self::collectsPatchPolicies($get))
                             ->required(fn (string $operation, Get $get): bool => $operation === 'create'
                                 && self::isPatchmon($get)
-                                && self::collectsPatchPolicies($get))
+                                && self::collectsPatchPolicies($get)
+                                && blank($get('secret_reference')))
                             ->dehydrated(fn ($state): bool => filled($state))
                             ->afterStateHydrated(function (TextInput $component): void {
                                 // Never send the stored policy password to the browser.
@@ -410,6 +431,10 @@ class EvidenceSourceResource extends Resource
                         TextEntry::make('schedule')
                             ->label(__('evidence.source.form.schedule'))
                             ->placeholder('—'),
+
+                        TextEntry::make('secret_reference')
+                            ->label(__('evidence.source.form.secret_reference'))
+                            ->placeholder(__('evidence.source.infolist.no_secret_reference')),
                     ]),
 
                 Section::make(__('evidence.source.sections.connection'))
@@ -497,15 +522,20 @@ class EvidenceSourceResource extends Resource
 
                         TextEntry::make('credential')
                             ->label(__('evidence.source.infolist.credential'))
-                            ->state(fn (EvidenceSource $record): string => filled($record->configuration['password'] ?? null)
-                                || filled($record->configuration['token'] ?? null)
-                                || filled($record->configuration['patching_password'] ?? null)
-                                || filled($record->configuration['key'] ?? null)
-                                || filled($record->configuration['secret'] ?? null)
-                                ? __('evidence.source.infolist.configured')
-                                : __('evidence.source.infolist.not_set'))
+                            ->state(fn (EvidenceSource $record): string => $record->hasSecretReference()
+                                ? __('evidence.source.infolist.openbao')
+                                : (filled($record->configuration['password'] ?? null)
+                                    || filled($record->configuration['token'] ?? null)
+                                    || filled($record->configuration['patching_password'] ?? null)
+                                    || filled($record->configuration['key'] ?? null)
+                                    || filled($record->configuration['secret'] ?? null)
+                                    ? __('evidence.source.infolist.configured')
+                                    : __('evidence.source.infolist.not_set')))
                             ->badge()
-                            ->color(fn (string $state): string => $state === __('evidence.source.infolist.configured') ? 'success' : 'gray'),
+                            ->color(fn (string $state): string => in_array($state, [
+                                __('evidence.source.infolist.configured'),
+                                __('evidence.source.infolist.openbao'),
+                            ], true) ? 'success' : 'gray'),
                     ]),
             ]);
     }
@@ -529,7 +559,9 @@ class EvidenceSourceResource extends Resource
                 $seen = 0;
 
                 try {
-                    foreach (app(ConnectorRegistry::class)->for($record)->collect($record) as $evidence) {
+                    $resolved = app(SourceConfigurationResolver::class)->resolve($record);
+
+                    foreach (app(ConnectorRegistry::class)->for($record)->collect($resolved) as $evidence) {
                         if (! $evidence instanceof NormalisedEvidence) {
                             throw new \InvalidArgumentException(
                                 'A connector must yield only '.NormalisedEvidence::class.' instances.'
