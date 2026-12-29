@@ -216,6 +216,26 @@ The old private CA copy
 from the OpenGRC storage volume once no rollback to the private-CA deployment is
 needed.
 
+### Register sync
+
+`opengrc:openmetadata:sync` mirrors the catalog's table metadata into the
+OpenGRC data-asset register and creates discovered Applications for the catalog
+database services. The first live run on 29 December 2026 created **627 data
+assets**, including 119 classified PII tables (28 sensitive, 91 non-sensitive)
+and 508 unclassified tables, matched all 627 owners to `rob@swocts.com`, created
+three database-service applications (`OpenCyberRange Lab PostgreSQL`,
+`OpenMetadata Catalog PostgreSQL` and `Parallax Local Data Stores`), and linked
+504 table assets to hosting assets (503 tables to OCR and OpenMetadata; the 123
+Parallax tables have no hosting asset registered yet). The resync is idempotent:
+a second run reported 627 unchanged and 0 created/updated. The schedule runs
+daily at 04:15 UTC.
+
+The Scanopy asset register refresh is available as
+`docker compose exec -T app php artisan opengrc:assets:import -` (reads the
+Scanopy `/api/v1/hosts` JSON from stdin; add `--dry-run` first). On 29 December
+2026 it enriched 18 existing assets, added 32 discovered hosts (56 total), and
+did not overwrite existing values.
+
 ## Operations
 
 ```bash

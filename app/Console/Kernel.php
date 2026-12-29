@@ -99,6 +99,13 @@ class Kernel extends ConsoleKernel
             ->hourlyAt(50)
             ->withoutOverlapping();
 
+        // Keep the data-asset register aligned with the catalog after the
+        // daily OpenMetadata ingestion. Source-managed metadata is refreshed;
+        // human-entered risk and ownership fields are preserved.
+        $schedule->command('opengrc:openmetadata:sync')
+            ->dailyAt('04:15')
+            ->withoutOverlapping();
+
         // A hash chain nobody checks is a claim, not a control. Persist a run per
         // chain so a broken chain alerts and a stopped schedule is visible on the
         // dashboard instead of staying silently green.

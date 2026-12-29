@@ -167,6 +167,43 @@ A catalog changes more slowly than an endpoint. Hourly or daily is usually
 enough; the evidence browser and `opengrc:doctor` show the age of the last
 measurement.
 
+## Mirror catalog tables into the data-asset register
+
+`opengrc:openmetadata:sync` reads the same configured source and bot token as the
+evidence connector and projects table-level metadata into the OpenGRC register.
+It remains one-way: OpenGRC never writes tags, owners or glossary terms back to
+the catalog and never requests sample data, profiler values, table rows or
+credentials.
+
+Each run:
+
+- upserts one `DataAsset` per catalog table with a stable `OM-<slug>-<hash>` code;
+- matches OpenMetadata table owners to OpenGRC users by name, email or email
+  local part (for example `rob` -> `rob@swocts.com`);
+- maps PII classification tags through `openmetadata.tag_map` to a
+  `DataClassification`; `PII.Sensitive` maps to sensitivity 4 and
+  `PII.NonSensitive` to sensitivity 3, and mapped classifications populate
+  `data_types` (for example `personal_information` -> `pii`);
+- stores the OpenMetadata table description when present;
+- upserts one discovered Application per database service (`source=openmetadata`,
+  external key `openmetadata:service:<fqn>`), links it to a matching hosting
+  Asset by service host IP/hostname or service-name fallback, and links every
+  table asset to that application;
+- preserves human-maintained fields (`record_count`, `exposure`, business
+  criticality, jurisdictions, regulatory regimes, vendors, risks and
+  implementations); a table that disappears from a complete crawl is deactivated
+  rather than deleted;
+- writes inside one transaction and fails before writing if pagination is
+  truncated, a total mismatches or a request fails.
+
+```bash
+docker compose exec -T app php artisan opengrc:openmetadata:sync --dry-run
+docker compose exec -T app php artisan opengrc:openmetadata:sync
+```
+
+The scheduled task runs daily at **04:15 UTC**, after OpenMetadata's 03:00 UTC
+catalog ingestion and backup window.
+
 ## API contract
 
 The connector reads:
@@ -220,7 +257,8 @@ a second permission.
 
 Phase 1 does not:
 
-- mirror tables, columns or the lineage graph into OpenGRC;
+- mirror columns or the lineage graph into OpenGRC (the separate register sync
+  above projects table-level data assets only);
 - collect data-quality results or data contracts;
 - write tags, owners or glossary terms back to the catalog;
 - support more than one catalog per source or an implicit multi-tenant merge;
