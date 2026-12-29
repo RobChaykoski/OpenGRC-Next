@@ -68,6 +68,17 @@ return [
     ],
 
     /*
+    | Homepage scoped machine API. Read-only status and service catalog metadata
+    | for the operations portal and dashboard widgets.
+    */
+    'homepage' => [
+        'base_url' => env('HOMEPAGE_API_URL'),
+        'token' => env('HOMEPAGE_API_TOKEN'),
+        'portal_url' => env('HOMEPAGE_PORTAL_URL', 'https://homepage.swocts.com'),
+        'timeout' => (int) env('HOMEPAGE_API_TIMEOUT', 5),
+    ],
+
+    /*
     | Metadata-only API conversation recording. No bodies, headers, query
     | strings or credentials are stored. Disable for a quiet deployment.
     */

@@ -20,8 +20,10 @@ use App\Models\EvidenceRecord;
 use App\Models\EvidenceSource;
 use App\Models\Finding;
 use App\Models\NonHumanIdentity;
+use App\Models\ServiceStatusSnapshot;
 use App\Models\User;
 use App\Services\Assets\AgentCoverageReport;
+use App\Services\Estate\HomepageCatalog;
 use App\Services\Secrets\OpenBaoClient;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Gate;
@@ -38,6 +40,7 @@ final class EstateOverview
     public function __construct(
         private readonly AgentCoverageReport $coverage,
         private readonly OpenBaoClient $openBao,
+        private readonly HomepageCatalog $homepageCatalog,
     ) {}
 
     /**
@@ -235,6 +238,14 @@ final class EstateOverview
         $classified = 0;
         $lastCollected = null;
         $rows = [];
+        $inventory = EvidenceRecord::query()
+            ->where('evidence_type', 'catalog-inventory')
+            ->orderByDesc('collected_at')
+            ->orderByDesc('id')
+            ->first();
+        $inventoryCounts = is_array($inventory?->payload['counts'] ?? null) ? $inventory->payload['counts'] : [];
+        $databases = (int) ($inventoryCounts['databases'] ?? 0);
+        $schemas = (int) ($inventoryCounts['schemas'] ?? 0);
 
         foreach ($records as $record) {
             $payload = is_array($record->payload) ? $record->payload : [];
@@ -276,6 +287,8 @@ final class EstateOverview
         return [
             'configured' => $records->isNotEmpty(),
             'services' => count($rows),
+            'databases' => $databases,
+            'schemas' => $schemas,
             'tables' => $tables,
             'columns' => $columns,
             'owned' => $owned,
@@ -335,11 +348,22 @@ final class EstateOverview
         $metadata = $sourceStatus(EvidenceSourceType::OpenMetadata);
         $wazuh = $sourceStatus(EvidenceSourceType::Wazuh);
         $patchmon = $sourceStatus(EvidenceSourceType::Patchmon);
-        $network = $sourceStatus(EvidenceSourceType::NetworkPosture);
+        $homepage = $this->homepageCatalog->summary();
         $authentikUrl = $this->safeHttpUrl(config('services.authentik.base_url'));
         $openBaoBase = $this->safeHttpUrl(config('services.openbao.base_url'));
         $openBaoUrl = $openBaoBase !== null ? rtrim($openBaoBase, '/').'/ui/' : null;
         $metadataUrl = $this->openMetadataUrl();
+        $forgejoUrl = $this->safeHttpUrl(config('command_centre.services.forgejo.admin_url'));
+        $opnsenseUrl = $this->safeHttpUrl(config('command_centre.services.opnsense.admin_url'));
+        $opnsenseHealthy = ServiceStatusSnapshot::query()
+            ->where('service_key', 'opnsense')
+            ->value('status') === 'healthy';
+        $opnsenseKey = NonHumanIdentity::query()
+            ->where('system', 'OPNsense')
+            ->whereNotNull('secret_reference')
+            ->exists();
+        $homepageUrl = $this->safeHttpUrl(config('services.homepage.portal_url'))
+            ?? 'https://homepage.swocts.com';
 
         return array_values(array_filter([
             [
@@ -366,10 +390,16 @@ final class EstateOverview
                 'key' => 'opnsense',
                 'label' => 'OPNsense',
                 'role' => __('pages.estate.platforms.network'),
-                'status' => $network['status'],
-                'tone' => $network['tone'],
-                'detail' => $network['detail'],
-                'url' => null,
+                'status' => $opnsenseUrl !== null
+                    ? __('pages.estate.platform_status.configured')
+                    : __('pages.estate.platform_status.not_connected'),
+                'tone' => $opnsenseUrl !== null && $opnsenseHealthy && $opnsenseKey ? 'success' : 'warning',
+                'detail' => $opnsenseUrl === null
+                    ? __('pages.estate.platforms.not_configured')
+                    : ($opnsenseKey
+                        ? __('pages.estate.platforms.opnsense_ready')
+                        : __('pages.estate.platforms.opnsense_pending')),
+                'url' => $opnsenseUrl,
             ],
             [
                 'key' => 'openmetadata',
@@ -381,6 +411,25 @@ final class EstateOverview
                     ? __('pages.estate.platforms.catalog_ready', ['services' => $catalog['services'], 'tables' => number_format($catalog['tables'])])
                     : $metadata['detail'],
                 'url' => $metadataUrl ?? DataPosture::getUrl(),
+            ],
+            [
+                'key' => 'homepage',
+                'label' => 'Homepage',
+                'role' => __('pages.estate.platforms.homepage'),
+                'status' => $homepage['configured']
+                    ? __('pages.estate.platform_status.configured')
+                    : __('pages.estate.platform_status.not_connected'),
+                'tone' => $homepage['reachable'] ? 'success' : 'warning',
+                'detail' => $homepage['reachable']
+                    ? __('pages.estate.platforms.homepage_ready', [
+                        'categories' => $homepage['categories'] ?? 0,
+                        'services' => $homepage['services'] ?? 0,
+                        'links' => $homepage['links'] ?? 0,
+                    ])
+                    : ($homepage['configured']
+                        ? __('pages.estate.platforms.homepage_unavailable')
+                        : __('pages.estate.platforms.homepage_missing')),
+                'url' => $homepageUrl,
             ],
             [
                 'key' => 'wazuh',
@@ -404,10 +453,14 @@ final class EstateOverview
                 'key' => 'forgejo',
                 'label' => 'Forgejo',
                 'role' => __('pages.estate.platforms.source_control'),
-                'status' => __('pages.estate.platform_status.not_connected'),
-                'tone' => 'warning',
-                'detail' => __('pages.estate.platforms.forgejo_missing'),
-                'url' => null,
+                'status' => $forgejoUrl !== null
+                    ? __('pages.estate.platform_status.configured')
+                    : __('pages.estate.platform_status.not_connected'),
+                'tone' => $forgejoUrl !== null ? 'success' : 'warning',
+                'detail' => $forgejoUrl !== null
+                    ? __('pages.estate.platforms.forgejo_ready')
+                    : __('pages.estate.platforms.forgejo_missing'),
+                'url' => $forgejoUrl,
             ],
         ]));
     }

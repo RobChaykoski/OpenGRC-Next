@@ -254,8 +254,10 @@ class ApiConversationRecorder
             'scanopy.swocts.com' => 'Scanopy',
             'reporting.swocts.com' => 'Reporting',
             'homepage.swocts.com' => 'Homepage',
+            'homepage-api.swocts.com' => 'Homepage',
             'nginx-proxy-manager.swocts.com' => 'Nginx Proxy Manager',
             'opnsense.swocts.com' => 'OPNsense',
+            'opnsense-api.swocts.com' => 'OPNsense',
             'wazuh-ui.swocts.com' => 'Wazuh',
             'vault.swocts.com' => 'Vaultwarden',
         ];

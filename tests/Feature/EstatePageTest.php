@@ -16,6 +16,8 @@ use App\Models\EvidenceSource;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -118,6 +120,43 @@ class EstatePageTest extends TestCase
             ->assertDontSee('do-not-render-this-secret')
             ->assertDontSee('catalog-reader-token')
             ->assertDontSee('metadata-token');
+    }
+
+    #[Test]
+    public function homepage_card_uses_scoped_api_metadata_without_rendering_the_token(): void
+    {
+        Cache::flush();
+        Http::fake([
+            'https://homepage-api.example.test/api/v1/homepage/status' => Http::response([
+                'service' => 'homepage',
+                'version' => 'v2.11.0',
+                'status' => 'ok',
+                'categories' => 9,
+                'services' => 54,
+                'links' => 47,
+            ], 200),
+        ]);
+
+        config([
+            'services.homepage.base_url' => 'https://homepage-api.example.test',
+            'services.homepage.token' => 'homepage-api-secret',
+            'services.homepage.portal_url' => 'https://homepage.example.test',
+        ]);
+
+        $editor = User::factory()->create(['role' => UserRole::Editor]);
+
+        $this->actingAs($editor)
+            ->get(Estate::getUrl())
+            ->assertOk()
+            ->assertSee('Homepage')
+            ->assertSee('9 categories')
+            ->assertSee('54 services')
+            ->assertSee('47 links')
+            ->assertSee('https://homepage.example.test')
+            ->assertDontSee('homepage-api-secret');
+
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://homepage-api.example.test/api/v1/homepage/status'
+            && $request->hasHeader('Authorization', 'Bearer homepage-api-secret'));
     }
 
     #[Test]

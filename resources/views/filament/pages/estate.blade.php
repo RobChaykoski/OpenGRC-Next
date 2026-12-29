@@ -241,10 +241,12 @@
                         <div class="rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-white/5">
                             <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('pages.estate.catalog_services') }}</dt>
                             <dd class="mt-1 text-xl font-semibold tabular-nums text-gray-950 dark:text-white">{{ number_format($catalog['services']) }}</dd>
+                            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ __('pages.estate.catalog_inventory_tree', ['databases' => number_format($catalog['databases'] ?? 0), 'schemas' => number_format($catalog['schemas'] ?? 0)]) }}</p>
                         </div>
                         <div class="rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-white/5">
                             <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('pages.estate.catalog_tables') }}</dt>
                             <dd class="mt-1 text-xl font-semibold tabular-nums text-gray-950 dark:text-white">{{ number_format($catalog['tables']) }}</dd>
+                            <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ __('pages.estate.catalog_columns_count', ['columns' => number_format($catalog['columns'] ?? 0)]) }}</p>
                         </div>
                         <div class="rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-white/5">
                             <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('pages.estate.catalog_owned') }}</dt>
