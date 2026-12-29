@@ -88,6 +88,23 @@ The **Data assets** register adds a scope column (`OpenMetadata table`,
 missing-governance filters, CSV export, and bulk actions to assign an owner,
 classification, criticality, exposure and regulatory regimes.
 
+### Data governance report
+
+**Exposure -> Data governance report** (`/app/data-governance-report`) is a
+read-only report page with a **Download PDF** action. It combines:
+
+- OpenMetadata catalog governance by service, classification tags and mapped
+  OpenGRC classifications;
+- SQL compliance review status, suggestions, sensitive tables and reviewers;
+- data asset register completeness by scope (owner, classification, criticality,
+  regimes);
+- catalog trend snapshots derived from append-only governance evidence;
+- generated and source-snapshot timestamps.
+
+The report contains aggregate metadata only: no SQL credentials, table names,
+column values, sample rows, DLP matched values, hashes or reviewer notes. The
+same boundary applies to its PDF output.
+
 OpenGRC never accepts SQL credentials and never connects to, queries or manages
 the database. If no per-database evidence exists yet, the page falls back to the
 latest `catalog-inventory` database list with coverage unknown until the next

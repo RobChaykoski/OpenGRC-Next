@@ -1,0 +1,111 @@
+<?php
+
+return [
+    'navigation' => 'Data governance report',
+    'title' => 'Data governance report',
+    'description' => 'Catalog coverage, SQL compliance review state, register gaps and trend snapshots from OpenMetadata and OpenGRC evidence. No database rows, credentials or DLP matched values are included.',
+    'generated' => 'Generated :time',
+    'snapshot' => 'Evidence snapshot: :time',
+    'no_snapshot' => 'No catalog snapshot collected yet',
+
+    'actions' => [
+        'download_pdf' => 'Download PDF',
+        'sql' => 'SQL compliance',
+        'assets' => 'Data assets',
+        'posture' => 'Data posture',
+    ],
+
+    'stats' => [
+        'catalog_tables' => 'Catalog tables',
+        'catalog_tables_detail' => ':databases databases · :schemas schemas · :columns columns',
+        'classification' => 'Classified tables',
+        'classification_detail' => ':classified of :total · :sensitive sensitive',
+        'sql_review' => 'SQL reviews pending',
+        'sql_review_detail' => ':accepted accepted · :stale stale · :dismissed dismissed',
+        'data_assets' => 'Data assets',
+        'data_assets_detail' => ':catalog catalog tables · :sql SQL databases · :manual manual',
+    ],
+
+    'catalog' => [
+        'heading' => 'OpenMetadata catalog governance',
+        'description' => 'Ownership and classification coverage consolidated from every catalog service. OpenMetadata owns the metadata; OpenGRC records evidence and review.',
+        'not_configured' => 'No catalog evidence collected yet.',
+        'service' => 'Service',
+        'type' => 'Type',
+        'tables' => 'Tables',
+        'columns' => 'Columns',
+        'owned' => 'Owned %',
+        'classified' => 'Classified %',
+        'status' => 'Status',
+        'top_tags' => 'Top classification tags',
+        'mapped' => 'Mapped OpenGRC classifications',
+        'no_tags' => 'No classification tags recorded.',
+    ],
+
+    'sql' => [
+        'heading' => 'SQL compliance reviews',
+        'description' => 'Database-level review decisions from OpenMetadata metadata. Acceptance creates or links a data asset; no SQL credentials or rows are stored.',
+        'database' => 'Database',
+        'service' => 'Service',
+        'tables' => 'Tables',
+        'sensitive' => 'Sensitive',
+        'suggestion' => 'Suggestion',
+        'sensitivity' => 'Sensitivity',
+        'status' => 'Review status',
+        'reviewer' => 'Reviewer',
+        'reviewed' => 'Reviewed',
+        'updated_since_review' => 'Catalog updated after review',
+        'empty' => 'No SQL database metadata collected yet.',
+        'statuses' => [
+            'pending' => 'Needs review',
+            'accepted' => 'Accepted',
+            'dismissed' => 'Dismissed',
+        ],
+    ],
+
+    'assets' => [
+        'heading' => 'Data asset register coverage',
+        'description' => 'Register completeness by scope. Unknown is not treated as clean.',
+        'total' => 'Total assets',
+        'active' => 'Active',
+        'catalog_tables' => 'OpenMetadata tables',
+        'sql_databases' => 'SQL databases',
+        'manual' => 'Manual register',
+        'owned' => 'With owner',
+        'unowned' => 'Missing owner',
+        'classified' => 'With classification',
+        'unclassified' => 'Missing classification',
+        'with_criticality' => 'With criticality',
+        'missing_criticality' => 'Missing criticality',
+        'with_regimes' => 'With regimes',
+        'missing_regimes' => 'Missing regimes',
+        'applicability' => 'Register totals include active and inactive records unless filtered.',
+    ],
+
+    'trends' => [
+        'heading' => 'Catalog trend snapshots',
+        'description' => 'Cumulative latest governance evidence by collection date. A single point means history has not yet accumulated.',
+        'empty' => 'No catalog trend history yet.',
+        'date' => 'Date',
+        'tables' => 'Tables',
+        'owned' => 'Owned %',
+        'classified' => 'Classified %',
+        'sensitive' => 'Sensitive tables',
+    ],
+
+    'privacy' => [
+        'title' => 'Report boundary',
+        'body' => 'This report contains aggregate metadata and review outcomes only. It never includes SQL credentials, table names, column values, sample rows, DLP content, matched values, hashes or reviewer notes. Generated timestamps identify how fresh each source snapshot was.',
+    ],
+
+    'pdf' => [
+        'title' => 'Data governance report',
+        'confidential' => 'Internal use',
+        'generated' => 'Generated',
+        'catalog' => 'Catalog governance',
+        'sql' => 'SQL compliance review',
+        'assets' => 'Data asset register',
+        'trends' => 'Catalog trend history',
+        'boundary' => 'Aggregate metadata only; no SQL credentials, rows, matched values or reviewer notes.',
+    ],
+];

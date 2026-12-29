@@ -99,6 +99,7 @@ class NavigationStructureTest extends TestCase
         ], $navigation['Access']);
         $this->assertSame([
             'SQL compliance',
+            'Data governance report',
             'Data exposure',
             'Asset coverage',
             'Detection quality',

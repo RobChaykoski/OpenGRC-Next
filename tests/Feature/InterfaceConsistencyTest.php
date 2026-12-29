@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Filament\Pages\AccessGovernance;
 use App\Filament\Pages\ApiConversations;
 use App\Filament\Pages\CrosswalkReport;
+use App\Filament\Pages\DataGovernanceReport;
 use App\Filament\Pages\DataMap;
 use App\Filament\Pages\DataPosture;
 use App\Filament\Pages\DlpQuality;
@@ -66,6 +67,7 @@ class InterfaceConsistencyTest extends TestCase
             FrameworkMatrix::class => __('assurance.page.title'),
             DataMap::class => __('data_map.title'),
             SqlCompliance::class => __('sql_compliance.title'),
+            DataGovernanceReport::class => __('data_governance_report.title'),
             MyApprovals::class => __('My approvals'),
             MyAttestations::class => __('My control attestations'),
             MyPolicies::class => __('Policy acknowledgement'),
