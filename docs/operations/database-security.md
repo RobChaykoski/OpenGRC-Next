@@ -35,9 +35,11 @@ a claim that every control is complete; gaps are listed explicitly.
   `openmetadata_user` (both non-superuser application logins). OpenGRC MySQL
   has only `opengrc_user@%` outside the built-in system users.
 - `/home/rchaykoski/db-backups` was tightened to `700`, new dumps are written
-  `600`, and `/home/rchaykoski/opengrc-backup.sh` now sets `umask 077`. Some
-  pre-existing root-owned storage tarballs remain `644` because the deployment
-  user has no passwordless sudo; root should correct or remove them.
+  `600`, and `/home/rchaykoski/opengrc-backup.sh` now sets `umask 077`. A fresh
+  dump was restored successfully into a scratch `mysql:8.4` container (165
+  tables, 206 migrations, 627 data-asset rows). Some pre-existing root-owned
+  storage tarballs remain `644` because the deployment user has no passwordless
+  sudo; root should correct or remove them.
 - OpenGRC checkout broker token copied root-only to CT111
   `/opt/openbao/secrets/checkout-broker-token.txt` (mode 600).
 - Three inactive Authentik test accounts (`test.instructor`, `test.learner`,
