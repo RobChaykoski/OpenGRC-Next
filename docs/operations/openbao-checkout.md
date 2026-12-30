@@ -13,9 +13,18 @@ path "sys/policies/acl/checkout-*" {
   capabilities = ["create", "update", "delete"]
 }
 
-path "auth/token/create" {
+path "auth/token/create/openbao-checkout" {
   capabilities = ["update"]
 }
+```
+
+Also create one token role so the broker can mint a token carrying the
+per-checkout policy without the broker token itself holding those policies:
+
+```hcl
+bao write auth/token/roles/openbao-checkout \
+  allowed_policies_glob="checkout-*" \
+  orphan=true renewable=false token_ttl=900 token_max_ttl=900
 ```
 
 Do **not** add `secret/data/*` or metadata read to this policy. Create a

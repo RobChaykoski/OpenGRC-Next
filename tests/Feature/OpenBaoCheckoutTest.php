@@ -96,7 +96,7 @@ class OpenBaoCheckoutTest extends TestCase
             && $request->hasHeader('X-Vault-Token', 'broker-token'));
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
-            && $request->url() === 'https://openbao.test:8200/v1/auth/token/create'
+            && $request->url() === 'https://openbao.test:8200/v1/auth/token/create/openbao-checkout'
             && ($request['num_uses'] ?? null) === 1
             && ($request['ttl'] ?? null) === '5m'
             && ($request['renewable'] ?? null) === false);
@@ -311,7 +311,7 @@ class OpenBaoCheckoutTest extends TestCase
     {
         Http::fake([
             'https://openbao.test:8200/v1/sys/policies/acl/*' => Http::response('', 204),
-            'https://openbao.test:8200/v1/auth/token/create' => Http::response([
+            'https://openbao.test:8200/v1/auth/token/create/openbao-checkout' => Http::response([
                 'auth' => [
                     'client_token' => $token,
                     'accessor' => $accessor,

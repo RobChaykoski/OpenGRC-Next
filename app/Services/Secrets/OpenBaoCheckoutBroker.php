@@ -73,7 +73,7 @@ class OpenBaoCheckoutBroker
             ->throw();
 
         try {
-            $response = $this->client()->post($this->url('/auth/token/create'), [
+            $response = $this->client()->post($this->url('/auth/token/create/openbao-checkout'), [
                 'policies' => [$policyName],
                 'no_default_policy' => true,
                 'ttl' => $ttlMinutes.'m',
