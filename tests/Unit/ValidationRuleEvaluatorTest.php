@@ -105,6 +105,26 @@ class ValidationRuleEvaluatorTest extends TestCase
     }
 
     #[Test]
+    public function device_list_paths_are_evaluated_for_existing_entries(): void
+    {
+        $evaluator = new ValidationRuleEvaluator;
+        $payload = [
+            'devices' => [
+                ['vmid' => '100', 'status' => 'ok'],
+                ['vmid' => '101', 'status' => 'failed'],
+            ],
+        ];
+
+        $this->assertSame(ControlStatus::Effective, $evaluator->evaluate([
+            'assert' => [['path' => 'devices.0.vmid', 'op' => 'exists']],
+        ], $payload)['status']);
+
+        $this->assertSame(ControlStatus::Failed, $evaluator->evaluate([
+            'assert' => [['path' => 'devices.2.vmid', 'op' => 'exists']],
+        ], $payload)['status']);
+    }
+
+    #[Test]
     public function a_rule_without_assertions_is_invalid(): void
     {
         $this->expectException(InvalidArgumentException::class);

@@ -824,6 +824,10 @@
         {
             "name": "2026_12_30_070000_add_endpoint_dlp_rule",
             "sha256": "5e52c4b42c251b87be69c5c2e70553ac0de58835eddc192f9629f00f52f5737f"
+        },
+        {
+            "name": "2026_12_30_080000_add_backup_device_validation_rule",
+            "sha256": "0b649857406cb37dc39204354dbec5e165ae80ba6f44aea89b5eb92b62fd7a96"
         }
     ]
 }

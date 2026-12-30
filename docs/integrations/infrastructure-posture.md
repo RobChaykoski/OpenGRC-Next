@@ -10,7 +10,7 @@ runs supersede earlier snapshots.
 
 | Type | Stable id | Source | Controls |
 |---|---|---|---|
-| `backup-verification` | `backup-verification-audit` | weekly restic check/restore drill + Proxmox backup coverage from `lab-status` | CP-9(1), CP-9(2) |
+| `backup-verification` | `backup-verification-audit` | weekly restic check/restore drill + Proxmox backup coverage from `lab-status` `/api/backups` and `/api/backup-devices` | CP-9(1), CP-9(2) |
 | `identity-posture` | `identity-posture-audit` | Authentik users, tokens, applications | IA-2, AC-2 |
 | `asset-inventory` | `asset-inventory-audit` | Scanopy hosts, subnets, sites, daemons | CM-8, PM-5 |
 | `monitoring-posture` | `monitoring-posture-audit` | Prometheus active targets and alerts | SI-4 |
@@ -30,12 +30,20 @@ embedded credentials, or command arguments. Source names are
 
 - `backup-verification` (`verdict`, `restic.statusOk`, `restic.resticCheckOk`,
   `restic.restoreVerified`, `restic.checksumsTotal`, `checksumsOk`,
-  `checksumsFailed`, `gzipFailures`, `verifiedAgeHours`,
-  `proxmox.missingCount`, `jobStatusOk`, `lastStatusOk`, `oldestAgeHours`):
-  CP-9(1) requires restic check + checksum/gzip success, verified age ≤192h,
-  Proxmox coverage gap 0 and job status OK; CP-9(2) requires
+  `checksumsFailed`, `gzipFailures`, `verifiedAgeHours`, `restic.verifiedAt`,
+  `proxmox.missingCount`, `proxmox.jobStatusOk`, `proxmox.lastStatusOk`,
+  `proxmox.oldestAgeHours`, `proxmox.schedule`, `proxmox.devicesTotal`,
+  `proxmox.devicesCovered`, `proxmox.devicesMissing`, `proxmox.devicesFailed`,
+  `proxmox.devicesStale`, `proxmox.devicesNeverBackedUp`, and top-level
+  `devices` entries `{vmid, name, status, covered, lastBackupAt,
+  lastBackupAgeHours}`): CP-9(1) rule `backup-verification-v2` requires restic
+  check + checksum/gzip success, verified age ≤192h, Proxmox coverage gap 0 and
+  job status OK, a non-empty per-device payload with zero missing/failed/stale/
+  never-backed-up devices, and `evidenceAgeDays<=1`. CP-9(2) requires
   `restoreVerified=true`, checksums >0 with 0 failed/gzip errors and verified
-  age ≤192h. Both require `evidenceAgeDays<=1`.
+  age ≤192h. Both require `evidenceAgeDays<=1`. The producer posts per-device
+  asset posture after the evidence snapshot; see
+  [asset-posture.md](asset-posture.md).
 - `identity-posture` (`identity.activeUsers`, `inactiveUsers`,
   `neverLoggedInHumanUsers`, `tokensTotal`, `expiredTokens`, `testUsers`,
   `superusers`, `applicationsCount`, `authenticatorsCount`): IA-2/AC-2 require
