@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\EvidenceSourceType;
 use App\Models\EvidenceSource;
 use App\Services\Catalog\OpenMetadataCatalogSync;
+use App\Services\Evidence\SourceConfigurationResolver;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -28,7 +29,8 @@ class SyncOpenMetadataCatalog extends Command
         }
 
         try {
-            $result = $sync->sync($source, (bool) $this->option('dry-run'));
+            $resolved = app(SourceConfigurationResolver::class)->resolve($source);
+            $result = $sync->sync($resolved, (bool) $this->option('dry-run'));
         } catch (Throwable $exception) {
             $this->error('OpenMetadata catalog sync failed: '.$exception->getMessage());
 
