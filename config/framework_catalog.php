@@ -21,11 +21,11 @@ return [
             'authority' => 'Center for Internet Security',
             'licence' => 'CIS Terms of Use',
             'redistributable' => 'conditional',
-            'provenance' => 'https://www.cisecurity.org/controls/v8',
+            'provenance' => 'https://www.cisecurity.org/controls/v8-1',
             'data' => 'resources/data/csc8.csv',
             'seeder' => 'CSCSeeder',
             'expected_controls' => 18,
-            'note' => 'Free to use with attribution; check CIS terms before redistributing the control text in a commercial product.',
+            'note' => 'Free to use with attribution; check CIS terms before redistributing the control text in a commercial product. CIS Controls v8.1 (June 2024) is the current release: it keeps 18 controls and 153 safeguards, adds the Govern function and aligns to NIST CSF 2.0. The shipped CSV carries the 18-control v8 baseline; review v8.1 text against a licensed copy before replacing it.',
         ],
 
         'CIS-CSC-IG1' => [
@@ -33,11 +33,11 @@ return [
             'authority' => 'Center for Internet Security',
             'licence' => 'CIS Terms of Use',
             'redistributable' => 'conditional',
-            'provenance' => 'https://www.cisecurity.org/controls/v8',
+            'provenance' => 'https://www.cisecurity.org/controls/v8-1',
             'data' => 'resources/data/CIS-CSC-All.csv',
             'seeder' => 'CISCSCSeeder',
             'expected_controls' => null,
-            'note' => 'Derived from the full control set; counts vary with the CIS mapping revision.',
+            'note' => 'Derived from the full control set; counts vary with the CIS mapping revision. CIS Controls v8.1 is current and backwards compatible with this v8-derived export.',
         ],
 
         'CIS-CSC-IG2' => [
@@ -155,9 +155,9 @@ return [
             'data' => 'resources/data/nist-sp800-172r3.csv',
             'importer' => OscalCsvImporter::class,
             'reference_url' => 'https://csrc.nist.gov/pubs/sp/800/172/r3/final',
-            'description' => 'Enhanced security requirements for protecting controlled unclassified information in critical programmes and high-value assets. Rev. 3, generated from NIST OSCAL content.',
+            'description' => 'Enhanced security requirements for protecting controlled unclassified information in critical programmes and high-value assets. Rev. 3 final (May 2026), generated from NIST OSCAL content; withdrawn requirements are omitted.',
             'expected_controls' => 103,
-            'note' => 'Pairs with SP 800-171 Rev. 3. Public domain in the United States.',
+            'note' => 'Pairs with SP 800-171 Rev. 3. Rev. 3 final was published 13 May 2026 (103 active enhanced requirements; 12 withdrawn requirements omitted). Public domain in the United States.',
         ],
 
         'NIST-CSF-2.0' => [
@@ -233,7 +233,7 @@ return [
             'data' => 'resources/data/CMMC-2-L2.csv',
             'seeder' => 'CMMC2L2Seeder',
             'expected_controls' => 110,
-            'note' => 'Assessment guidance is DoD material; the control set mirrors SP 800-171.',
+            'note' => 'Assessment guidance is DoD material; the control set mirrors NIST SP 800-171 Rev. 2 (110 requirements). As of December 2026 Phase I self-assessments remain in effect; the Department of War suspended Phase II (C3PAO) requirements on 13 July 2026 and a Rev. 2 to Rev. 3 transition rule is pending. Do not bundle assessment guides.',
         ],
 
         'DFARS 252.204' => [
@@ -269,7 +269,7 @@ return [
             'data' => 'resources/data/TSC2017.csv',
             'seeder' => 'TSC2017Seeder',
             'expected_controls' => 61,
-            'note' => 'Licensing must be reviewed before redistribution. Common criteria are widely quoted, but the published criteria set is AICPA material.',
+            'note' => 'Licensing must be reviewed before redistribution. Common criteria are widely quoted, but the published criteria set is AICPA material. The current criteria are the 2017 TSC with revised points of focus (2022); an exposure draft of proposed 2027 criteria was issued for comment in late 2026 and is not yet in force.',
         ],
 
     ],
@@ -288,7 +288,7 @@ return [
             'licence' => 'Commercial - purchase required',
             'redistributable' => 'no',
             'provenance' => 'https://www.iso.org/standard/27001',
-            'note' => 'ISO/IEC 27001:2022. Purchase from ISO or a national member body. Not bundled.',
+            'note' => 'ISO/IEC 27001:2022, with Amendment 1:2024 (climate action changes). Purchase from ISO or a national member body. Not bundled.',
         ],
         'ISO-27002' => [
             'authority' => 'ISO/IEC',
@@ -301,8 +301,8 @@ return [
             'authority' => 'ISO/IEC',
             'licence' => 'Commercial - purchase required',
             'redistributable' => 'no',
-            'provenance' => 'https://www.iso.org/standard/85818.html',
-            'note' => 'Privacy information management extension to 27001/27002. Purchase required.',
+            'provenance' => 'https://www.iso.org/standard/85819.html',
+            'note' => 'ISO/IEC 27701:2025 (2nd edition, October 2025) is a standalone privacy information management system standard, replacing the withdrawn 2019 extension to 27001/27002. Purchase required; do not copy the control text.',
         ],
         'ISO-42001' => [
             'authority' => 'ISO/IEC',
@@ -316,7 +316,7 @@ return [
             'licence' => 'Free download, redistribution restricted',
             'redistributable' => 'conditional',
             'provenance' => 'https://www.pcisecuritystandards.org/document_library/',
-            'note' => 'PCI DSS v4.0.1. The standard is free to download but the PCI SSC licence restricts redistribution. Import a licensed copy locally.',
+            'note' => 'PCI DSS v4.0.1 is the only active version (v4.0 retired 31 December 2024; future-dated requirements became mandatory 31 March 2025). The standard is free to download but the PCI SSC licence restricts redistribution. Import a licensed copy locally. A successor is not expected before 2028.',
         ],
         'CSA-CCM' => [
             'authority' => 'Cloud Security Alliance',
@@ -337,14 +337,14 @@ return [
             'licence' => 'Derived from NIST SP 800-172 (US Government work)',
             'redistributable' => 'conditional',
             'provenance' => 'https://www.acq.osd.mil/cmmc/',
-            'note' => 'Selected enhanced requirements from SP 800-172 Rev. 3. The assessment guide is DoD material; do not bundle it.',
+            'note' => 'CMMC Level 3 selects requirements from NIST SP 800-172 (February 2021 edition) under 32 CFR 170.14, not the May 2026 Rev. 3. Phase II is suspended as of 13 July 2026; the assessment guide is DoD material; do not bundle it.',
         ],
         'SOC2-Type2' => [
             'authority' => 'AICPA',
             'licence' => 'AICPA copyright',
             'redistributable' => 'no',
             'provenance' => 'https://www.aicpa-cima.com/topic/audit-assurance/audit-and-assurance-greater-than-soc-2',
-            'note' => 'Report content is client-specific and confidential; the criteria are AICPA copyright.',
+            'note' => 'Report content is client-specific and confidential; the criteria are AICPA copyright. The 2017 TSC with 2022 points of focus remain current; proposed 2027 criteria are out for comment.',
         ],
         '800-171' => [
             'authority' => 'NIST',
@@ -371,8 +371,8 @@ return [
             'authority' => 'CIS',
             'licence' => 'CIS Terms of Use',
             'redistributable' => 'conditional',
-            'provenance' => 'https://www.cisecurity.org/controls/v8',
-            'note' => 'Already shipped as CSCv8. The CIS terms restrict redistribution.',
+            'provenance' => 'https://www.cisecurity.org/controls/v8-1',
+            'note' => 'Already shipped as CSCv8. CIS Controls v8.1 is current and backwards compatible with v8; the CIS terms restrict redistribution.',
         ],
         'COBIT-2019' => [
             'authority' => 'ISACA',

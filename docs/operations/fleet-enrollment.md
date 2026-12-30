@@ -73,6 +73,14 @@ temporary copies of the package and enroll-secret file after enrollment.
 - Temporary package, enroll-secret file, downloaded fleetctl tarball and build
   directory were removed from `opengrc-prod` and `pve3`.
 
+## Windows workstation (`RTX`)
+
+A copy-paste procedure for building the fleetd MSI on `ocr-dev` (Docker
+required) and installing it on RTX from an elevated PowerShell session is in
+[fleet-windows-enrollment.md](fleet-windows-enrollment.md). The Windows MSI
+must be installed as administrator so the `Fleet osquery` service runs as
+`LocalSystem`; the existing per-user endpoint DLP client is unaffected.
+
 ## Rollback
 
 On the host, purge the package and stop the service:
@@ -90,6 +98,7 @@ other hosts.
 
 - Pin the Fleet server image in the OpenCyberRange compose file; it currently
   uses `fleetdm/fleet:latest` even though the running version is 4.95.0.
-- Enroll a real Windows/macOS workstation (and deploy the endpoint DLP agent
-  through Fleet) to complete the endpoint rollout; currently the only enrolled
-  host is a Linux infrastructure container.
+- Enroll RTX with the Windows MSI using
+  [fleet-windows-enrollment.md](fleet-windows-enrollment.md), then deploy the
+  endpoint DLP agent through Fleet to complete the endpoint rollout; currently
+  the only enrolled host is a Linux infrastructure container.

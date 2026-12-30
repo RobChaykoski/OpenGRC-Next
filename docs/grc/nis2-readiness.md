@@ -5,6 +5,17 @@ January 2023, and had to be transposed by Member States by 17 October 2024.
 It applies to essential and important entities in the sectors listed in Annexes
 I and II, generally medium-sized and large organisations, with some exceptions.
 
+**Transposition status (check before relying on it):** transposition is still
+uneven. By late December 2026 most Member States had a national law in force;
+France adopted its transposition law in December 2026, while Ireland had a bill
+before parliament and Spain had a draft. The Commission's infringement register
+still showed open non-communication cases, and France, Ireland and Spain had
+been referred to the Court of Justice in July 2026. Check the Commission's
+[NIS2 transposition page](https://digital-strategy.ec.europa.eu/en/policies/nis-transposition)
+and the national law for the Member State where the entity or service is
+established before recording scope. OpenGRC does not ship national transposition
+text.
+
 OpenGRC is a register and evidence system. It does not decide whether an
 organisation is in scope, and it does not replace national transposition law,
 the national competent authority, or legal advice. What it can do is hold the
@@ -110,4 +121,6 @@ The ten Article 21(2) measures are the working control set:
 
 - European Commission, "NIS2 Directive: securing network and information
   systems": https://digital-strategy.ec.europa.eu/en/policies/nis2-directive
+- European Commission, NIS2 transposition tracker:
+  https://digital-strategy.ec.europa.eu/en/policies/nis-transposition
 - Directive (EU) 2022/2555: https://eur-lex.europa.eu/eli/dir/2022/2555

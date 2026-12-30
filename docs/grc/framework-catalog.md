@@ -16,7 +16,7 @@ php artisan opengrc:framework-audit --json     # for CI or dashboards
 
 | Framework | Code | Authority | Controls | Redistributable |
 |---|---|---|---|---|
-| CIS Critical Security Controls v8 | `CSCv8` | Center for Internet Security | 18 | Conditional |
+| CIS Critical Security Controls v8 (v8.1 is current) | `CSCv8` | Center for Internet Security | 18 | Conditional |
 | CIS Controls v8 – IG1/IG2/IG3 | `CIS-CSC-IG*` | Center for Internet Security | varies | Conditional |
 | NIST SP 800-53 Rev. 5 – full catalogue | `NIST-800-53r5` | NIST | 1014 | Yes |
 | NIST SP 800-53B – Low | `NIST-800-53B-Low` | NIST | 149 | Yes |
@@ -26,7 +26,7 @@ php artisan opengrc:framework-audit --json     # for CI or dashboards
 | NIST SP 800-53 Rev. 5 – Low (legacy bundle) | `800-53 (Low)` | NIST | 186 | Yes |
 | NIST SP 800-171 Rev. 2 | `800-171r2` | NIST | 110 | Yes |
 | NIST SP 800-171 Rev. 3 | `800-171r3` | NIST | 97 | Yes |
-| NIST SP 800-172 Rev. 3 | `NIST-800-172r3` | NIST | 103 | Yes |
+| NIST SP 800-172 Rev. 3 (May 2026) | `NIST-800-172r3` | NIST | 103 active | Yes |
 | NIST SP 800-218 (SSDF) | `800-218` | NIST | 42 | Yes |
 | NIST Cybersecurity Framework 2.0 | `NIST-CSF-2.0` | NIST | 128 | Yes |
 | NIST AI Risk Management Framework 1.0 | `NIST-AI-RMF-1.0` | NIST | 91 | Yes |
@@ -37,7 +37,33 @@ php artisan opengrc:framework-audit --json     # for CI or dashboards
 
 "Controls" is the number of rows in the source CSV after header removal. Where a
 framework includes enhancements or sub-requirements, they are separate rows, so
-the count is larger than the number of top-level requirements.
+the count is larger than the number of top-level requirements. SP 800-172 Rev. 3
+has 103 active enhanced requirements; the 12 withdrawn requirements are omitted.
+
+## Current release watch (30 December 2026)
+
+Verified against the publisher's publication page on 30 December 2026:
+
+| Framework | Current release | Shipped status |
+|---|---|---|
+| NIST SP 800-53 | Rev. 5 Release 5.2.0 (27 August 2025) | Shipped; 1,014 active controls. Baselines in SP 800-53B are unchanged. |
+| NIST SP 800-53B | Rev. 5.2.0 | Shipped; Low 149, Moderate 287, High 370, Privacy 96. |
+| NIST SP 800-171 | Rev. 3 (May 2024) | Shipped (97 requirements). Rev. 2 is kept for CMMC and existing programmes. |
+| NIST SP 800-172 | Rev. 3 final (13 May 2026) | Shipped (103 active enhanced requirements; 12 withdrawn omitted). CMMC Level 3 still uses the February 2021 edition until DoD rulemaking changes it. |
+| NIST CSF | 2.0 (February 2024) | Shipped (128 subcategories). |
+| NIST AI RMF | 1.0 (January 2023), with NIST AI 600-1 Generative AI Profile (July 2024) | Shipped (91 subcategories); pair with the profile and your AI policy. |
+| CIS Controls | v8.1 (June 2024) | Shipped CSV is the 18-control v8 baseline. v8.1 is backwards compatible, keeps 18 controls and 153 safeguards, and adds the Govern function. Review licensed v8.1 text before replacing the shipped rows. |
+| CMMC 2.0 | Phase I self-assessments active; Phase II (C3PAO) suspended 13 July 2026 | Shipped Level 2 mirrors NIST SP 800-171 Rev. 2 (110 requirements). A Rev. 2 to Rev. 3 transition rule is pending. |
+| PCI DSS | v4.0.1 (June 2024; sole active version since v4.0 retired 31 December 2024) | Bundle metadata only; future-dated requirements became mandatory 31 March 2025. |
+| AICPA Trust Services Criteria | 2017 TSC with revised points of focus (2022) | Shipped; proposed 2027 criteria were exposed for comment in late 2026 (comments due 15 January 2027) and are not yet effective. |
+| ISO/IEC 27001 | ISO/IEC 27001:2022 + Amd 1:2024 (climate action changes) | Bundle metadata only; purchase required. |
+| ISO/IEC 27002 | ISO/IEC 27002:2022 | Bundle metadata only; purchase required. |
+| ISO/IEC 27701 | ISO/IEC 27701:2025 (standalone PIMS, October 2025) | Bundle metadata only; replaces the withdrawn 2019 extension. Purchase required. |
+| ISO/IEC 42001 | ISO/IEC 42001:2023 | Bundle metadata only; purchase required. |
+
+These are release checks, not a substitute for reviewing the publisher's terms or
+the current text. A framework whose text or release changes still needs its
+curated outcome links reviewed; an unlinked new clause is an honest gap.
 
 NIST frameworks are generated from the official OSCAL content, not hand-typed:
 
@@ -57,8 +83,10 @@ diff; it does not silently change control text.
   quote third-party material; use the OSCAL content, which is control text.
 - **CIS Controls:** free to use with attribution, but the CIS terms restrict
   redistribution. Shipping the text inside a commercial product needs review.
-- **CMMC:** the control set mirrors NIST SP 800-171, but assessment guides are DoD
-  material. Do not bundle the guide.
+- **CMMC:** the control set mirrors NIST SP 800-171 Rev. 2 (CMMC Level 2 uses
+  Rev. 2, not Rev. 3, as of December 2026), but assessment guides are DoD
+  material. Do not bundle the guide. Phase II (C3PAO) requirements are suspended
+  as of 13 July 2026 while Phase I self-assessments remain in force.
 - **AICPA TSC:** the criteria are AICPA copyright. Treat any distribution beyond
   internal use as a legal question, not a formatting one.
 - **ISO/IEC 27001 and PCI DSS:** **not shipped as control data.** They appear only
@@ -122,14 +150,14 @@ in the database.
 
 | Bundle | Authority | Licence position | What to do |
 |---|---|---|---|
-| `ISO-27001` | ISO/IEC | Commercial, purchase required | Buy ISO/IEC 27001:2022; map your controls or import a licensed copy |
-| `ISO-27002` | ISO/IEC | Commercial, purchase required | Reference the guidance; do not copy the control text |
-| `ISO-27701` | ISO/IEC | Commercial, purchase required | Privacy extension; purchase required |
-| `ISO-42001` | ISO/IEC | Commercial, purchase required | AI management system; pair with your AI policy |
-| `PCI-DSS` | PCI SSC | Free download, redistribution restricted | Download v4.0.1; import a licensed copy locally |
+| `ISO-27001` | ISO/IEC | Commercial, purchase required | Buy ISO/IEC 27001:2022 with Amendment 1:2024; map your controls or import a licensed copy |
+| `ISO-27002` | ISO/IEC | Commercial, purchase required | Reference ISO/IEC 27002:2022; do not copy the control text |
+| `ISO-27701` | ISO/IEC | Commercial, purchase required | ISO/IEC 27701:2025 standalone PIMS replaces the withdrawn 2019 extension; purchase required |
+| `ISO-42001` | ISO/IEC | Commercial, purchase required | ISO/IEC 42001:2023 AI management system; pair with your AI policy |
+| `PCI-DSS` | PCI SSC | Free download, redistribution restricted | Download v4.0.1 (sole active version since 1 January 2025); import a licensed copy locally |
 | `CSA-CCM` | Cloud Security Alliance | Free download with registration, redistribution restricted | Download CCM v4.0.1; use the CSA mapping, do not bundle the text |
 | `CMMC-2-L1` | US DoD | Derived from FAR 52.204-21 | Fifteen practices; already present in the CMMC Level 2 CSV |
-| `CMMC-2-L3` | US DoD | Derived from NIST SP 800-172 | Selected enhanced requirements; the assessment guide is DoD material |
+| `CMMC-2-L3` | US Department of War | Derived from NIST SP 800-172 (February 2021 edition) | Selected enhanced requirements; Level 3 does not use the May 2026 Rev. 3 yet; the assessment guide is DoW material |
 | `SOC2-Type2` | AICPA | AICPA copyright | The report is client-confidential; the criteria are not redistributable |
 | `COBIT-2019` | ISACA | Commercial, purchase required | Buy COBIT 2019; import a licensed local copy; do not bundle the text |
 | `OCTAVE` | CMU/SEI | Free to download, redistribution restricted | OCTAVE Allegro is an eight-step risk method, not a control set; use it for assessment and record the risks in the register |
