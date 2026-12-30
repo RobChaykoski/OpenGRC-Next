@@ -21,7 +21,8 @@ a claim that every control is complete; gaps are listed explicitly.
 | Reporting archive | VM 1088 `/home/rchaykoski/reporting/data` | JSON/PDF/HTML reports, normalized inventories and identity events | 30-day retention; normalised data includes user emails/events and host inventories; archive dir should remain mode 700. |
 | Device/credential metadata | OpenGRC | `non_human_identities`, `secret_checkouts`, `openbao_audit_events`, `assets` backup/rotation fields | Checksummed ingestion, tokens never stored; 489 active catalog tables after system-schema exclusion. |
 | labdb / Parallax | OCR lab PostgreSQL / local SQLite | Lab users/courses and UAP analysis data | Cataloged in OpenMetadata; read-only DB role for ingestion; classification baseline needs owner review. |
-| ODE local PostgreSQL | workstation Docker | Local dev scans/evidence; 1 user/asset, no production data | Local development only; not deployed to production LAN. |
+| ODE PostgreSQL (production) | VM 1088 container `discovery-db-1` | Pre-movement checks, agent tokens, integration outbox, discovery assets | Container-internal only; API behind NPM TLS at `discovery.swocts.com`; daily `discovery-YYYY-MM-DD.sql.gz` backup to `/home/rchaykoski/db-backups` (7-day retention, mode 600, not yet encrypted at rest). |
+| ODE local PostgreSQL | workstation Docker | Local dev scans/evidence; 1 user/asset, no production data | Local development only; production API is deployed on VM 1088. |
 
 ## Verified 30 December 2026
 
@@ -40,6 +41,11 @@ a claim that every control is complete; gaps are listed explicitly.
   tables, 206 migrations, 627 data-asset rows). Some pre-existing root-owned
   storage tarballs remain `644` because the deployment user has no passwordless
   sudo; root should correct or remove them.
+- ODE production PostgreSQL was deployed on VM 1088 (`discovery-db-1`,
+  container-internal only) with a daily mode-600 dump to
+  `/home/rchaykoski/db-backups/discovery-YYYY-MM-DD.sql.gz` (7-day retention;
+  initial dump 27,380 bytes; restore drill/encryption still pending). The API is
+  bound to `172.16.16.88:8081` behind NPM host 83 / Let's Encrypt cert 121.
 - OpenMetadata PostgreSQL restore drill: the scheduled
   `openmetadata-db-20261230-033001.sql.gz` backup (4,457,314 bytes) restored
   into a scratch `openmetadata_restore_test_*` database on

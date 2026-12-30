@@ -68,9 +68,20 @@ a single .NET Framework 4.x executable built with the in-box `csc.exe`:
 The local verification on 30 December 2026 against a SQLite-backed ODE API
 (protocol 1) passed: clean/blocked/warn/fail-closed checks, 4-file scan,
 rescan cache hits, watcher file events, clipboard block, and an idempotent
-`endpoint-dlp.summary` event containing no filename or raw values. The client
-binary is not yet enrolled on the production ODE/Fleet path; see the ODE
-runbook for the remaining deployment steps.
+`endpoint-dlp.summary` event containing no filename or raw values.
+
+The client is installed per-user on the RTX Windows test host
+(`%LOCALAPPDATA%\OpenGRC\EndpointClient`, HKCU Run startup) and watch mode is
+running. The production API is deployed on VM 1088 behind NPM at
+`https://discovery.swocts.com` with internal split-DNS
+`discovery.swocts.com -> 172.16.16.11`; live ODE has accepted endpoint checks
+tied to the `Windows Test Laptop` asset. A daily summary cron on VM 1088
+(`endpoint-dlp-summary.py`, 16:35 UTC) queues and dispatches the metadata-only
+summary; on 30 December 2026 OpenGRC received evidence **2181** with **247
+checks** (233 allow, 7 warn, 7 block) and SC-7 rule 39 validated **Effective**.
+Fleet host enrollment of the Windows laptop still requires an elevated fleetd
+MSI/UAC session; see the ODE runbook for remaining deployment and 7-day
+agent-token renewal steps.
 
 ## Local verification
 
