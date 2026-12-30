@@ -816,6 +816,14 @@
         {
             "name": "2026_12_30_050000_add_fleet_posture_and_refresh_reporting_rules",
             "sha256": "443e3510187f84726806f67f12e3a2812ce536b5fb20ce4736b1acbe6c57482d"
+        },
+        {
+            "name": "2026_12_30_060000_add_certificate_posture_rules",
+            "sha256": "1d8815c7255bcf5fa507a68099ce11c7adbc72b8087ab24053fb921b149ca4c4"
+        },
+        {
+            "name": "2026_12_30_070000_add_endpoint_dlp_rule",
+            "sha256": "5e52c4b42c251b87be69c5c2e70553ac0de58835eddc192f9629f00f52f5737f"
         }
     ]
 }

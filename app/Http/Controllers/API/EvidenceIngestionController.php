@@ -55,6 +55,8 @@ class EvidenceIngestionController extends Controller
         'container-posture',
         'reporting-assurance',
         'fleet-posture',
+        'certificate-posture',
+        'endpoint-dlp',
         'awareness-training',
         'detection-event',
     ];
@@ -185,6 +187,8 @@ class EvidenceIngestionController extends Controller
             'container-posture' => "Container posture: {$clientId}",
             'reporting-assurance' => "Reporting assurance: {$clientId}",
             'fleet-posture' => "Fleet MDM posture: {$clientId}",
+            'certificate-posture' => "Certificate posture: {$clientId}",
+            'endpoint-dlp' => "Endpoint DLP: {$clientId}",
             default => "External: {$clientId}",
         };
     }

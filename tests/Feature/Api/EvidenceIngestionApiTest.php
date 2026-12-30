@@ -245,6 +245,89 @@ class EvidenceIngestionApiTest extends TestCase
     }
 
     #[Test]
+    public function it_accepts_certificate_posture_evidence(): void
+    {
+        $evidence = [
+            'schema' => 'certificate-posture/v1',
+            'generatedAt' => '2026-12-30T03:10:00Z',
+            'verdict' => 'passed',
+            'certificates' => [
+                'checkedHosts' => 8,
+                'validHosts' => 8,
+                'validationFailures' => 0,
+                'expired' => 0,
+                'expiringWithin21Days' => 0,
+                'minDaysRemaining' => 33,
+                'prometheusTargets' => 29,
+                'prometheusExpired' => 0,
+                'prometheusExpiringWithin21Days' => 0,
+                'prometheusMinDaysRemaining' => 52,
+                'hosts' => [
+                    ['host' => 'opengrc.swocts.com', 'port' => 443, 'daysRemaining' => 89, 'valid' => true],
+                ],
+            ],
+            'errors' => [],
+        ];
+
+        $this->withToken($this->token())
+            ->postJson('/api/v1/evidence', [
+                'id' => 'certificate-posture-audit',
+                'sha256' => $this->digest($evidence),
+                'evidenceType' => 'certificate-posture',
+                'capturedAt' => '2026-12-30T03:10:00Z',
+                'evidence' => $evidence,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('status', 'accepted');
+
+        $this->assertDatabaseHas('evidence_records', [
+            'client_id' => 'acme',
+            'external_id' => 'certificate-posture-audit',
+            'evidence_type' => 'certificate-posture',
+            'status' => 'unknown',
+        ]);
+        $this->assertDatabaseHas('evidence_sources', ['name' => 'Certificate posture: acme']);
+    }
+
+    #[Test]
+    public function it_accepts_endpoint_dlp_summary_evidence(): void
+    {
+        $evidence = [
+            'schema' => 'endpoint-dlp/v1',
+            'generatedAt' => '2026-12-30T03:20:00Z',
+            'verdict' => 'passed',
+            'checks' => [
+                'total' => 12,
+                'allow' => 8,
+                'warn' => 2,
+                'block' => 2,
+                'matches' => 4,
+            ],
+            'lastCheckAt' => '2026-12-30T03:19:00Z',
+            'errors' => [],
+        ];
+
+        $this->withToken($this->token())
+            ->postJson('/api/v1/evidence', [
+                'id' => 'endpoint-dlp-audit',
+                'sha256' => $this->digest($evidence),
+                'evidenceType' => 'endpoint-dlp',
+                'capturedAt' => '2026-12-30T03:20:00Z',
+                'evidence' => $evidence,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('status', 'accepted');
+
+        $this->assertDatabaseHas('evidence_records', [
+            'client_id' => 'acme',
+            'external_id' => 'endpoint-dlp-audit',
+            'evidence_type' => 'endpoint-dlp',
+            'status' => 'unknown',
+        ]);
+        $this->assertDatabaseHas('evidence_sources', ['name' => 'Endpoint DLP: acme']);
+    }
+
+    #[Test]
     public function it_rejects_an_unknown_evidence_type(): void
     {
         $this->withToken($this->token())
