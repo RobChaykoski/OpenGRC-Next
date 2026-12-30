@@ -1,0 +1,76 @@
+# Database security baseline — current estate
+
+This is the working baseline for the live databases and data stores. It is not
+a claim that every control is complete; gaps are listed explicitly.
+
+## Inventory and exposure
+
+| Store | Host | Data | Exposure / notes |
+|---|---|---|---|
+| OpenGRC MySQL 8.4 | `opengrc-db-1` on VM 1088 | GRC registers, evidence ledger, audit, users, DLP metadata, checkout approvals, stock schema | Container port not published to LAN; app/worker reach it on the Compose network. Backups land in `/home/rchaykoski/db-backups` (not yet encrypted at rest). |
+| OpenMetadata PostgreSQL | VM 1091 container `openmetadata_postgresql` | Catalog entities, users/owners, classification tags, service connections (Fernet-encrypted passwords), workflow/Airflow metadata | Container port 5432 internal only. API is public behind NPM/TLS; DB credentials in `/opt/openmetadata/.env` root-only. Service connection configs include encrypted credentials. |
+| OpenMetadata Elasticsearch | VM 1091 | Search index of catalog metadata | Internal only; part of OpenMetadata backup/VM snapshot. |
+| OpenBao Raft | CT 111 container `openbao` | Encrypted secret values, policies, audit config | Bound `172.16.16.11:8200` internal TLS only. File audit enabled, HMAC secret values; root token offline. Container does not auto-unseal. |
+| Authentik PostgreSQL | OCR host `172.16.16.41` | Identity users, groups, providers, sessions/events, password hashes | Container internal/network-restricted; Authentik UI/API behind TLS. Single instance today; backups exist (DB dumps). |
+| Vaultwarden work + personal | CT 101 (`vault.swocts.com` and `vault-personal.swocts.com`) | Human vault items (client-side encrypted), account metadata, attachments | Separate DBs; GPG-encrypted backup for work; personal uses separate `/vw-data-personal`. Keep offsite encrypted copies and verify restore. |
+| Vaultwarden automation sidecar SQLite | CT 101 `/opt/vaultwarden-api` | Managed credential inventory metadata | Root-only config/env; SQLite reports; do not expose sidecar beyond internal network. |
+| Scanopy PostgreSQL | CT 100 | Network host/service inventory | LAN-only stack; API key scoped. |
+| PatchMon DB | VM 1088 stack | Patch status/host inventory | Internal service; read-only connector credentials. |
+| GoPhish DB | OCR host | Campaign/group metadata | Internal only; least-privilege API key. |
+| Wazuh indexer / manager | host `172.16.16.5` | Security alerts, agent/SCA data | Manager API behind NPM TLS; indexer internal. |
+| Reporting archive | VM 1088 `/home/rchaykoski/reporting/data` | JSON/PDF/HTML reports, normalized inventories and identity events | 30-day retention; normalised data includes user emails/events and host inventories; archive dir should remain mode 700. |
+| Device/credential metadata | OpenGRC | `non_human_identities`, `secret_checkouts`, `openbao_audit_events`, `assets` backup/rotation fields | Checksummed ingestion, tokens never stored; 489 active catalog tables after system-schema exclusion. |
+| labdb / Parallax | OCR lab PostgreSQL / local SQLite | Lab users/courses and UAP analysis data | Cataloged in OpenMetadata; read-only DB role for ingestion; classification baseline needs owner review. |
+| ODE local PostgreSQL | workstation Docker | Local dev scans/evidence; 1 user/asset, no production data | Local development only; not deployed to production LAN. |
+
+## Required controls (baseline)
+
+1. **Network isolation** — bind DB ports to loopback/private interface only;
+   never publish DB ports to the internet. Keep app and DB on a dedicated
+   network or firewall allowlist. Verify with `docker ps`/`ss -lntp` after every
+   change.
+2. **Separate least-privilege roles** — one account per app/consumer (OpenGRC,
+   OpenMetadata reader vs ingestion, Evidence connectors, backup, monitoring).
+   No shared admin/superuser accounts for routine use. Read-only roles for
+   catalog/scanners; revoke unused grants.
+3. **Credential hygiene** — unique high-entropy passwords, no defaults, stored
+   in OpenBao/Vaultwarden/root-only env files; rotate on owner schedule; no
+   credentials in git, logs, reports or tickets.
+4. **Encryption** — TLS for every cross-host DB/API connection (verify
+   certificates; no sslmode=disable for production where supported); encrypt
+   storage and backups (LUKS/Proxmox encryption, restic, GPG); keep keys
+   separate from backups. Application field encryption only for secrets.
+5. **Backups and restore proofs** — encrypted backup before each schema/data
+   change, checksums/manifests retained, offsite copy, and scheduled restore
+   drill into a scratch host. A backup without a restore test is not proven.
+6. **Audit and monitoring** — enable DB/application audit where available
+   (OpenBao file audit shipped to Wazuh; OpenGRC audit ledger); alert on failed
+   authentication bursts, unusual outbound connections, disk/quorum/seal
+   failures, backup staleness and certificate expiry. Restrict audit access.
+7. **Minimisation and retention** — do not store raw values in evidence/DLP
+   tables; delete synthetic calibration or test data from production registers;
+   enforce retention (reports 30 days, API conversation metadata 30 days,
+   evidence/DLP per policy). Exclude system schemas from data-asset inventory.
+8. **Patch and dependency hygiene** — monthly patch window; review lockfiles,
+   SBOM and license/provenance checks; run `composer audit`, `npm audit`,
+   reporting tests and migration manifest checks before deploy. Do not bump
+   majors inside feature work.
+9. **High availability only after change rate settles** — current OpenBao,
+   Authentik and NPM are single instances. Backups + restore runbooks first;
+   then 3-node OpenBao Raft, Authentik replicas + PostgreSQL failover, and dual
+   ingress proxies. Never start the stale VM 1038 OpenBao copy beside CT111
+   (same Raft cluster ID).
+
+## Immediate hardening actions
+
+- Encrypt `/home/rchaykoski/db-backups` at rest (or move into encrypted restic)
+  and restrict to owner-only permissions; verify restore of latest dump.
+- Complete the offline OpenBao recovery-share copy (pve3-only today).
+- Keep personal Vaultwarden and work Vaultwarden databases isolated; verify
+  GPG backup restore and delete stale plaintext credential/export files.
+- Review `openbao_audit_events` for `unapproved_manual_access` and
+  `break_glass` events; promote unexpected access to a finding/risk.
+- Confirm OpenGRC `APP_KEY` backup and secret-store root tokens are offline and
+  not in any repo/browser export.
+- Move Authentik/OpenBao/NPM off shared CT111 failure domain when topology work
+  resumes; until then rehearse restore and document RTO/RPO.

@@ -16,12 +16,14 @@ runs supersede earlier snapshots.
 | `monitoring-posture` | `monitoring-posture-audit` | Prometheus active targets and alerts | SI-4 |
 | `container-posture` | `container-posture-audit` | Docker inspect summary on VM 1088 | CM-6 |
 | `reporting-assurance` | `reporting-assurance-audit` | Reporting health + token-protected `/metrics` | CA-7 |
+| `fleet-posture` | `fleet-posture-audit` | Fleet MDM server version, SSO and host summary | CM-2 |
 
 The producers never include credentials, raw request bodies, URLs with
 embedded credentials, or command arguments. Source names are
 `Backup verification: <client>`, `Identity posture: <client>`,
 `Asset inventory: <client>`, `Monitoring posture: <client>`,
-`Container posture: <client>`, and `Reporting assurance: <client>`.
+`Container posture: <client>`, `Reporting assurance: <client>`, and
+`Fleet MDM posture: <client>`.
 
 ## Payload fields and validation rules
 
@@ -54,9 +56,15 @@ embedded credentials, or command arguments. Source names are
 - `reporting-assurance` (`reporting.reportsTotal`, `reportKindsTotal`,
   `reportKindsAvailable`, `reportKindsStale`, `scheduleEnabled`,
   `scheduleLastRunFailed`, `latestReportAgeHours`): CA-7 requires
-  `verdict=passed`, all 6 report kinds available and not stale, schedule
-  enabled, zero failed schedule runs, latest report age ≤48h, and evidence age
-  ≤1 day.
+  `verdict=passed`, at least 6 report kinds all available and not stale,
+  schedule enabled, zero failed schedule runs, latest report age ≤48h, and
+  evidence age ≤1 day.
+- `fleet-posture` (`fleet.version`, `licenseTier`, `orgName`, `ssoEnabled`,
+  `hostsTotal`, `hostsOnline`, `hostsOffline`, `hostsMia`, `hostsNew`,
+  `hostsMissing30Days`, `hostsLinux`): CM-2 requires `verdict=passed`, a
+  reported server version, SSO enabled, zero or more enrolled hosts, and
+  evidence age ≤1 day. Zero enrolled hosts is recorded as a deployment gap in
+  the evidence payload, not hidden; it does not fail the MDM server check.
 
 All records are stored with status `unknown`; only validation rules determine
 the control outcome.

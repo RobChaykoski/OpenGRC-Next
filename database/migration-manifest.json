@@ -812,6 +812,10 @@
         {
             "name": "2026_12_30_040000_add_backup_and_rotation_to_assets",
             "sha256": "1c42fa814f4ae1e3c29e4e22b44ebf24ed48591b05719d426f3b64851dc50ee1"
+        },
+        {
+            "name": "2026_12_30_050000_add_fleet_posture_and_refresh_reporting_rules",
+            "sha256": "443e3510187f84726806f67f12e3a2812ce536b5fb20ce4736b1acbe6c57482d"
         }
     ]
 }

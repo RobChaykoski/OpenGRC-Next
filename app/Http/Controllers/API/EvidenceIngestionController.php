@@ -54,6 +54,7 @@ class EvidenceIngestionController extends Controller
         'monitoring-posture',
         'container-posture',
         'reporting-assurance',
+        'fleet-posture',
         'awareness-training',
         'detection-event',
     ];
@@ -183,6 +184,7 @@ class EvidenceIngestionController extends Controller
             'monitoring-posture' => "Monitoring posture: {$clientId}",
             'container-posture' => "Container posture: {$clientId}",
             'reporting-assurance' => "Reporting assurance: {$clientId}",
+            'fleet-posture' => "Fleet MDM posture: {$clientId}",
             default => "External: {$clientId}",
         };
     }
