@@ -1,8 +1,9 @@
-# Quick Fleet enrollment — Windows workstation (`RTX`)
+# Quick Fleet enrollment - Windows test laptop
 
-Use this to enroll the Windows test laptop **RTX** in Fleet. The existing
-endpoint DLP client (`%LOCALAPPDATA%\OpenGRC\EndpointClient`) is a separate
-per-user install and is not changed by this procedure.
+Use this to enroll a Windows test laptop in Fleet. Replace the example hostname
+`RTX` and user `rob` with the test laptop values. The existing endpoint DLP
+client (`%LOCALAPPDATA%\OpenGRC\EndpointClient`) is a separate per-user install
+and is not changed by this procedure.
 
 | Item | Value |
 |---|---|
@@ -54,11 +55,12 @@ chmod 600 /tmp/fleet-osquery.msi
 sha256sum /tmp/fleet-osquery.msi
 ```
 
-Transfer `/tmp/fleet-osquery.msi` to RTX over an admin-controlled channel, for
-example to `C:\Users\rob\Downloads\fleet-osquery.msi`, and record the SHA-256 so
-it can be checked on the Windows side. Keep the MSI mode 600 on Linux.
+Transfer `/tmp/fleet-osquery.msi` to the test laptop over an admin-controlled
+channel, for example to `C:\Users\<user>\Downloads\fleet-osquery.msi`, and record
+the SHA-256 so it can be checked on the Windows side. Keep the MSI mode 600 on
+Linux.
 
-## 2. Install on RTX in an elevated PowerShell
+## 2. Install on the test laptop in an elevated PowerShell
 
 Open **PowerShell as Administrator** (approve the UAC prompt). Confirm elevation:
 
@@ -102,29 +104,30 @@ Get-Content "C:\Windows\System32\config\systemprofile\AppData\Local\FleetDM\Orbi
 
 ## 4. Verify in Fleet and OpenGRC
 
-1. Open `https://fleet.swocts.com` → **Hosts** and search for `RTX` (or the
-   serial number). Confirm the host is **Online**, platform **Windows**, and the
-   OS/version and Orbit/osquery versions are populated (expected Orbit 1.65.0,
-   osquery 5.24.1, matching the Linux package).
+1. Open `https://fleet.swocts.com` and sign in with **Authentik**. In **Hosts**,
+   search for the test laptop hostname or serial number. Confirm the host is
+   **Online**, platform **Windows**, and the OS/version and Orbit/osquery
+   versions are populated (expected Orbit 1.65.0, osquery 5.24.1, matching the
+   Linux package).
 2. Re-run the infrastructure evidence audit on VM 1088 so `fleet-posture` picks
    up the new host. Confirm the `fleet-posture` post is accepted and the hosts
    total increases by one with a Windows host recorded. Re-run evidence
    validation and check the CM-2 `fleet-posture` rule stays **Effective** with
    both the Linux and Windows hosts counted.
-3. Delete the MSI and install log from RTX after verification (the MSI contains
-   the enroll secret). Delete `/tmp/fleet-osquery.msi`, the extracted `fleetctl`
-   directory and `/root-only/enroll-secret` on `ocr-dev` once no further builds
-   are pending.
+3. Delete the MSI and install log from the test laptop after verification (the
+   MSI contains the enroll secret). Delete `/tmp/fleet-osquery.msi`, the extracted
+   `fleetctl` directory and `/root-only/enroll-secret` on `ocr-dev` once no
+   further builds are pending.
 
 ## 5. Rollback
 
-Uninstall from RTX (elevated PowerShell), or use **Settings → Apps**:
+Uninstall from the test laptop (elevated PowerShell), or use **Settings > Apps**:
 
 ```powershell
 msiexec.exe /x "$env:USERPROFILE\Downloads\fleet-osquery.msi" /qn /norestart
 ```
 
-If the MSI has already been deleted, use **Settings → Apps** to uninstall Fleet;
+If the MSI has already been deleted, use **Settings > Apps** to uninstall Fleet;
 if the service is left behind, remove it from an elevated prompt with
 `sc.exe stop "Fleet osquery"` and `sc.exe delete "Fleet osquery"`.
 

@@ -73,13 +73,14 @@ temporary copies of the package and enroll-secret file after enrollment.
 - Temporary package, enroll-secret file, downloaded fleetctl tarball and build
   directory were removed from `opengrc-prod` and `pve3`.
 
-## Windows workstation (`RTX`)
+## Windows test laptop
 
 A copy-paste procedure for building the fleetd MSI on `ocr-dev` (Docker
-required) and installing it on RTX from an elevated PowerShell session is in
-[fleet-windows-enrollment.md](fleet-windows-enrollment.md). The Windows MSI
-must be installed as administrator so the `Fleet osquery` service runs as
-`LocalSystem`; the existing per-user endpoint DLP client is unaffected.
+required) and installing it on a Windows test laptop from an elevated PowerShell
+session is in [fleet-windows-enrollment.md](fleet-windows-enrollment.md). The
+Windows MSI must be installed as administrator so the `Fleet osquery` service
+runs as `LocalSystem`; the existing per-user endpoint DLP client is unaffected.
+Replace the example hostname `RTX` and user `rob` with the test laptop values.
 
 ## Rollback
 
