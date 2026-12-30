@@ -74,6 +74,26 @@ outpost, or a machine/API path that intentionally stays outside browser SSO.
   uploads renewed certificates to NPM (ids 117 and 119) and reloads NPM nginx
   (see [npm-cert-sync/](npm-cert-sync/README.md)).
 
+### Fleet SAML binding
+
+Fleet's ACS endpoint (`https://fleet.swocts.com/api/v1/fleet/sso/callback`) only
+accepts HTTP-POST. Authentik SAML provider **20** must therefore use
+`sp_binding = post`; with `sp_binding = redirect` Authentik sends the response
+back by GET and Fleet returns **405 Method Not Allowed**, leaving the login
+stuck after Authentik authentication.
+
+Fixed 30 December 2026: provider 20 changed from `redirect` to `post`; the
+pre-change provider row is saved at
+`~/authentik/saml-provider-20-before-post-20261230.txt` on `ocr-prod`. Fleet
+user `rob@swocts.com` is SSO-enabled and maps by email (`request.user.email`);
+use the Authentik login button rather than a local password. If SSO ever
+regresses, verify `sp_binding` first and check the callback route accepts POST:
+
+```bash
+docker exec -i authentik-postgresql-1 sh -c \
+  "psql -U authentik -d authentik -c \"SELECT provider_ptr_id, sp_binding, acs_url FROM authentik_providers_saml_samlprovider WHERE provider_ptr_id=20;\""
+```
+
 ### Credentials and register
 
 - OpenBao: `secret/opengrc/nextcloud-oidc` and `secret/opengrc/immich-oidc`
