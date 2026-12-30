@@ -47,6 +47,31 @@ OpenGRC source names are `Endpoint DLP: <client>`. The policy record is
 `DP-001` (endpoint pre-movement, block restricted, warn confidential) and the
 implementation is `IMP-ENDPOINT-DLP`, linked to SC-7.
 
+## Windows test laptop client
+
+The Windows endpoint client is in the OpenDiscoveryEngine repository at
+`service/scripts/windows/endpoint_client.cs` with build and install scripts and
+the runbook in `docs/architecture/windows-endpoint-client.md` (ODE repo). It is
+a single .NET Framework 4.x executable built with the in-box `csc.exe`:
+
+- `check` preserves the fail-closed pre-movement contract (allow/warn exit 0,
+  block exit 2, fail-closed exit 3);
+- `scan` walks configured user folders with persistent SHA-256-keyed
+  fingerprint caching, extension/size/binary filters, bounded concurrency and
+  rate limiting;
+- `watch` adds low-priority FileSystemWatcher events, debounce, periodic
+  reconciliation, removable-drive (USB) monitoring and optional clipboard
+  monitoring;
+- `set-token` stores the agent token with Windows DPAPI; `status --json`
+  reports metadata-only counters and cache statistics.
+
+The local verification on 30 December 2026 against a SQLite-backed ODE API
+(protocol 1) passed: clean/blocked/warn/fail-closed checks, 4-file scan,
+rescan cache hits, watcher file events, clipboard block, and an idempotent
+`endpoint-dlp.summary` event containing no filename or raw values. The client
+binary is not yet enrolled on the production ODE/Fleet path; see the ODE
+runbook for the remaining deployment steps.
+
 ## Local verification
 
 ```bash
