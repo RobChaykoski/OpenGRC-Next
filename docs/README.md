@@ -14,6 +14,7 @@ architecture, integrations, and the decisions behind them.
 | [operations/pve3-inventory.md](operations/pve3-inventory.md) | pve3 guest identity notes (confusing Proxmox VM names) |
 | [operations/gophish-sso.md](operations/gophish-sso.md) | GoPhish behind Authentik on ocr-prod and ocr-dev: proxy shape, groups, rotation and verification |
 | [operations/openmetadata-deployment.md](operations/openmetadata-deployment.md) | Dedicated OpenMetadata VM on pve3: stack, TLS, secrets, OpenGRC source, backup and follow-ups |
+| [operations/openmetadata-labdb/README.md](operations/openmetadata-labdb/README.md) | Weekly read-only OCR labdb catalog ingestion from ocr-dev: schedule, secrets, verification |
 | [operations/openbao-deployment.md](operations/openbao-deployment.md) | Single-node OpenBao VM on pve3: TLS, Raft, scoped metadata token, keys, backups and OpenGRC wiring |
 | [operations/api-connectivity.md](operations/api-connectivity.md) | Internal app-to-app API matrix, metadata-only API conversation log and Grafana API connectivity probes |
 | [operations/command-centre.md](operations/command-centre.md) | Command centre dashboard, service health probes, zero-trust assurance, DLP signals, RBAC/ABAC/PBAC separation of duties and OpenMetadata consolidation |

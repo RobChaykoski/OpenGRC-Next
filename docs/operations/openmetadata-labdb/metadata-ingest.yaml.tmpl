@@ -1,0 +1,34 @@
+source:
+  type: postgres
+  serviceName: OpenCyberRange Lab PostgreSQL
+  serviceConnection:
+    config:
+      type: Postgres
+      username: openmetadata_reader
+      authType:
+        password: __LABDB_PASSWORD_JSON__
+      hostPort: 172.16.16.41:5432
+      database: labdb
+      ingestAllDatabases: false
+      sslMode: disable
+      schemaFilterPattern:
+        includes:
+          - "^public$"
+      connectionOptions: {}
+      connectionArguments: {}
+  sourceConfig:
+    config:
+      type: DatabaseMetadata
+      includeTables: true
+      includeViews: true
+      markDeletedTables: true
+sink:
+  type: metadata-rest
+  config: {}
+workflowConfig:
+  loggerLevel: INFO
+  openMetadataServerConfig:
+    hostPort: https://openmetadata.swocts.com/api
+    authProvider: openmetadata
+    securityConfig:
+      jwtToken: __BOT_JWT_JSON__

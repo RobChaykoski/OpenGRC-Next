@@ -203,10 +203,18 @@ business; the tag descriptions record that caveat.
   ingestion workflow was run once from `ocr-dev` (the allowed host) against
   `172.16.16.41:5432`; it processed 509 records with 0 errors. The workflow
   uses a read-only login and fetches metadata only.
-- The OCR labdb workflow is not scheduled; refresh it by rerunning the same
-  ingestion command from `ocr-dev` (or revisit the gateway allowlist through an
-  explicit production change). For additional business databases, create a
-  similarly scoped read-only role and workflow after owner approval.
+- The OCR labdb workflow is scheduled weekly on Sunday at 03:20 UTC from
+  `ocr-dev` (`/home/ocrv2/bin/ingest-ocr-labdb.sh`, log
+  `/home/ocrv2/ocr-labdb-ingest.log`). Its workflow file
+  `/home/ocrv2/.config/ocr-labdb/metadata-ingest.yaml` is owner-only (mode 600)
+  and holds the OpenMetadata bot JWT and the read-only database password
+  sourced from `/home/rchaykoski/openmetadata-ocr-db-password.txt` on
+  `ocr-prod`. It reuses the existing `ocr-dev` gateway allowlist; no allowlist
+  widening is needed. Reference copies and the run/rotation steps are in
+  [openmetadata-labdb/](openmetadata-labdb/README.md). On 30 December 2026 the
+  manual run processed 508 records with 0 errors and 100% success. For additional
+  business databases, create a similarly scoped read-only role and workflow
+  after owner approval.
 
 The Homepage operations dashboard now includes **OpenMetadata** and **OpenBao**
 cards. The `lab-status` sidecar exposes `GET /api/openmetadata`, which reads the
