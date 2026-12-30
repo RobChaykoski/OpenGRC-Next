@@ -23,6 +23,28 @@ a claim that every control is complete; gaps are listed explicitly.
 | labdb / Parallax | OCR lab PostgreSQL / local SQLite | Lab users/courses and UAP analysis data | Cataloged in OpenMetadata; read-only DB role for ingestion; classification baseline needs owner review. |
 | ODE local PostgreSQL | workstation Docker | Local dev scans/evidence; 1 user/asset, no production data | Local development only; not deployed to production LAN. |
 
+## Verified 30 December 2026
+
+- No database container publishes its database port on a wildcard host
+  interface on VM 1088, VM 1091 or OCR host: OpenGRC MySQL `3306/tcp`,
+  OpenMetadata PostgreSQL `5432/tcp` and Elasticsearch `9200/9300/tcp`, and
+  Authentik PostgreSQL `5432/tcp` are container-internal only. OCR host does
+  publish `172.16.16.41:5432` (OCR `ocr-pg-gateway`, restricted to the
+  `ocr-dev` host allowlist) and `172.16.16.41:6379` (`ocr-redis-gateway`).
+- OpenMetadata Postgres roles: `postgres` (superuser), `airflow_user` and
+  `openmetadata_user` (both non-superuser application logins). OpenGRC MySQL
+  has only `opengrc_user@%` outside the built-in system users.
+- `/home/rchaykoski/db-backups` was tightened to `700`, new dumps are written
+  `600`, and `/home/rchaykoski/opengrc-backup.sh` now sets `umask 077`. Some
+  pre-existing root-owned storage tarballs remain `644` because the deployment
+  user has no passwordless sudo; root should correct or remove them.
+- OpenGRC checkout broker token copied root-only to CT111
+  `/opt/openbao/secrets/checkout-broker-token.txt` (mode 600).
+- Three inactive Authentik test accounts (`test.instructor`, `test.learner`,
+  `test.platform.admin`) remain: the Reporting Authentik token is read-only
+  and deletion returned 403. They are a legitimate identity-posture finding
+  until an Authentik admin removes or explicitly accepts them.
+
 ## Required controls (baseline)
 
 1. **Network isolation** — bind DB ports to loopback/private interface only;

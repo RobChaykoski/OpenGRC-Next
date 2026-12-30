@@ -6,9 +6,10 @@
 - `php scripts/check-licenses.php`: passed for 182 production dependencies.
 - `npm audit --omit=dev`: 0 production vulnerabilities (9 prod / 91 total
   dependencies).
-- Pint, PHPStan: clean; migration manifest regenerated; 204 migrations match;
-  schema snapshot updated. A data-only migration added the Fleet posture rule
-  and retired the exact-six reporting rule in favour of `>=6`.
+- Pint, PHPStan: clean; migration manifest regenerated; 206 migrations match;
+  schema snapshot updated. Data-only migrations added Fleet, certificate
+  posture (SC-17/SC-8) and endpoint-DLP (SC-7) rules and retired the exact-six
+  reporting rule in favour of `>=6`.
 - New code paths are covered by `OpenBaoCheckoutTest` (5), `AssetPostureApiTest`
   (2), `EvidenceIngestionApiTest` (including `fleet-posture`), catalog
   connector/sync tests, and navigation/doctor tests.
@@ -21,9 +22,11 @@
 
 ## OpenDiscoveryEngine (ODE) and endpoint agent
 
-- Full suite: 103 passed (`pytest`), including pre-movement allow/warn/block,
-  agent-token scope, tenant isolation, checksum/API validation and version
-  negotiation.
+- Full suite: 104 passed (`pytest`), including pre-movement allow/warn/block,
+  agent-token scope, tenant isolation, checksum/API validation, version
+  negotiation and the `endpoint-dlp.summary` integration event (verifies the
+  canonical digest and that filenames/content/match values never enter the
+  payload).
 - Endpoint agent is stdlib-only Python, version `1.0.0`, single-file zipapp
   buildable via `service/scripts/package_endpoint_agent.py`; distributed and
   updated through Fleet MDM, not manual copying.
@@ -50,12 +53,17 @@
 - Reporting tests: 51 passed in the built image (offline, hardened flags).
 - New Scanopy change tracking and Authentik login/password-reset reporting added;
   OpenGRC pagination corrected from 200 to API cap 100.
-- `infra_evidence_audit.py` now posts six streams: identity, asset inventory,
-  monitoring, container, reporting assurance and Fleet MDM posture. The
-  reporting-assurance collector accepts the current 13 report kinds (instead of
-  hardcoding six), and the OpenGRC rule was versioned to `>=6` kinds all
-  available and fresh. Live run: all six accepted (201) with zero errors;
-  reporting-assurance and fleet-posture both passed validation.
+- `infra_evidence_audit.py` now posts seven streams: identity, asset inventory,
+  monitoring, container, reporting assurance, Fleet MDM posture and certificate
+  posture. The reporting-assurance collector accepts the current 13 report kinds
+  (instead of hardcoding six), and the OpenGRC rule was versioned to `>=6`
+  kinds all available and fresh. Live run: all seven accepted (201) with zero
+  errors; reporting-assurance, fleet-posture and certificate-posture passed
+  validation. Certificate posture checks 8 TLS endpoints directly plus 29
+  Prometheus expiry probes; minimum remaining validity 33 days direct /
+  52 days Prometheus at run time.
+- Reporting + infra-opengrc changes committed on `E:\Repos\Dashy` at `f27dcce`
+  without touching unrelated dirty files.
 - Topology/capacity note: no new bottleneck was found in the small local
   path; the heaviest operations are the OpenMetadata catalog sync (489 active
   rows, one transaction) and reporting generation (194 reports retained,
