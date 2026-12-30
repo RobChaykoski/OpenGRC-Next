@@ -8,10 +8,10 @@ a claim that every control is complete; gaps are listed explicitly.
 | Store | Host | Data | Exposure / notes |
 |---|---|---|---|
 | OpenGRC MySQL 8.4 | `opengrc-db-1` on VM 1088 | GRC registers, evidence ledger, audit, users, DLP metadata, checkout approvals, stock schema | Container port not published to LAN; app/worker reach it on the Compose network. Backups land in `/home/rchaykoski/db-backups` (not yet encrypted at rest). |
-| OpenMetadata PostgreSQL | VM 1091 container `openmetadata_postgresql` | Catalog entities, users/owners, classification tags, service connections (Fernet-encrypted passwords), workflow/Airflow metadata | Container port 5432 internal only. API is public behind NPM/TLS; DB credentials in `/opt/openmetadata/.env` root-only. Service connection configs include encrypted credentials. |
+| OpenMetadata PostgreSQL | VM 1091 container `openmetadata_postgresql` | Catalog entities, users/owners, classification tags, service connections (Fernet-encrypted passwords), workflow/Airflow metadata | Container port 5432 internal only. API is public behind NPM/TLS; DB credentials in `/opt/openmetadata/.env` root-only. Service connection configs include encrypted credentials. Scheduled backup restore drill passed 30 December 2026. |
 | OpenMetadata Elasticsearch | VM 1091 | Search index of catalog metadata | Internal only; part of OpenMetadata backup/VM snapshot. |
 | OpenBao Raft | CT 111 container `openbao` | Encrypted secret values, policies, audit config | Bound `172.16.16.11:8200` internal TLS only. File audit enabled, HMAC secret values; root token offline. Container does not auto-unseal. |
-| Authentik PostgreSQL | OCR host `172.16.16.41` | Identity users, groups, providers, sessions/events, password hashes | Container internal/network-restricted; Authentik UI/API behind TLS. Single instance today; backups exist (DB dumps). |
+| Authentik PostgreSQL | OCR host `172.16.16.41` | Identity users, groups, providers, sessions/events, password hashes | Container internal/network-restricted; Authentik UI/API behind TLS. Single instance today; backups exist (DB dumps); restore drill passed 30 December 2026 with fresh mode-600 dump. |
 | Vaultwarden work + personal | CT 101 (`vault.swocts.com` and `vault-personal.swocts.com`) | Human vault items (client-side encrypted), account metadata, attachments | Separate DBs; GPG-encrypted backup for work; personal uses separate `/vw-data-personal`. Keep offsite encrypted copies and verify restore. |
 | Vaultwarden automation sidecar SQLite | CT 101 `/opt/vaultwarden-api` | Managed credential inventory metadata | Root-only config/env; SQLite reports; do not expose sidecar beyond internal network. |
 | Scanopy PostgreSQL | CT 100 | Network host/service inventory | LAN-only stack; API key scoped. |
@@ -40,6 +40,24 @@ a claim that every control is complete; gaps are listed explicitly.
   tables, 206 migrations, 627 data-asset rows). Some pre-existing root-owned
   storage tarballs remain `644` because the deployment user has no passwordless
   sudo; root should correct or remove them.
+- OpenMetadata PostgreSQL restore drill: the scheduled
+  `openmetadata-db-20261230-033001.sql.gz` backup (4,457,314 bytes) restored
+  into a scratch `openmetadata_restore_test_*` database on
+  `openmetadata_postgresql` with `psql -v ON_ERROR_STOP=1`; 0 errors and
+  233 public tables, with current-matching counts (`table_entity` 627,
+  `user_entity` 20, `database_entity` 9, `dbservice_entity` 3). The temporary
+  database was dropped and all OpenMetadata backup files were normalized to
+  mode 600 (including one older 644 dump).
+- Authentik PostgreSQL restore drill: a fresh compressed dump
+  `/home/rchaykoski/authentik/authentik-db-20261230-post-branding.sql.gz`
+  (16,206,278 bytes, mode 600) and the earlier 77,749,304-byte pre-branding
+  dump were restored into scratch `authentik_restore_test_*` databases on
+  `authentik-postgresql-1` with `psql -v ON_ERROR_STOP=1`; both completed with
+  0 errors and 230 public tables, 777 migrations with matching head. The fresh
+  dump restored current row counts exactly (5 users, 20 applications, 20
+  providers, 15 flows); the older dump has 8 users / 23 applications as
+  expected from the pre-branding-cleanup state. Temporary databases were
+  dropped and all Authentik `authentik-db-*` dumps were set to mode 600.
 - OpenGRC checkout broker token copied root-only to CT111
   `/opt/openbao/secrets/checkout-broker-token.txt` (mode 600).
 - Three inactive Authentik test accounts (`test.instructor`, `test.learner`,
