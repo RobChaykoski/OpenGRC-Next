@@ -69,7 +69,10 @@ a claim that every control is complete; gaps are listed explicitly.
 - Keep personal Vaultwarden and work Vaultwarden databases isolated; verify
   GPG backup restore and delete stale plaintext credential/export files.
 - Review `openbao_audit_events` for `unapproved_manual_access` and
-  `break_glass` events; promote unexpected access to a finding/risk.
+  `break_glass` events; promote unexpected access to a finding/risk. The live
+  end-to-end checkout check on 30 December 2026 produced `manual_authorized`
+  for the approved path read and `manual_unapproved` for a denied cross-path
+  read, confirming the classifier and shipper work.
 - Confirm OpenGRC `APP_KEY` backup and secret-store root tokens are offline and
   not in any repo/browser export.
 - Move Authentik/OpenBao/NPM off shared CT111 failure domain when topology work

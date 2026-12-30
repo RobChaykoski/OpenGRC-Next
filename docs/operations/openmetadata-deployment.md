@@ -229,19 +229,49 @@ The old private CA copy
 from the OpenGRC storage volume once no rollback to the private-CA deployment is
 needed.
 
+### Classification
+
+- The custom classification `SWOCTS` has 12 tags (`Credentials`, `Financial`,
+  `PaymentCard`, `Health`, `Student`, `GovernmentId`, `Contact`,
+  `Infrastructure`, `AssessmentAnswerKey`, `Telemetry`, `SourceCode`,
+  `NonSensitive`). The metadata-only labeler is
+  `/opt/openmetadata/ingestion-workflows/swocts-labeler.py` (mode 700, root).
+  It applied 32 column tags across 23 tables (19 credentials, 7 contact,
+  5 infrastructure, 2 student).
+- Auto classification uses the OpenMetadata 2.1.2 external workflow. The
+  command is `metadata classify -c <workflow.yaml>`, **not** `metadata ingest`;
+  `ingest` silently runs only the source/sink without the classifier.
+- OpenMetadata 2.1.2 has an upstream schema mismatch for database
+  AutoClassification workflows (`threads`, `includeTables`, mark-deleted flags).
+  `/opt/openmetadata/ingestion-workflows/sitecustomize.py` supplies read-only
+  defaults; run the container with `-e PYTHONPATH=/work` to load it.
+- The self-catalog classification runs weekly Sunday 03:45 UTC from
+  `/etc/cron.d/openmetadata-classification` (224 tables, sampled with
+  `storeSampleData: false`). On 30 December 2026 the OCR `labdb` workflow ran
+  from `ocr-dev` via the ingestion container with `--entrypoint metadata`
+  (the workflow YAML must use `https://openmetadata.swocts.com/api`; the YAML
+  is mode 600 in `/tmp/ocr-auto/` and contains the bot token, so remove/clean
+  it after use). It processed 118 tables with 0 errors and applied **76 PII
+  column tags** (70 non-sensitive, 6 sensitive). Automatic tags are suggestions;
+  OpenGRC keeps confirmed human decisions separate.
+- The agent should run the classification container as root (`-u 0:0`) when
+  reading a mode-600 workflow file, and never print the YAML/token to logs.
+
 ### Register sync
 
 `opengrc:openmetadata:sync` mirrors the catalog's table metadata into the
 OpenGRC data-asset register and creates discovered Applications for the catalog
-database services. The first live run on 29 December 2026 created **627 data
-assets**, including 119 classified PII tables (28 sensitive, 91 non-sensitive)
-and 508 unclassified tables, matched all 627 owners to `rob@swocts.com`, created
-three database-service applications (`OpenCyberRange Lab PostgreSQL`,
-`OpenMetadata Catalog PostgreSQL` and `Parallax Local Data Stores`), and linked
-504 table assets to hosting assets (503 tables to OCR and OpenMetadata; the 123
-Parallax tables have no hosting asset registered yet). The resync is idempotent:
-a second run reported 627 unchanged and 0 created/updated. The schedule runs
-daily at 04:15 UTC.
+database services. The first live run on 29 December 2026 created 627 data
+assets; the 30 December intake excludes system schemas (`information_schema`,
+`pg_catalog`, etc.), leaving **489 active data assets** and **138 deactivated
+system-schema assets**. All 489 active assets start as `suggested`; a reviewer
+confirms a label in the Data Asset UI and later catalog syncs never overwrite a
+confirmed label. The classification source distribution after the 30 December
+OCR labdb classification is `PII.None` 335, `PII.NonSensitive` 117,
+`PII.Sensitive` 32, `SWOCTS.Credentials` 4 and `SWOCTS.Student` 1. The resync
+is idempotent and the schedule runs daily at 04:15 UTC; `opengrc:openmetadata:sync`
+now resolves its OpenBao secrets token at runtime instead of using a stale
+container env.
 
 The `catalog-governance` evidence is enforced by validation rule **18** on
 control **PM-5(1)** (Inventory of Personally Identifiable Information). It
