@@ -28,6 +28,11 @@ class DataAssetExporter extends Exporter
             ExportColumn::make('asset.name')->label('Hosting asset'),
             ExportColumn::make('application.name')->label('Application'),
             ExportColumn::make('classification.label')->label('Classification'),
+            ExportColumn::make('classification_status')
+                ->label('Classification status')
+                ->formatStateUsing(fn (?string $state): string => $state ?? 'unclassified'),
+            ExportColumn::make('classification_source')->label('Classification source'),
+            ExportColumn::make('classification_reviewed_at')->label('Classification reviewed at'),
             ExportColumn::make('sensitivity')->label('Sensitivity'),
             ExportColumn::make('record_count')->label('Record count'),
             ExportColumn::make('data_types')

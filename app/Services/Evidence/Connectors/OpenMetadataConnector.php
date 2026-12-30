@@ -47,6 +47,9 @@ class OpenMetadataConnector implements EvidenceConnector
     /** @var array<string, string> */
     protected array $tagMap = [];
 
+    /** @var array<int, string> */
+    protected array $excludeSchemas = [];
+
     public function type(): EvidenceSourceType
     {
         return EvidenceSourceType::OpenMetadata;
@@ -61,8 +64,12 @@ class OpenMetadataConnector implements EvidenceConnector
         $databaseGroups = [];
 
         foreach ($this->paginate(self::TABLES_PATH, [
-            'fields' => 'columns,tags,owners,service,domains',
+            'fields' => 'columns,tags,owners,service',
         ]) as $table) {
+            if ($this->isExcludedTable($table)) {
+                continue;
+            }
+
             $service = $this->serviceKey($table);
 
             $groups[$service] ??= [
@@ -335,16 +342,20 @@ class OpenMetadataConnector implements EvidenceConnector
      */
     protected function inventoryEvidence(EvidenceSource $source, CarbonImmutable $capturedAt, array $groups): NormalisedEvidence
     {
+        // Only service and database names are stored: they are rendered by the
+        // command centre and SQL compliance review. Every other inventory type
+        // is counted and fetched only to keep coverage totals honest; its named
+        // rows are not persisted.
         $endpoints = [
-            'databaseServices' => ['/v1/services/databaseServices', 'services', ['name', 'serviceType', 'fullyQualifiedName']],
-            'databases' => ['/v1/databases', 'databases', ['name', 'fullyQualifiedName']],
-            'schemas' => ['/v1/databaseSchemas', 'schemas', ['name', 'fullyQualifiedName']],
-            'pipelines' => ['/v1/pipelines', 'pipelines', ['name', 'fullyQualifiedName']],
-            'dashboards' => ['/v1/dashboards', 'dashboards', ['name', 'fullyQualifiedName']],
-            'topics' => ['/v1/topics', 'topics', ['name', 'fullyQualifiedName']],
-            'mlModels' => ['/v1/mlmodels', 'mlModels', ['name', 'fullyQualifiedName']],
-            'domains' => ['/v1/domains', 'domains', ['name', 'fullyQualifiedName']],
-            'glossaries' => ['/v1/glossaries', 'glossaries', ['name', 'fullyQualifiedName']],
+            'databaseServices' => ['/v1/services/databaseServices', 'services', ['name', 'serviceType', 'fullyQualifiedName'], true],
+            'databases' => ['/v1/databases', 'databases', ['name', 'fullyQualifiedName'], true],
+            'schemas' => ['/v1/databaseSchemas', 'schemas', [], false],
+            'pipelines' => ['/v1/pipelines', 'pipelines', [], false],
+            'dashboards' => ['/v1/dashboards', 'dashboards', [], false],
+            'topics' => ['/v1/topics', 'topics', [], false],
+            'mlModels' => ['/v1/mlmodels', 'mlModels', [], false],
+            'domains' => ['/v1/domains', 'domains', [], false],
+            'glossaries' => ['/v1/glossaries', 'glossaries', [], false],
         ];
 
         $counts = [
@@ -364,11 +375,26 @@ class OpenMetadataConnector implements EvidenceConnector
         $entities = [];
         $errors = [];
 
-        foreach ($endpoints as $key => [$path, $listKey, $fields]) {
+        foreach ($endpoints as $key => [$path, $listKey, $fields, $keepNames]) {
             try {
                 $items = [];
+                $total = 0;
 
                 foreach ($this->paginate($path) as $item) {
+                    if ($key === 'schemas') {
+                        $name = strtolower(trim((string) ($item['name'] ?? '')));
+
+                        if ($name !== '' && in_array($name, $this->excludeSchemas, true)) {
+                            continue;
+                        }
+                    }
+
+                    $total++;
+
+                    if (! $keepNames) {
+                        continue;
+                    }
+
                     $record = [];
 
                     foreach ($fields as $field) {
@@ -378,14 +404,10 @@ class OpenMetadataConnector implements EvidenceConnector
                         }
                     }
 
-                    if ($key === 'databases' || $key === 'schemas') {
+                    if ($key === 'databases') {
                         $service = is_array($item['service'] ?? null) ? ($item['service']['name'] ?? null) : null;
-                        $database = is_array($item['database'] ?? null) ? ($item['database']['name'] ?? null) : null;
                         if (is_string($service) && $service !== '') {
                             $record['service'] = $service;
-                        }
-                        if (is_string($database) && $database !== '') {
-                            $record['database'] = $database;
                         }
                     }
 
@@ -394,8 +416,10 @@ class OpenMetadataConnector implements EvidenceConnector
                     }
                 }
 
-                $counts[$key] = count($items);
-                $entities[$listKey] = array_slice($items, 0, 100);
+                $counts[$key] = $total;
+                if ($keepNames) {
+                    $entities[$listKey] = array_slice($items, 0, 100);
+                }
             } catch (\Throwable $exception) {
                 $errors[$key] = mb_substr($exception->getMessage(), 0, 160);
             }
@@ -411,8 +435,6 @@ class OpenMetadataConnector implements EvidenceConnector
         $qualityDimensions = [];
 
         try {
-            $cases = [];
-
             foreach ($this->paginate('/v1/dataQuality/testCases') as $item) {
                 $counts['testCases']++;
                 $status = $this->string($item['testCaseStatus'] ?? null) ?? 'Unknown';
@@ -432,29 +454,7 @@ class OpenMetadataConnector implements EvidenceConnector
                 if ($dimension !== null) {
                     $qualityDimensions[$dimension] = ($qualityDimensions[$dimension] ?? 0) + 1;
                 }
-
-                if (count($cases) < 100) {
-                    $record = [];
-
-                    foreach (['name', 'displayName', 'fullyQualifiedName', 'testCaseStatus', 'entityFQN'] as $field) {
-                        $value = $this->string($item[$field] ?? null);
-
-                        if ($value !== null) {
-                            $record[$field] = $value;
-                        }
-                    }
-
-                    if ($dimension !== null) {
-                        $record['dimension'] = $dimension;
-                    }
-
-                    if ($record !== []) {
-                        $cases[] = $record;
-                    }
-                }
             }
-
-            $entities['testCases'] = $cases;
         } catch (\Throwable $exception) {
             $errors['testCases'] = mb_substr($exception->getMessage(), 0, 160);
         }
@@ -486,14 +486,6 @@ class OpenMetadataConnector implements EvidenceConnector
                 'counts' => $counts,
                 'services' => $entities['services'] ?? [],
                 'databases' => $entities['databases'] ?? [],
-                'schemas' => $entities['schemas'] ?? [],
-                'pipelines' => $entities['pipelines'] ?? [],
-                'dashboards' => $entities['dashboards'] ?? [],
-                'topics' => $entities['topics'] ?? [],
-                'mlModels' => $entities['mlModels'] ?? [],
-                'domains' => $entities['domains'] ?? [],
-                'glossaries' => $entities['glossaries'] ?? [],
-                'testCases' => $entities['testCases'] ?? [],
                 'dataQuality' => $dataQuality,
                 'errors' => $errors,
                 'paginationComplete' => $complete,
@@ -542,6 +534,14 @@ class OpenMetadataConnector implements EvidenceConnector
                 }
             }
         }
+
+        $excluded = config('openmetadata.exclude_schemas', []);
+        $this->excludeSchemas = is_array($excluded)
+            ? array_values(array_filter(array_map(
+                fn (mixed $schema): string => strtolower(trim((string) $schema)),
+                $excluded,
+            )))
+            : [];
 
         $this->client = Http::grcReadOnly($this->apiRoot($baseUrl), trim($token), [], $this->caBundle($configuration))
             ->acceptJson()
@@ -701,6 +701,17 @@ class OpenMetadataConnector implements EvidenceConnector
         }
 
         return count($parts) === 3 && $parts[1] !== '' ? $parts[1] : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $table
+     */
+    protected function isExcludedTable(array $table): bool
+    {
+        $schema = $this->schemaName($table);
+
+        return $schema !== null
+            && in_array(strtolower($schema), $this->excludeSchemas, true);
     }
 
     /**

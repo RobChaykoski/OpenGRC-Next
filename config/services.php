@@ -53,8 +53,11 @@ return [
         'base_url' => env('OPENBAO_URL'),
         'token' => env('OPENBAO_TOKEN'),
         'secrets_token' => env('OPENBAO_SECRETS_TOKEN'),
+        'checkout_token' => env('OPENBAO_CHECKOUT_TOKEN'),
         'kv_mount' => env('OPENBAO_KV_MOUNT', 'secret'),
         'timeout' => (int) env('OPENBAO_TIMEOUT', 15),
+        'checkout_authorization_minutes' => (int) env('OPENBAO_CHECKOUT_AUTHORIZATION_MINUTES', 30),
+        'checkout_max_ttl_minutes' => (int) env('OPENBAO_CHECKOUT_MAX_TTL_MINUTES', 15),
     ],
 
     /*

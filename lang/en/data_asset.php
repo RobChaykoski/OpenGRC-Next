@@ -24,6 +24,10 @@ return [
         'asset' => 'Hosting asset',
         'application' => 'Application',
         'classification' => 'Classification label',
+        'classification_status' => 'Classification status',
+        'classification_source' => 'Classification source',
+        'classification_reviewed_at' => 'Classification reviewed at',
+        'classification_reviewer' => 'Classification reviewer',
         'sensitivity' => 'Sensitivity',
         'record_count' => 'Record count',
         'data_types' => 'Data types',
@@ -92,6 +96,7 @@ return [
         'name' => 'Name',
         'owner' => 'Owner',
         'classification' => 'Classification',
+        'classification_status' => 'Label status',
         'records' => 'Records',
         'exposure' => 'Exposure',
         'risk' => 'Data risk',
@@ -102,6 +107,11 @@ return [
         'sql' => 'SQL compliance database',
         'manual' => 'Manual register',
     ],
+    'classification_status' => [
+        'suggested' => 'Suggested',
+        'confirmed' => 'Confirmed',
+        'unclassified' => 'Unclassified',
+    ],
     'filters' => [
         'scope' => 'Register scope',
         'unowned' => 'Missing owner',
@@ -111,6 +121,7 @@ return [
     'actions' => [
         'assign_owner' => 'Assign owner',
         'assign_classification' => 'Assign classification',
+        'confirm_classification' => 'Confirm classification',
         'set_criticality' => 'Set business criticality',
         'set_exposure' => 'Set exposure',
         'set_regimes' => 'Set regulatory regimes',

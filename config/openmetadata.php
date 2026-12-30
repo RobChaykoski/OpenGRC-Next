@@ -18,7 +18,20 @@ return [
     */
     'classification_names' => array_values(array_filter(array_map(
         'trim',
-        explode(',', (string) env('OPENMETADATA_CLASSIFICATIONS', 'PII'))
+        explode(',', (string) env('OPENMETADATA_CLASSIFICATIONS', 'PII,SWOCTS'))
+    ))),
+
+    /*
+    | System schemas are database metadata, not business data assets. They are
+    | excluded from governance coverage and the data-asset mirror so counts
+    | describe the estate, not information_schema or internal catalog tables.
+    */
+    'exclude_schemas' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env(
+            'OPENMETADATA_EXCLUDED_SCHEMAS',
+            'information_schema,pg_catalog,pg_toast,pg_temp_1,mysql,performance_schema,sys,sqlite_master,sqlite_temp_master'
+        ))
     ))),
 
     /*
@@ -29,6 +42,18 @@ return [
         'PII.Sensitive' => 'personal_information',
         'PII.NonSensitive' => 'personal_information',
         'PII.None' => 'non_sensitive',
+        'SWOCTS.Credentials' => 'secret_material',
+        'SWOCTS.Financial' => 'financial_records',
+        'SWOCTS.PaymentCard' => 'cardholder_data',
+        'SWOCTS.Health' => 'phi',
+        'SWOCTS.Student' => 'student_records',
+        'SWOCTS.GovernmentId' => 'personal_information',
+        'SWOCTS.Contact' => 'personal_information',
+        'SWOCTS.Infrastructure' => 'infrastructure_metadata',
+        'SWOCTS.AssessmentAnswerKey' => 'assessment_answer_key',
+        'SWOCTS.Telemetry' => 'telemetry',
+        'SWOCTS.SourceCode' => 'source_code',
+        'SWOCTS.NonSensitive' => 'non_sensitive',
     ],
 
     /*
@@ -49,6 +74,66 @@ return [
             'data_types' => ['pii'],
         ],
         'PII.None' => [
+            'classification' => 'non_sensitive',
+            'sensitivity' => 2,
+            'data_types' => [],
+        ],
+        'SWOCTS.Credentials' => [
+            'classification' => 'secret_material',
+            'sensitivity' => 4,
+            'data_types' => ['credentials'],
+        ],
+        'SWOCTS.Financial' => [
+            'classification' => 'financial_records',
+            'sensitivity' => 4,
+            'data_types' => ['financial'],
+        ],
+        'SWOCTS.PaymentCard' => [
+            'classification' => 'cardholder_data',
+            'sensitivity' => 5,
+            'data_types' => ['pci'],
+        ],
+        'SWOCTS.Health' => [
+            'classification' => 'phi',
+            'sensitivity' => 5,
+            'data_types' => ['phi'],
+        ],
+        'SWOCTS.Student' => [
+            'classification' => 'student_records',
+            'sensitivity' => 4,
+            'data_types' => ['pii'],
+        ],
+        'SWOCTS.GovernmentId' => [
+            'classification' => 'personal_information',
+            'sensitivity' => 4,
+            'data_types' => ['pii'],
+        ],
+        'SWOCTS.Contact' => [
+            'classification' => 'personal_information',
+            'sensitivity' => 3,
+            'data_types' => ['pii'],
+        ],
+        'SWOCTS.Infrastructure' => [
+            'classification' => 'infrastructure_metadata',
+            'sensitivity' => 3,
+            'data_types' => [],
+        ],
+        'SWOCTS.AssessmentAnswerKey' => [
+            'classification' => 'assessment_answer_key',
+            'sensitivity' => 4,
+            'data_types' => [],
+        ],
+        'SWOCTS.Telemetry' => [
+            'classification' => 'telemetry',
+            'sensitivity' => 2,
+            'data_types' => [],
+        ],
+        'SWOCTS.SourceCode' => [
+            'classification' => 'source_code',
+            'sensitivity' => 3,
+            'data_types' => ['source_code'],
+        ],
+        'SWOCTS.NonSensitive' => [
             'classification' => 'non_sensitive',
             'sensitivity' => 2,
             'data_types' => [],

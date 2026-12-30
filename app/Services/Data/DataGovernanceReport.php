@@ -154,6 +154,7 @@ final class DataGovernanceReport
             'code',
             'owner_id',
             'classification_id',
+            'classification_status',
             'business_criticality',
             'regulatory_regimes',
             'is_active',
@@ -165,6 +166,8 @@ final class DataGovernanceReport
         $manual = max(0, $total - $om - $sql);
         $owned = $assets->whereNotNull('owner_id')->count();
         $classified = $assets->whereNotNull('classification_id')->count();
+        $suggested = $assets->where('classification_status', DataAsset::CLASSIFICATION_SUGGESTED)->count();
+        $confirmed = $assets->where('classification_status', DataAsset::CLASSIFICATION_CONFIRMED)->count();
         $criticality = $assets->whereNotNull('business_criticality')->count();
         $regimes = $assets->filter(fn (DataAsset $asset): bool => is_array($asset->regulatory_regimes) && $asset->regulatory_regimes !== [])->count();
 
@@ -177,6 +180,8 @@ final class DataGovernanceReport
             'owned' => $owned,
             'unowned' => $total - $owned,
             'classified' => $classified,
+            'classification_suggested' => $suggested,
+            'classification_confirmed' => $confirmed,
             'unclassified' => $total - $classified,
             'with_criticality' => $criticality,
             'missing_criticality' => $total - $criticality,

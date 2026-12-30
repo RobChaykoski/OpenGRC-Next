@@ -9,9 +9,11 @@ use App\Filament\Resources\DataAssetResource\Pages\EditDataAsset;
 use App\Filament\Resources\DataAssetResource\Pages\ListDataAssets;
 use App\Filament\Resources\DataAssetResource\Pages\ViewDataAsset;
 use App\Models\DataAsset;
+use App\Models\User;
 use App\Services\Data\DataAssetRisk;
 use BackedEnum;
 use Carbon\CarbonImmutable;
+use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -117,6 +119,19 @@ class DataAssetResource extends Resource
                             ->relationship('classification', 'label')
                             ->searchable()
                             ->preload(),
+
+                        TextInput::make('classification_source')
+                            ->label(__('data_asset.fields.classification_source'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->placeholder(__('data_asset.classification_status.unclassified')),
+
+                        Select::make('classification_status')
+                            ->label(__('data_asset.fields.classification_status'))
+                            ->options(__('data_asset.classification_status'))
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->placeholder(__('data_asset.classification_status.unclassified')),
 
                         Select::make('sensitivity')
                             ->label(__('data_asset.fields.sensitivity'))
@@ -269,6 +284,27 @@ class DataAssetResource extends Resource
                     ->columns(3)
                     ->schema([
                         TextEntry::make('classification.label')->label(__('data_asset.fields.classification')),
+                        TextEntry::make('classification_status')
+                            ->label(__('data_asset.fields.classification_status'))
+                            ->badge()
+                            ->formatStateUsing(fn (?string $state): string => $state !== null
+                                ? (__('data_asset.classification_status.'.$state) ?: $state)
+                                : __('data_asset.classification_status.unclassified'))
+                            ->color(fn (?string $state): string => match ($state) {
+                                DataAsset::CLASSIFICATION_CONFIRMED => 'success',
+                                DataAsset::CLASSIFICATION_SUGGESTED => 'warning',
+                                default => 'gray',
+                            }),
+                        TextEntry::make('classification_source')
+                            ->label(__('data_asset.fields.classification_source'))
+                            ->placeholder('—'),
+                        TextEntry::make('classification_reviewed_at')
+                            ->label(__('data_asset.fields.classification_reviewed_at'))
+                            ->dateTime()
+                            ->placeholder('—'),
+                        TextEntry::make('classificationReviewer.name')
+                            ->label(__('data_asset.fields.classification_reviewer'))
+                            ->placeholder('—'),
                         TextEntry::make('sensitivity')
                             ->label(__('data_asset.fields.sensitivity'))
                             ->state(fn (DataAsset $record): string => $record->sensitivity === null
@@ -353,6 +389,18 @@ class DataAssetResource extends Resource
                     ->placeholder('—')
                     ->searchable(),
 
+                TextColumn::make('classification_status')
+                    ->label(__('data_asset.table.classification_status'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => $state !== null
+                        ? (__('data_asset.classification_status.'.$state) ?: $state)
+                        : __('data_asset.classification_status.unclassified'))
+                    ->color(fn (?string $state): string => match ($state) {
+                        DataAsset::CLASSIFICATION_CONFIRMED => 'success',
+                        DataAsset::CLASSIFICATION_SUGGESTED => 'warning',
+                        default => 'gray',
+                    }),
+
                 TextColumn::make('record_count')
                     ->label(__('data_asset.table.records'))
                     ->numeric()
@@ -390,6 +438,13 @@ class DataAssetResource extends Resource
                     ->relationship('classification', 'label')
                     ->searchable()
                     ->preload(),
+
+                SelectFilter::make('classification_status')
+                    ->label(__('data_asset.fields.classification_status'))
+                    ->options([
+                        DataAsset::CLASSIFICATION_SUGGESTED => __('data_asset.classification_status.suggested'),
+                        DataAsset::CLASSIFICATION_CONFIRMED => __('data_asset.classification_status.confirmed'),
+                    ]),
 
                 SelectFilter::make('exposure')
                     ->label(__('data_asset.fields.exposure'))
@@ -443,6 +498,21 @@ class DataAssetResource extends Resource
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
+                Action::make('confirmClassification')
+                    ->label(__('data_asset.actions.confirm_classification'))
+                    ->icon('heroicon-o-check-badge')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->visible(fn (DataAsset $record): bool => $record->classification_id !== null
+                        && $record->classification_status !== DataAsset::CLASSIFICATION_CONFIRMED)
+                    ->authorize(fn (): bool => auth()->user()?->can('create', DataAsset::class) ?? false)
+                    ->action(function (DataAsset $record): void {
+                        $user = auth()->user();
+
+                        if ($user instanceof User) {
+                            $record->confirmClassification($user);
+                        }
+                    }),
                 DeleteAction::make(),
             ])
             ->toolbarActions([
@@ -477,7 +547,35 @@ class DataAssetResource extends Resource
                                 ->required(),
                         ])
                         ->action(function ($records, array $data): void {
-                            $records->each->update(['classification_id' => $data['classification_id']]);
+                            $user = auth()->user();
+
+                            if ($user instanceof User) {
+                                $records->each(function (DataAsset $record) use ($data, $user): void {
+                                    $record->forceFill([
+                                        'classification_id' => $data['classification_id'],
+                                        'classification_source' => 'manual',
+                                        'classification_status' => DataAsset::CLASSIFICATION_CONFIRMED,
+                                        'classification_reviewed_at' => now(),
+                                        'classification_reviewed_by' => $user->getKey(),
+                                        'last_reviewed_at' => today(),
+                                    ])->save();
+                                });
+                            }
+                        })
+                        ->deselectRecordsAfterCompletion(),
+
+                    BulkAction::make('confirmClassification')
+                        ->label(__('data_asset.actions.confirm_classification'))
+                        ->icon('heroicon-o-check-badge')
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->authorize(fn (): bool => auth()->user()?->can('create', DataAsset::class) ?? false)
+                        ->action(function ($records): void {
+                            $user = auth()->user();
+
+                            if ($user instanceof User) {
+                                $records->each(fn (DataAsset $record) => $record->confirmClassification($user));
+                            }
                         })
                         ->deselectRecordsAfterCompletion(),
 

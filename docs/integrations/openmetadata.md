@@ -138,9 +138,24 @@ is "the data inventory is owned and classified"; the payload proves which part i
 missing. Validation rules can map the same evidence to other frameworks or
 require a higher threshold.
 
-## Configure the source
-
 In **Admin → Evidence sources**, create a source of type **OpenMetadata**:
+
+Catalog metadata is scoped: system schemas (`information_schema`, `pg_catalog`,
+`pg_toast`, `mysql`, `performance_schema`, `sys`, SQLite internals) are excluded
+from governance coverage, database compliance counts and the data-asset mirror.
+The table request asks only for `columns,tags,owners,service`; `domains` is not
+requested because it has no consumer. The inventory evidence stores only the
+service and database name lists plus counts and data-quality aggregate; other
+inventory types are counted but their names are not persisted.
+
+Classification tags from the `PII` and `SWOCTS` namespaces are mapped through
+`config/openmetadata.php`. Catalog labels mirrored into `data_assets` start as
+`suggested`; a reviewer confirms them (status `confirmed`, reviewer and time
+recorded). A confirmed classification is never overwritten by a later catalog
+sync. OpenMetadata automated/baseline tags are therefore proposals until
+reviewed.
+
+## Configure the source
 
 | Field | Value |
 |---|---|
@@ -250,7 +265,7 @@ catalog ingestion and backup window.
 The connector reads:
 
 ```http
-GET /v1/tables?fields=columns,tags,owners,service,domains&limit=100&after=<cursor>
+GET /v1/tables?fields=columns,tags,owners,service&limit=100&after=<cursor>
 Authorization: Bearer <bot-token>
 Accept: application/json
 ```
@@ -286,8 +301,10 @@ a second permission.
 - Catalog metadata (table names, column names, descriptions, tags) can itself be
   personal or confidential. Keep the evidence browser and exports scoped like any
   other evidence.
-- OpenGRC stores counts and tag counts, not table FQNs or column values, in this
-  slice. A future per-asset mirror needs a privacy review first.
+- Aggregate evidence stores counts and tag counts; the separate table-level
+  register mirror stores table FQNs only in `data_assets` after the privacy
+  review recorded for that feature. Neither path stores column values, sample
+  rows, profiler output or query text.
 - The OpenMetadata quickstart compose (Elasticsearch, MySQL/PostgreSQL, server,
   ingestion/Airflow) is an evaluation stack. It requires at least 6 GiB RAM and
   4 vCPUs and ships default admin credentials. Do not expose it, and do not add it

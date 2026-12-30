@@ -800,6 +800,18 @@
         {
             "name": "2026_12_29_310000_add_secret_reference_to_evidence_sources",
             "sha256": "627f2f47b77e6069765aaed695ae32b0792cc38219c0d14b2b9b7f9e47a9f964"
+        },
+        {
+            "name": "2026_12_30_010000_add_classification_review_to_data_assets",
+            "sha256": "124ef1345ea3b98b5fdb6b54bbc169a616756d318b58b71e98731919d9dd0997"
+        },
+        {
+            "name": "2026_12_30_030000_create_secret_checkout_tables",
+            "sha256": "f286ee47f87b0762188822cb388e81a6f3c8c267e0504096b92bc73ea11d31e3"
+        },
+        {
+            "name": "2026_12_30_040000_add_backup_and_rotation_to_assets",
+            "sha256": "1c42fa814f4ae1e3c29e4e22b44ebf24ed48591b05719d426f3b64851dc50ee1"
         }
     ]
 }

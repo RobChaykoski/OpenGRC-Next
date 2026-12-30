@@ -43,6 +43,7 @@ class OpenMetadataCatalogSyncTest extends TestCase
             ],
             'openmetadata.page_size' => 100,
             'openmetadata.max_pages' => 10,
+            'openmetadata.exclude_schemas' => ['information_schema', 'pg_catalog', 'pg_toast', 'mysql', 'performance_schema', 'sys'],
         ]);
 
         Http::fake(function (Request $request) {
@@ -109,6 +110,8 @@ class OpenMetadataCatalogSyncTest extends TestCase
         $this->assertSame($classification->getKey(), $customers->classification_id);
         $this->assertSame(4, $customers->sensitivity);
         $this->assertSame(['pii'], $customers->data_types);
+        $this->assertSame('suggested', $customers->classification_status);
+        $this->assertSame('PII.Sensitive', $customers->classification_source);
         $this->assertSame(DataExposure::UNKNOWN, $customers->exposure);
         $this->assertSame($application->getKey(), $customers->application_id);
         $this->assertSame($asset->getKey(), $customers->asset_id);
@@ -156,6 +159,76 @@ class OpenMetadataCatalogSyncTest extends TestCase
         $this->assertSame(3, DataAsset::query()->count());
         $this->assertFalse(DataAsset::query()->where('name', 'Analytics PostgreSQL.analytics.public.orders')->sole()->is_active);
         $this->assertTrue(DataAsset::query()->where('name', 'Analytics PostgreSQL.analytics.public.invoices')->sole()->is_active);
+    }
+
+    public function test_system_schemas_are_not_mirrored_and_are_deactivated_on_resync(): void
+    {
+        User::factory()->create(['name' => 'Rob Chaykoski', 'email' => 'rob@swocts.com']);
+        $this->classification();
+        $this->source();
+
+        $this->fakeCatalog([
+            $this->service(),
+        ], [
+            $this->table('Analytics PostgreSQL.analytics.public.customers', ['tag' => 'PII.Sensitive']),
+            $this->table('Analytics PostgreSQL.analytics.information_schema.tables', ['tag' => 'PII.None']),
+        ]);
+
+        $this->artisan('opengrc:openmetadata:sync')->assertSuccessful();
+
+        $this->assertSame(1, DataAsset::query()->count());
+        $this->assertNull(DataAsset::query()->where('name', 'like', '%information_schema%')->first());
+        $this->assertTrue(DataAsset::query()->where('name', 'Analytics PostgreSQL.analytics.public.customers')->sole()->is_active);
+
+        $this->fakeCatalog([
+            $this->service(),
+        ], [
+            $this->table('Analytics PostgreSQL.analytics.public.customers', ['tag' => 'PII.Sensitive']),
+        ]);
+
+        $this->artisan('opengrc:openmetadata:sync')->assertSuccessful();
+        $this->assertSame(1, DataAsset::query()->count());
+    }
+
+    public function test_a_human_confirmed_classification_survives_catalog_resync(): void
+    {
+        $reviewer = User::factory()->create(['name' => 'Rob Chaykoski', 'email' => 'rob@swocts.com']);
+        $classification = $this->classification();
+        $other = DataClassification::query()->firstOrCreate(
+            ['code' => 'secret_material'],
+            ['label' => 'Secret Material', 'level' => 'restricted'],
+        );
+        $this->source();
+
+        $this->fakeCatalog([
+            $this->service(),
+        ], [
+            $this->table('Analytics PostgreSQL.analytics.public.customers', ['tag' => 'PII.Sensitive']),
+        ]);
+
+        $this->artisan('opengrc:openmetadata:sync')->assertSuccessful();
+        $asset = DataAsset::query()->sole();
+        $asset->forceFill([
+            'classification_id' => $other->getKey(),
+            'classification_source' => 'manual',
+            'classification_status' => DataAsset::CLASSIFICATION_CONFIRMED,
+            'sensitivity' => 4,
+            'data_types' => ['credentials'],
+        ])->save();
+
+        $this->fakeCatalog([
+            $this->service(),
+        ], [
+            $this->table('Analytics PostgreSQL.analytics.public.customers', ['tag' => 'PII.NonSensitive']),
+        ]);
+
+        $this->artisan('opengrc:openmetadata:sync')->assertSuccessful();
+        $asset->refresh();
+
+        $this->assertSame($other->getKey(), $asset->classification_id);
+        $this->assertSame('manual', $asset->classification_source);
+        $this->assertSame(DataAsset::CLASSIFICATION_CONFIRMED, $asset->classification_status);
+        $this->assertSame(['credentials'], $asset->data_types);
     }
 
     public function test_dry_run_writes_nothing(): void

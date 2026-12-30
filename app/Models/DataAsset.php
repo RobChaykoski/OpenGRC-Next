@@ -22,6 +22,10 @@ class DataAsset extends Model
 {
     use HasFactory, LogsActivity, SoftDeletes;
 
+    public const CLASSIFICATION_SUGGESTED = 'suggested';
+
+    public const CLASSIFICATION_CONFIRMED = 'confirmed';
+
     protected $fillable = [
         'code',
         'name',
@@ -30,6 +34,10 @@ class DataAsset extends Model
         'asset_id',
         'application_id',
         'classification_id',
+        'classification_source',
+        'classification_status',
+        'classification_reviewed_at',
+        'classification_reviewed_by',
         'sensitivity',
         'record_count',
         'data_types',
@@ -44,6 +52,7 @@ class DataAsset extends Model
 
     protected $casts = [
         'sensitivity' => 'integer',
+        'classification_reviewed_at' => 'datetime',
         'record_count' => 'integer',
         'data_types' => 'array',
         'exposure' => DataExposure::class,
@@ -68,6 +77,26 @@ class DataAsset extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function classificationReviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'classification_reviewed_by');
+    }
+
+    /**
+     * Confirm the current label is business-approved. Keeps the source for
+     * auditability and records who confirmed it and when.
+     */
+    public function confirmClassification(User $reviewer, ?string $source = null): void
+    {
+        $this->forceFill([
+            'classification_source' => $source ?? $this->classification_source ?? 'manual',
+            'classification_status' => self::CLASSIFICATION_CONFIRMED,
+            'classification_reviewed_at' => now(),
+            'classification_reviewed_by' => $reviewer->getKey(),
+            'last_reviewed_at' => today(),
+        ])->save();
     }
 
     /**
@@ -144,6 +173,10 @@ class DataAsset extends Model
                 'asset_id',
                 'application_id',
                 'classification_id',
+                'classification_source',
+                'classification_status',
+                'classification_reviewed_at',
+                'classification_reviewed_by',
                 'sensitivity',
                 'record_count',
                 'exposure',

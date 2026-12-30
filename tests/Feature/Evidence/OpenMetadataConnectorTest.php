@@ -215,6 +215,58 @@ class OpenMetadataConnectorTest extends TestCase
         $this->assertSame(50.0, $inventory->payload['dataQuality']['passRate']);
         $this->assertSame(['Validity' => 1, 'Freshness' => 1], $inventory->payload['dataQuality']['dimensions']);
         $this->assertTrue($inventory->payload['paginationComplete']);
+        $this->assertArrayNotHasKey('schemas', $inventory->payload);
+        $this->assertArrayNotHasKey('pipelines', $inventory->payload);
+        $this->assertArrayNotHasKey('dashboards', $inventory->payload);
+        $this->assertArrayNotHasKey('topics', $inventory->payload);
+        $this->assertArrayNotHasKey('mlModels', $inventory->payload);
+        $this->assertArrayNotHasKey('domains', $inventory->payload);
+        $this->assertArrayNotHasKey('glossaries', $inventory->payload);
+        $this->assertArrayNotHasKey('testCases', $inventory->payload);
+    }
+
+    #[Test]
+    public function system_schemas_are_excluded_from_governance_coverage(): void
+    {
+        config([
+            'openmetadata.exclude_schemas' => ['information_schema', 'pg_catalog'],
+            'openmetadata.classification_names' => ['PII', 'SWOCTS'],
+            'openmetadata.tag_map' => [
+                'PII.Sensitive' => 'personal_information',
+                'SWOCTS.Credentials' => 'secret_material',
+            ],
+        ]);
+
+        Http::fake([
+            'https://openmetadata.test/api/v1/tables*' => Http::response([
+                'data' => [
+                    $this->table('Analytics PostgreSQL.shop.public.customers', [['name' => 'Data Team']], ['PII.Sensitive']),
+                    $this->tableWithDatabase(
+                        'Analytics PostgreSQL.shop.information_schema.tables',
+                        'Analytics PostgreSQL',
+                        'shop',
+                        'information_schema',
+                        [],
+                        [],
+                    ),
+                    $this->table(
+                        'Analytics PostgreSQL.shop.public.api_keys',
+                        [['name' => 'Data Team']],
+                        ['SWOCTS.Credentials'],
+                    ),
+                ],
+                'paging' => ['total' => 3],
+            ]),
+        ]);
+
+        $records = iterator_to_array(app(OpenMetadataConnector::class)->collect($this->source()));
+        $governance = collect($records)->firstWhere('evidenceType', OpenMetadataConnector::EVIDENCE_TYPE);
+
+        $this->assertNotNull($governance);
+        $this->assertSame(2, $governance->payload['tableCount']);
+        $this->assertSame(2, $governance->payload['classifiedTableCount']);
+        $this->assertSame(['PII.Sensitive' => 1, 'SWOCTS.Credentials' => 1], $governance->payload['classificationTags']);
+        $this->assertSame(['personal_information' => 1, 'secret_material' => 1], $governance->payload['mappedClassifications']);
     }
 
     #[Test]
@@ -274,7 +326,7 @@ class OpenMetadataConnectorTest extends TestCase
             ]])
         ));
 
-        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://openmetadata.test/api/v1/tables?fields=columns%2Ctags%2Cowners%2Cservice%2Cdomains&limit=2');
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://openmetadata.test/api/v1/tables?fields=columns%2Ctags%2Cowners%2Cservice&limit=2');
     }
 
     #[Test]

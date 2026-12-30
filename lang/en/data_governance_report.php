@@ -23,7 +23,7 @@ return [
         'sql_review' => 'SQL reviews pending',
         'sql_review_detail' => ':accepted accepted · :stale stale · :dismissed dismissed',
         'data_assets' => 'Data assets',
-        'data_assets_detail' => ':catalog catalog tables · :sql SQL databases · :manual manual',
+        'data_assets_detail' => ':catalog catalog tables · :sql SQL databases · :manual manual · :confirmed confirmed labels · :suggested suggested labels',
     ],
 
     'catalog' => [

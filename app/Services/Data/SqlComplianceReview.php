@@ -137,6 +137,10 @@ final class SqlComplianceReview
                     'asset_id' => null,
                     'application_id' => null,
                     'classification_id' => $suggestion['classification_id'] ?? null,
+                    'classification_source' => 'sql_compliance_review',
+                    'classification_status' => DataAsset::CLASSIFICATION_CONFIRMED,
+                    'classification_reviewed_at' => now(),
+                    'classification_reviewed_by' => $reviewer->getKey(),
                     'sensitivity' => $suggestion['sensitivity'] ?? null,
                     'record_count' => null,
                     'data_types' => $suggestion['data_types'] ?? [],
@@ -153,6 +157,10 @@ final class SqlComplianceReview
                 $asset->restore();
                 $asset->fill([
                     'classification_id' => $suggestion['classification_id'] ?? null,
+                    'classification_source' => 'sql_compliance_review',
+                    'classification_status' => DataAsset::CLASSIFICATION_CONFIRMED,
+                    'classification_reviewed_at' => now(),
+                    'classification_reviewed_by' => $reviewer->getKey(),
                     'sensitivity' => $suggestion['sensitivity'] ?? null,
                     'data_types' => $suggestion['data_types'] ?? [],
                     'last_reviewed_at' => today()->toDateString(),

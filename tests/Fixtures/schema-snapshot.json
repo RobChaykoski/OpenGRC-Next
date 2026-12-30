@@ -1416,6 +1416,31 @@
             "nullable": true
         },
         {
+            "name": "backup_checksum_sha256",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "backup_retention_days",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "backup_schedule",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "backup_status",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "backup_target",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
             "name": "building",
             "type": "varchar",
             "nullable": true
@@ -1566,8 +1591,23 @@
             "nullable": true
         },
         {
+            "name": "last_backup_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
             "name": "last_maintenance_date",
             "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "last_restore_test_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "last_rotated_at",
+            "type": "date",
             "nullable": true
         },
         {
@@ -1633,6 +1673,11 @@
         {
             "name": "next_maintenance_date",
             "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "next_rotation_at",
+            "type": "date",
             "nullable": true
         },
         {
@@ -1703,6 +1748,11 @@
         {
             "name": "room",
             "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "rotation_days",
+            "type": "integer",
             "nullable": true
         },
         {
@@ -3591,6 +3641,26 @@
         {
             "name": "classification_id",
             "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "classification_reviewed_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "classification_reviewed_by",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "classification_source",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "classification_status",
+            "type": "varchar",
             "nullable": true
         },
         {
@@ -7495,6 +7565,83 @@
             "nullable": false
         }
     ],
+    "openbao_audit_events": [
+        {
+            "name": "actor_class",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "allowed",
+            "type": "tinyint",
+            "nullable": false
+        },
+        {
+            "name": "audit_request_id",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "event_sha256",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "occurred_at",
+            "type": "datetime",
+            "nullable": false
+        },
+        {
+            "name": "operation",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "path",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "remote_address",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "secret_checkout_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "token_accessor_hash",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "token_display_name",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "token_policies",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
     "outcome_metric_snapshots": [
         {
             "name": "as_of",
@@ -8849,6 +8996,98 @@
             "name": "spec_version",
             "type": "varchar",
             "nullable": true
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
+    "secret_checkouts": [
+        {
+            "name": "approved_by",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "authorization_expires_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "decided_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "decision_notes",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "issued_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "non_human_identity_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "openbao_accessor",
+            "type": "text",
+            "nullable": true
+        },
+        {
+            "name": "openbao_policy_name",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "reason",
+            "type": "text",
+            "nullable": false
+        },
+        {
+            "name": "requested_by",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "revoked_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "secret_reference",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "status",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "token_expires_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "token_ttl_minutes",
+            "type": "integer",
+            "nullable": false
         },
         {
             "name": "updated_at",

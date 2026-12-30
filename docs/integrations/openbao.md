@@ -165,11 +165,44 @@ match those field names. An OpenBao error or a payload with no recognised field
 fails the collection/job visibly; there is no fallback to stale stored
 credentials. See ADR 0073.
 
+## Manual secret checkout and audit ingestion
+
+See ADR 0075. Manual checkout is a two-person workflow in
+**Registers → Secret checkouts**:
+
+1. an editor/admin requests one registered OpenBao identity with a written
+   purpose and token TTL (default 5 minutes, maximum configured);
+2. a different administrator approves or denies it; self-approval is rejected;
+3. the requester claims a short-lived, one-use, path-scoped OpenBao token via the
+   UI action or `POST /api/v1/secret-checkouts/{id}/claim`; the token is shown
+   once and never stored in OpenGRC;
+4. OpenBao audit metadata is shipped by the CT111 shipper to
+   `POST /api/v1/openbao/audit-events` (scope `openbao.audit.write`, client
+   bound, batch SHA-256 verified) and appears under **Registers → OpenBao
+   checkouts**, classified as machine consumer, authorized manual checkout,
+   unapproved manual access or break-glass/root.
+
+Configuration:
+
+```dotenv
+OPENBAO_CHECKOUT_TOKEN=<OpenBao broker token: checkout-* policy + token create only>
+OPENBAO_CHECKOUT_AUTHORIZATION_MINUTES=30
+OPENBAO_CHECKOUT_MAX_TTL_MINUTES=15
+```
+
+The broker token is not the metadata reader or evidence-secrets token. It must
+not have `secret/data/*` read capability. The shipper token is a separate OpenGRC
+Sanctum token with only `openbao.audit.write`; its env file is root-only on
+CT111. See `docs/operations/openbao-deployment.md` for the policy and shipper
+runbook.
+
 ## Limits
 
-- KV v2 metadata only in this slice.
+- KV v2 metadata only for the rotation sync.
 - No lease, dynamic-secret, PKI or transit metadata.
-- No write-back, rotation or revocation.
-- No OpenBao audit stream.
+- No write-back, automatic rotation or revocation; checkout broker only mints
+  short-lived read tokens.
+- Audit ingestion is metadata-only (`secret/data/*` request events); values,
+  bodies and raw tokens never reach OpenGRC.
 - The sync is a command, not a background service; schedule it or run it on
   change.

@@ -67,6 +67,8 @@
                     'catalog' => number_format($report['assets']['catalog_tables']),
                     'sql' => number_format($report['assets']['sql_databases']),
                     'manual' => number_format($report['assets']['manual']),
+                    'confirmed' => number_format($report['assets']['classification_confirmed']),
+                    'suggested' => number_format($report['assets']['classification_suggested']),
                 ])"
                 icon="heroicon-o-rectangle-stack"
             />

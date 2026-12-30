@@ -97,6 +97,8 @@ class NavigationStructureTest extends TestCase
             'Access policies',
             'Access grants',
             'Access reviews',
+            'Secret checkouts',
+            'OpenBao checkouts',
         ], $navigation['Access']);
         $this->assertSame([
             'SQL compliance',

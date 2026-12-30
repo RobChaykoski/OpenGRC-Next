@@ -99,6 +99,18 @@ class Asset extends Model
         'maintenance_notes',
         'condition_id',
 
+        // Backup and rotation
+        'backup_target',
+        'backup_schedule',
+        'backup_retention_days',
+        'last_backup_at',
+        'last_restore_test_at',
+        'backup_status',
+        'backup_checksum_sha256',
+        'rotation_days',
+        'last_rotated_at',
+        'next_rotation_at',
+
         // Software & Licensing
         'license_key',
         'license_type',
@@ -147,6 +159,12 @@ class Asset extends Model
         'disposal_date' => 'date',
         'last_maintenance_date' => 'datetime',
         'next_maintenance_date' => 'datetime',
+        'backup_retention_days' => 'integer',
+        'last_backup_at' => 'datetime',
+        'last_restore_test_at' => 'datetime',
+        'rotation_days' => 'integer',
+        'last_rotated_at' => 'date',
+        'next_rotation_at' => 'date',
         'last_security_scan' => 'datetime',
         'license_expiry_date' => 'date',
         'purchase_price' => 'decimal:2',
@@ -179,6 +197,15 @@ class Asset extends Model
         static::updating(function ($model) {
             if (auth()->check()) {
                 $model->updated_by = auth()->id();
+            }
+        });
+
+        static::saving(function (Asset $asset): void {
+            if ($asset->next_rotation_at === null
+                && $asset->last_rotated_at !== null
+                && is_int($asset->rotation_days)
+                && $asset->rotation_days > 0) {
+                $asset->next_rotation_at = $asset->last_rotated_at->copy()->addDays($asset->rotation_days);
             }
         });
     }

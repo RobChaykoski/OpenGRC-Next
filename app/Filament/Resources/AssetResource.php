@@ -350,6 +350,64 @@ class AssetResource extends Resource
                     ->columns(2)
                     ->collapsible(),
 
+                // Backup & Rotation Section
+                Section::make('Backup & Rotation')
+                    ->columnSpanFull()
+                    ->schema([
+                        TextInput::make('backup_target')
+                            ->label('Backup target')
+                            ->maxLength(255)
+                            ->placeholder('Proxmox Backup_Share, restic, etc.'),
+
+                        TextInput::make('backup_schedule')
+                            ->label('Backup schedule')
+                            ->maxLength(100)
+                            ->placeholder('Daily 05:30 UTC'),
+
+                        TextInput::make('backup_retention_days')
+                            ->label('Backup retention (days)')
+                            ->numeric()
+                            ->minValue(1)
+                            ->maxValue(3650),
+
+                        Select::make('backup_status')
+                            ->label('Backup status')
+                            ->options([
+                                'ok' => 'OK',
+                                'failed' => 'Failed',
+                                'unknown' => 'Unknown',
+                                'not_configured' => 'Not configured',
+                            ])
+                            ->placeholder('Not recorded'),
+
+                        DateTimePicker::make('last_backup_at')
+                            ->label('Last successful backup'),
+
+                        DateTimePicker::make('last_restore_test_at')
+                            ->label('Last restore test'),
+
+                        TextInput::make('backup_checksum_sha256')
+                            ->label('Backup manifest SHA-256')
+                            ->maxLength(64)
+                            ->regex('/^[a-f0-9]{64}$/')
+                            ->helperText('Optional SHA-256 of the latest backup manifest or verification artifact.'),
+
+                        TextInput::make('rotation_days')
+                            ->label('Rotation interval (days)')
+                            ->numeric()
+                            ->minValue(1)
+                            ->maxValue(3650),
+
+                        DatePicker::make('last_rotated_at')
+                            ->label('Last rotated'),
+
+                        DatePicker::make('next_rotation_at')
+                            ->label('Next rotation')
+                            ->helperText('Computed from the last rotation and interval when left blank.'),
+                    ])
+                    ->columns(2)
+                    ->collapsible(),
+
                 // Software & Licensing Section
                 Section::make('Software & Licensing')
                     ->columnSpanFull()
@@ -713,6 +771,22 @@ class AssetResource extends Resource
                 TextColumn::make('next_maintenance_date')
                     ->dateTime()
                     ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                // Backup & Rotation
+                TextColumn::make('backup_status')
+                    ->label('Backup')
+                    ->badge()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('last_backup_at')
+                    ->label('Last backup')
+                    ->dateTime()
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                TextColumn::make('next_rotation_at')
+                    ->label('Next rotation')
+                    ->date()
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 // Software & Licensing
@@ -1398,6 +1472,60 @@ class AssetResource extends Resource
                         TextEntry::make('maintenance_notes')
                             ->columnSpanFull()
                             ->placeholder('No maintenance notes'),
+                    ])
+                    ->columns(3)
+                    ->collapsed(),
+
+                // Backup & Rotation
+                Section::make('Backup & Rotation')
+                    ->columnSpanFull()
+                    ->schema([
+                        TextEntry::make('backup_target')
+                            ->label('Backup target')
+                            ->placeholder('Not recorded'),
+
+                        TextEntry::make('backup_schedule')
+                            ->label('Schedule')
+                            ->placeholder('Not recorded'),
+
+                        TextEntry::make('backup_retention_days')
+                            ->label('Retention (days)')
+                            ->placeholder('Not recorded'),
+
+                        TextEntry::make('backup_status')
+                            ->label('Backup status')
+                            ->badge()
+                            ->placeholder('Not recorded'),
+
+                        TextEntry::make('last_backup_at')
+                            ->label('Last backup')
+                            ->dateTime('M d, Y H:i')
+                            ->placeholder('Not recorded'),
+
+                        TextEntry::make('last_restore_test_at')
+                            ->label('Last restore test')
+                            ->dateTime('M d, Y H:i')
+                            ->placeholder('Not recorded'),
+
+                        TextEntry::make('backup_checksum_sha256')
+                            ->label('Backup manifest SHA-256')
+                            ->fontFamily('mono')
+                            ->placeholder('Not recorded')
+                            ->columnSpanFull(),
+
+                        TextEntry::make('rotation_days')
+                            ->label('Rotation interval (days)')
+                            ->placeholder('Not recorded'),
+
+                        TextEntry::make('last_rotated_at')
+                            ->label('Last rotated')
+                            ->date()
+                            ->placeholder('Not recorded'),
+
+                        TextEntry::make('next_rotation_at')
+                            ->label('Next rotation')
+                            ->date()
+                            ->placeholder('Not recorded'),
                     ])
                     ->columns(3)
                     ->collapsed(),

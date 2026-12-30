@@ -47,6 +47,12 @@ final class OpenMetadataCatalogSync
     /** @var array<string, string> */
     private array $tagMap = [];
 
+    /** @var array<int, string> */
+    private array $excludeSchemas = [];
+
+    /** @var array<string, array<string, mixed>> */
+    private array $suggestionRules = [];
+
     /**
      * @return array<string, mixed>
      */
@@ -58,7 +64,7 @@ final class OpenMetadataCatalogSync
             'fields' => 'owners',
         ]);
         $tables = $this->fetchAll('/v1/tables', [
-            'fields' => 'columns,tags,owners,service,domains',
+            'fields' => 'columns,tags,owners,service',
         ]);
 
         $classifications = $this->classificationIndex();
@@ -236,7 +242,7 @@ final class OpenMetadataCatalogSync
                 $fqn = $this->string($table['fullyQualifiedName'] ?? null);
                 $name = $this->string($table['name'] ?? null);
 
-                if ($fqn === null || $name === null) {
+                if ($fqn === null || $name === null || $this->isExcludedTable($table)) {
                     continue;
                 }
 
@@ -258,7 +264,7 @@ final class OpenMetadataCatalogSync
                     }
                 }
 
-                [$classificationId, $sensitivity, $dataTypes] = $this->classificationForTable(
+                [$classificationId, $sensitivity, $dataTypes, $classificationSource] = $this->classificationForTable(
                     $table,
                     $classifications,
                 );
@@ -298,6 +304,8 @@ final class OpenMetadataCatalogSync
                         'asset_id' => $assetId,
                         'application_id' => $applicationId,
                         'classification_id' => $classificationId,
+                        'classification_source' => $classificationSource,
+                        'classification_status' => $classificationId !== null ? 'suggested' : null,
                         'sensitivity' => $sensitivity,
                         'data_types' => $dataTypes,
                         'exposure' => DataExposure::UNKNOWN,
@@ -311,17 +319,29 @@ final class OpenMetadataCatalogSync
                     $existingDataAssets->put($code, $dataAsset);
                     $result['data_assets']['created']++;
                 } else {
-                    $existing->fill([
+                    $fill = [
                         'name' => $fqn,
                         'description' => $description ?? $existing->description,
                         'owner_id' => $ownerId ?? $existing->owner_id,
-                        'classification_id' => $classificationId,
-                        'sensitivity' => $sensitivity,
-                        'data_types' => $dataTypes,
                         'application_id' => $applicationId ?? $existing->application_id,
                         'asset_id' => $assetId ?? $existing->asset_id,
                         'is_active' => true,
-                    ]);
+                    ];
+
+                    // A human-confirmed classification is authoritative. The
+                    // catalog refresh may suggest a label, but it never silently
+                    // overwrites a reviewer's decision.
+                    if ($existing->classification_status !== DataAsset::CLASSIFICATION_CONFIRMED) {
+                        $fill['classification_id'] = $classificationId;
+                        $fill['classification_source'] = $classificationSource;
+                        $fill['classification_status'] = $classificationId !== null
+                            ? DataAsset::CLASSIFICATION_SUGGESTED
+                            : null;
+                        $fill['sensitivity'] = $sensitivity;
+                        $fill['data_types'] = $dataTypes;
+                    }
+
+                    $existing->fill($fill);
 
                     if ($existing->isDirty()) {
                         if (! $dryRun) {
@@ -392,6 +412,17 @@ final class OpenMetadataCatalogSync
                 $this->tagMap[$tag] = $code;
             }
         }
+
+        $excluded = config('openmetadata.exclude_schemas', []);
+        $this->excludeSchemas = is_array($excluded)
+            ? array_values(array_filter(array_map(
+                fn (mixed $schema): string => strtolower(trim((string) $schema)),
+                $excluded,
+            )))
+            : [];
+
+        $rules = config('openmetadata.suggestion_rules', []);
+        $this->suggestionRules = is_array($rules) ? $rules : [];
 
         $this->client = Http::grcReadOnly(
             $this->apiRoot($baseUrl),
@@ -660,13 +691,15 @@ final class OpenMetadataCatalogSync
     /**
      * @param  array<string, mixed>  $table
      * @param  array<string, array{id: int, level: string}>  $classifications
-     * @return array{0: int|null, 1: int|null, 2: list<string>|null}
+     * @return array{0: int|null, 1: int|null, 2: list<string>|null, 3: string|null}
      */
     private function classificationForTable(array $table, array $classifications): array
     {
         $tags = $this->classificationTags($table);
         $codes = [];
         $maxSensitivity = null;
+        $bestCode = null;
+        $bestTag = null;
 
         foreach ($tags as $tag) {
             $code = $this->tagMap[$tag] ?? null;
@@ -676,6 +709,10 @@ final class OpenMetadataCatalogSync
             }
 
             $codes[$code] = true;
+            $rule = $this->suggestionRules[$tag] ?? null;
+            $ruleSensitivity = is_array($rule) && is_numeric($rule['sensitivity'] ?? null)
+                ? (int) $rule['sensitivity']
+                : null;
             $levelSensitivity = match ($classifications[$code]['level']) {
                 'restricted' => 4,
                 'confidential' => 3,
@@ -683,7 +720,7 @@ final class OpenMetadataCatalogSync
                 'public' => 1,
                 default => null,
             };
-            $tagSensitivity = match ($tag) {
+            $tagSensitivity = $ruleSensitivity ?? match ($tag) {
                 'PII.Sensitive' => 4,
                 'PII.NonSensitive' => 3,
                 'PII.None' => 2,
@@ -692,26 +729,28 @@ final class OpenMetadataCatalogSync
 
             if ($tagSensitivity !== null && ($maxSensitivity === null || $tagSensitivity > $maxSensitivity)) {
                 $maxSensitivity = $tagSensitivity;
+                $bestCode = $code;
+                $bestTag = $tag;
             }
         }
 
         $codes = array_keys($codes);
 
-        if ($codes === []) {
-            return [null, null, null];
+        if ($codes === [] || $bestCode === null) {
+            return [null, null, null, null];
         }
 
-        sort($codes);
-        $classificationId = $classifications[$codes[0]]['id'];
+        $classificationId = $classifications[$bestCode]['id'];
         $dataTypes = [];
 
         foreach ($codes as $code) {
             $dataType = match ($code) {
-                'personal_information', 'pii' => 'pii',
+                'personal_information', 'pii', 'student_records' => 'pii',
                 'phi', 'clinical_records', 'health_research' => 'phi',
                 'cardholder_data' => 'pci',
                 'financial_records', 'kyc_records' => 'financial',
                 'secret_material' => 'credentials',
+                'source_code' => 'source_code',
                 default => null,
             };
 
@@ -723,7 +762,24 @@ final class OpenMetadataCatalogSync
         $dataTypes = array_keys($dataTypes);
         sort($dataTypes);
 
-        return [$classificationId, $maxSensitivity, $dataTypes === [] ? null : $dataTypes];
+        return [$classificationId, $maxSensitivity, $dataTypes === [] ? null : $dataTypes, $bestTag];
+    }
+
+    /**
+     * @param  array<string, mixed>  $table
+     */
+    private function isExcludedTable(array $table): bool
+    {
+        $schema = is_array($table['databaseSchema'] ?? null) ? ($table['databaseSchema']['name'] ?? null) : null;
+
+        if (! is_string($schema) || trim($schema) === '') {
+            $fqn = $this->string($table['fullyQualifiedName'] ?? null);
+            $parts = $fqn !== null ? array_values(array_filter(explode('.', $fqn), fn (string $part): bool => $part !== '')) : [];
+            $schema = count($parts) >= 4 ? $parts[2] : (count($parts) === 3 ? $parts[1] : null);
+        }
+
+        return is_string($schema)
+            && in_array(strtolower(trim($schema)), $this->excludeSchemas, true);
     }
 
     /**

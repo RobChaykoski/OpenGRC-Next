@@ -3,6 +3,7 @@
 use App\Http\Controllers\API\AccessDecisionController;
 use App\Http\Controllers\API\ApplicationController;
 use App\Http\Controllers\API\AssetController;
+use App\Http\Controllers\API\AssetPostureController;
 use App\Http\Controllers\API\AuditController;
 use App\Http\Controllers\API\AuditItemController;
 use App\Http\Controllers\API\ChecklistController;
@@ -14,14 +15,18 @@ use App\Http\Controllers\API\EvidenceIngestionController;
 use App\Http\Controllers\API\EvidenceStreamController;
 use App\Http\Controllers\API\FileAttachmentController;
 use App\Http\Controllers\API\ImplementationController;
+use App\Http\Controllers\API\OpenBaoAuditController;
 use App\Http\Controllers\API\PolicyController;
 use App\Http\Controllers\API\ProgramController;
 use App\Http\Controllers\API\RiskController;
+use App\Http\Controllers\API\SecretCheckoutController;
 use App\Http\Controllers\API\StandardController;
 use App\Http\Controllers\API\UserController;
 use App\Http\Controllers\API\VendorController;
 use App\Http\Middleware\EnsureAccessDecisionScope;
+use App\Http\Middleware\EnsureAssetPostureScope;
 use App\Http\Middleware\EnsureEvidenceWriteScope;
+use App\Http\Middleware\EnsureOpenBaoAuditScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -81,6 +86,21 @@ Route::middleware(['auth:sanctum', 'access.rules'])->group(function () {
     Route::post('/v1/access/decisions', [AccessDecisionController::class, 'store'])
         ->middleware(EnsureAccessDecisionScope::class)
         ->name('access.decisions.store');
+
+    // Metadata-only OpenBao KV audit events from the CT111 audit shipper.
+    Route::post('/v1/openbao/audit-events', [OpenBaoAuditController::class, 'store'])
+        ->middleware(EnsureOpenBaoAuditScope::class)
+        ->name('openbao.audit.store');
+
+    // Checksum-verified device backup and rotation posture.
+    Route::post('/v1/assets/{asset}/posture', [AssetPostureController::class, 'store'])
+        ->middleware(EnsureAssetPostureScope::class)
+        ->name('assets.posture.store');
+
+    // Approved manual secret checkout: issues a one-use short-lived OpenBao
+    // read token for the requester; never returns the secret value.
+    Route::post('/v1/secret-checkouts/{secretCheckout}/claim', [SecretCheckoutController::class, 'claim'])
+        ->name('secret-checkouts.claim');
 
     // Checklist approval
     Route::post('/checklists/{id}/approve', [ChecklistController::class, 'approve']);
