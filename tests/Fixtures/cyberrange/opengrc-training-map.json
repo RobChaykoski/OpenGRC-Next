@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "source": "platform/backend/app/data/opengrc-control-map.yaml",
+  "status": "proposal",
+  "catalogue_owner": "OpenGRC",
+  "proposed_by": "OpenCyberRange",
+  "catalogue": {
+    "labs": 3
+  },
+  "controls": [
+    {
+      "id": "SMALLBIZ-01",
+      "name": "Account Security",
+      "goal": "Only the right people can access systems, data, and services.",
+      "levels": {
+        "beginner": [
+          {
+            "slug": "linux-2-2-ssh-user-discovery",
+            "title": "SSH User Discovery",
+            "track": "Linux",
+            "track_slug": "linux",
+            "difficulty": "beginner",
+            "minutes": 120,
+            "competency_ids": [
+              {
+                "id": "LIN-005",
+                "weight": 0.4
+              }
+            ],
+            "evidence_types": [
+              "request_and_response",
+              "interpretation"
+            ],
+            "deep_link": "/exercises/linux"
+          }
+        ],
+        "intermediate": [],
+        "advanced": [],
+        "expert": []
+      },
+      "levels_missing": [
+        "intermediate",
+        "advanced"
+      ],
+      "lab_count": 1
+    },
+    {
+      "id": "SMALLBIZ-02",
+      "name": "Multi-Factor Authentication",
+      "goal": "Reduce account compromise from stolen or guessed credentials.",
+      "levels": {
+        "beginner": [],
+        "intermediate": [
+          {
+            "slug": "identity-1-1-secure-authentication",
+            "title": "Secure Authentication",
+            "track": "Identity",
+            "track_slug": "identity",
+            "difficulty": "intermediate",
+            "minutes": 50,
+            "competency_ids": [
+              {
+                "id": "IDN-001",
+                "weight": 0.6
+              }
+            ],
+            "evidence_types": [
+              "configuration_review"
+            ],
+            "deep_link": "/exercises/identity"
+          }
+        ],
+        "advanced": [
+          {
+            "slug": "web-11-5-oauth-abuse",
+            "title": "OAuth Abuse",
+            "track": "Web",
+            "track_slug": "web",
+            "difficulty": "advanced",
+            "minutes": 75,
+            "competency_ids": [
+              {
+                "id": "WEB-007",
+                "weight": 0.5
+              }
+            ],
+            "evidence_types": [
+              "report"
+            ],
+            "deep_link": "/exercises/web"
+          }
+        ],
+        "expert": []
+      },
+      "levels_missing": [],
+      "lab_count": 2
+    }
+  ],
+  "coverage": {
+    "controls": 2,
+    "controls_with_all_levels": 1,
+    "controls_with_gaps": 1,
+    "unique_labs": 3
+  },
+  "boundary": {
+    "contains_learner_rows": false,
+    "contains_flags": false,
+    "contains_submission_content": false
+  }
+}

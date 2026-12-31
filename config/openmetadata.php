@@ -35,6 +35,18 @@ return [
     ))),
 
     /*
+    | Metadata-only catalog services that are not live databases. They stay in
+    | OpenMetadata for search, glossary and policy context, but are excluded
+    | from OpenGRC's data-asset mirror, SQL compliance and catalog governance
+    | evidence so synthetic training assets are not counted as production data.
+    | Example: OPENMETADATA_EXCLUDED_SERVICES=OpenCyberRange
+    */
+    'exclude_services' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('OPENMETADATA_EXCLUDED_SERVICES', ''))
+    ))),
+
+    /*
     | Map a full OpenMetadata tag FQN to an OpenGRC data-classification code.
     | Unknown tags are still counted; they are never guessed into a code.
     */

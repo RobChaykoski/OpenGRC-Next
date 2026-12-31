@@ -21,6 +21,7 @@ return [
         'catalog_governance' => 'Catalog governance',
         'catalog_inventory' => 'Catalog inventory',
         'catalog_database' => 'Catalog database metadata',
+        'training_control_map' => 'Training-to-control map',
         'opnsense_firmware' => 'OPNsense firmware status',
         'phishing_campaign' => 'Phishing campaign',
         'stig' => 'STIG validation',

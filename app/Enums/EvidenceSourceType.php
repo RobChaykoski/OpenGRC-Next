@@ -28,6 +28,7 @@ enum EvidenceSourceType: string implements HasLabel
     case Opnsense = 'opnsense';
     case Sensor = 'sensor';
     case ReportManifest = 'report_manifest';
+    case OpenCyberRange = 'opencyberrange';
     case Other = 'other';
 
     public function getLabel(): string
@@ -49,6 +50,7 @@ enum EvidenceSourceType: string implements HasLabel
             self::Opnsense => 'OPNsense',
             self::Sensor => 'Sensor summary',
             self::ReportManifest => 'Report manifest',
+            self::OpenCyberRange => 'OpenCyberRange',
             self::Other => 'Other',
         };
     }

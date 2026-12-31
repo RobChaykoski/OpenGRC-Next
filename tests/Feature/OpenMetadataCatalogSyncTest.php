@@ -190,6 +190,39 @@ class OpenMetadataCatalogSyncTest extends TestCase
         $this->assertSame(1, DataAsset::query()->count());
     }
 
+    public function test_metadata_only_services_are_not_mirrored_into_data_assets(): void
+    {
+        User::factory()->create(['name' => 'Rob Chaykoski', 'email' => 'rob@swocts.com']);
+        $this->classification();
+        $this->source();
+
+        config(['openmetadata.exclude_services' => ['OpenCyberRange']]);
+
+        $this->fakeCatalog([
+            $this->service(),
+            $this->service([
+                'name' => 'OpenCyberRange',
+                'displayName' => 'OpenCyberRange',
+                'fullyQualifiedName' => 'OpenCyberRange',
+                'serviceType' => 'CustomDatabase',
+                'owners' => [['name' => 'rob', 'displayName' => 'Rob Chaykoski', 'type' => 'user']],
+            ]),
+        ], [
+            $this->table('Analytics PostgreSQL.analytics.public.customers', ['tag' => 'PII.Sensitive']),
+            $this->table('OpenCyberRange.curriculum.ai.ai-1-1-prompt-injection-basics', [
+                'service' => ['name' => 'OpenCyberRange', 'type' => 'databaseService', 'fullyQualifiedName' => 'OpenCyberRange'],
+                'tag' => 'Classification.Restricted',
+            ]),
+        ]);
+
+        $this->artisan('opengrc:openmetadata:sync')->assertSuccessful();
+
+        $this->assertSame(1, DataAsset::query()->count());
+        $this->assertSame(1, Application::query()->count());
+        $this->assertSame('Analytics PostgreSQL', Application::query()->sole()->name);
+        $this->assertNull(DataAsset::query()->where('name', 'like', 'OpenCyberRange.%')->first());
+    }
+
     public function test_a_human_confirmed_classification_survives_catalog_resync(): void
     {
         $reviewer = User::factory()->create(['name' => 'Rob Chaykoski', 'email' => 'rob@swocts.com']);

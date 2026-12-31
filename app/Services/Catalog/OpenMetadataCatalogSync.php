@@ -50,6 +50,9 @@ final class OpenMetadataCatalogSync
     /** @var array<int, string> */
     private array $excludeSchemas = [];
 
+    /** @var array<int, string> */
+    private array $excludeServices = [];
+
     /** @var array<string, array<string, mixed>> */
     private array $suggestionRules = [];
 
@@ -66,6 +69,18 @@ final class OpenMetadataCatalogSync
         $tables = $this->fetchAll('/v1/tables', [
             'fields' => 'columns,tags,owners,service',
         ]);
+
+        $services = array_values(array_filter(
+            $services,
+            fn (array $service): bool => ! $this->isExcludedService(
+                $this->string($service['name'] ?? null) ?? $this->string($service['fullyQualifiedName'] ?? null)
+            )
+        ));
+        $tables = array_values(array_filter(
+            $tables,
+            fn (array $table): bool => ! $this->isExcludedTable($table)
+                && ! $this->isExcludedService($this->serviceName($table, $this->string($table['fullyQualifiedName'] ?? null) ?? ''))
+        ));
 
         $classifications = $this->classificationIndex();
         $users = $this->userIndex();
@@ -421,6 +436,14 @@ final class OpenMetadataCatalogSync
             )))
             : [];
 
+        $excludedServices = config('openmetadata.exclude_services', []);
+        $this->excludeServices = is_array($excludedServices)
+            ? array_values(array_filter(array_map(
+                fn (mixed $service): string => strtolower(trim((string) $service)),
+                $excludedServices,
+            )))
+            : [];
+
         $rules = config('openmetadata.suggestion_rules', []);
         $this->suggestionRules = is_array($rules) ? $rules : [];
 
@@ -763,6 +786,26 @@ final class OpenMetadataCatalogSync
         sort($dataTypes);
 
         return [$classificationId, $maxSensitivity, $dataTypes === [] ? null : $dataTypes, $bestTag];
+    }
+
+    private function isExcludedService(?string $service): bool
+    {
+        if ($service === null || trim($service) === '') {
+            return false;
+        }
+
+        $candidates = [
+            strtolower(trim($service)),
+            strtolower(trim(explode('.', $service)[0] ?? $service)),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (in_array($candidate, $this->excludeServices, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

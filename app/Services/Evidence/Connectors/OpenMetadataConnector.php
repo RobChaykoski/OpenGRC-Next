@@ -50,6 +50,9 @@ class OpenMetadataConnector implements EvidenceConnector
     /** @var array<int, string> */
     protected array $excludeSchemas = [];
 
+    /** @var array<int, string> */
+    protected array $excludeServices = [];
+
     public function type(): EvidenceSourceType
     {
         return EvidenceSourceType::OpenMetadata;
@@ -66,7 +69,7 @@ class OpenMetadataConnector implements EvidenceConnector
         foreach ($this->paginate(self::TABLES_PATH, [
             'fields' => 'columns,tags,owners,service',
         ]) as $table) {
-            if ($this->isExcludedTable($table)) {
+            if ($this->isExcludedTable($table) || $this->isExcludedService($this->serviceKey($table))) {
                 continue;
             }
 
@@ -389,6 +392,26 @@ class OpenMetadataConnector implements EvidenceConnector
                         }
                     }
 
+                    if ($key === 'databaseServices') {
+                        $serviceName = $this->string($item['name'] ?? null)
+                            ?? $this->string($item['fullyQualifiedName'] ?? null);
+
+                        if ($this->isExcludedService($serviceName)) {
+                            continue;
+                        }
+                    }
+
+                    if ($key === 'databases') {
+                        $serviceRef = is_array($item['service'] ?? null) ? $item['service'] : [];
+                        $serviceName = $this->string($serviceRef['name'] ?? null)
+                            ?? $this->string($serviceRef['fullyQualifiedName'] ?? null)
+                            ?? (is_string($item['fullyQualifiedName'] ?? null) ? explode('.', $item['fullyQualifiedName'])[0] : null);
+
+                        if ($this->isExcludedService($serviceName)) {
+                            continue;
+                        }
+                    }
+
                     $total++;
 
                     if (! $keepNames) {
@@ -540,6 +563,14 @@ class OpenMetadataConnector implements EvidenceConnector
             ? array_values(array_filter(array_map(
                 fn (mixed $schema): string => strtolower(trim((string) $schema)),
                 $excluded,
+            )))
+            : [];
+
+        $excludedServices = config('openmetadata.exclude_services', []);
+        $this->excludeServices = is_array($excludedServices)
+            ? array_values(array_filter(array_map(
+                fn (mixed $service): string => strtolower(trim((string) $service)),
+                $excludedServices,
             )))
             : [];
 
@@ -712,6 +743,26 @@ class OpenMetadataConnector implements EvidenceConnector
 
         return $schema !== null
             && in_array(strtolower($schema), $this->excludeSchemas, true);
+    }
+
+    protected function isExcludedService(?string $service): bool
+    {
+        if ($service === null || trim($service) === '') {
+            return false;
+        }
+
+        $candidates = [
+            strtolower(trim($service)),
+            strtolower(trim(explode('.', $service)[0] ?? $service)),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (in_array($candidate, $this->excludeServices, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

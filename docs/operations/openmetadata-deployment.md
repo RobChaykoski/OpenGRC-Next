@@ -237,6 +237,22 @@ The old private CA copy
 from the OpenGRC storage volume once no rollback to the private-CA deployment is
 needed.
 
+### OpenCyberRange metadata bundle
+
+OpenCyberRange exports a publication-safe bundle for OpenMetadata at
+`OpenCyberRange/opencyberrange-next/docs/_project_overview/openmetadata/`
+(release 5.65.102, 312 labs, 20 tracks, 768 glossary terms, 128 data-dictionary
+tables / 587 columns). The loader and runbook are in
+[openmetadata-ocr-metadata/](openmetadata-ocr-metadata/README.md).
+
+When loaded, OpenMetadata has service `OpenCyberRange` (CustomDatabase),
+databases `curriculum` and `platform`, the track schemas and lab tables, the
+data-dictionary schema, the `OpenCyberRangeGlossary`, six classifications and
+table/column custom properties. Set
+`OPENMETADATA_EXCLUDED_SERVICES=OpenCyberRange` on OpenGRC so the synthetic
+training service is not mirrored into data assets, SQL compliance or catalog
+governance evidence.
+
 ### Classification
 
 - The custom classification `SWOCTS` has 12 tags (`Credentials`, `Financial`,

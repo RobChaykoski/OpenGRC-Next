@@ -1,7 +1,9 @@
 # OpenGRC × OpenCyberRange: the GRC training integration
 
-Status: design. Nothing here is implemented yet. The boundary rule is already
-accepted in [`docs/decisions/0002-training-integration-boundary.md`](../decisions/0002-training-integration-boundary.md).
+Status: design, with the OpenGRC training-to-control map import implemented
+(see [Training-to-control map import](#training-to-control-map-import) below).
+The boundary rule is already accepted in
+[`docs/decisions/0002-training-integration-boundary.md`](../decisions/0002-training-integration-boundary.md).
 
 ## The idea
 
@@ -61,6 +63,49 @@ framework the cohort is using.
 
 The mapping is per lab and lives with the lab metadata, with a written rationale.
 See `.opencode/skills/opengrc-opencyberrange-integration/SKILL.md` for the shape.
+
+## Training-to-control map import
+
+OpenCyberRange exports `platform/backend/app/data/opengrc-training-map.json`
+from `opengrc-control-map.yaml`. OpenGRC consumes that document with:
+
+```bash
+php artisan opengrc:cyberrange:training-map <path-or-stdin> \
+  --sha256=<file-sha256> \
+  --adopt-controls
+```
+
+The importer:
+
+- verifies the file SHA-256 (unhashed input needs explicit `--allow-unhashed`
+  and is stored as low confidence);
+- rejects the file if `boundary.contains_learner_rows`, `contains_flags` or
+  `contains_submission_content` is not explicitly `false`, or if an `OCR{...}`
+  flag pattern appears;
+- allowlists only the contract fields (control id, name, goal, levels, lab
+  slug/title/track/difficulty/minutes/competencies/evidence types/deep link,
+  coverage and boundary metadata);
+- stores one `training-control-map` evidence snapshot per control, linked to
+  the matching control code when it exists;
+- with `--adopt-controls`, creates a Draft standard `SMALLBIZ-TOP10` (`OpenGRC
+  Small Business Top 10`) and any missing `SMALLBIZ-*` controls. Existing
+  controls are never modified;
+- is idempotent for the same file hash, and creates a new snapshot when the map
+  changes.
+
+The evidence type is `training-control-map` and the source type is
+`OpenCyberRange` (disabled by default because imports are file-based; it is
+not a scheduled connector). The proposal status is preserved in the evidence
+payload: coverage is not a compliance judgement.
+
+Example against the current export:
+
+```bash
+sha256sum platform/backend/app/data/opengrc-training-map.json
+php artisan opengrc:cyberrange:training-map \
+  platform/backend/app/data/opengrc-training-map.json \
+  --sha256=<sha256> --adopt-controls
+```
 
 ## What gets built
 

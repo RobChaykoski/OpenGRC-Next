@@ -191,6 +191,10 @@ OPENMETADATA_CLASSIFICATIONS=PII
 # Bound one run. Raise the cap before enabling a very large catalog.
 OPENMETADATA_PAGE_SIZE=100
 OPENMETADATA_MAX_PAGES=50
+
+# Metadata-only services to keep out of data-asset, SQL-compliance and catalog
+# governance counts. Example: the synthetic OpenCyberRange curriculum bundle.
+OPENMETADATA_EXCLUDED_SERVICES=OpenCyberRange
 ```
 
 The tag map is curated in `config/openmetadata.php`:

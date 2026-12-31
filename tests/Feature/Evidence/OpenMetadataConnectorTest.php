@@ -270,6 +270,36 @@ class OpenMetadataConnectorTest extends TestCase
     }
 
     #[Test]
+    public function metadata_only_services_are_excluded_from_governance_coverage(): void
+    {
+        config([
+            'openmetadata.exclude_services' => ['OpenCyberRange'],
+            'openmetadata.collect_inventory' => false,
+        ]);
+
+        Http::fake([
+            'https://openmetadata.test/api/v1/tables*' => Http::response([
+                'data' => [
+                    $this->table('Analytics PostgreSQL.shop.public.customers', [['name' => 'Data Team']], ['PII.Sensitive']),
+                    $this->table('OpenCyberRange.curriculum.ai.ai-1-1-prompt-injection-basics', [['name' => 'Rob']], ['Classification.Restricted']),
+                ],
+                'paging' => ['total' => 2],
+            ]),
+        ]);
+
+        $records = iterator_to_array(app(OpenMetadataConnector::class)->collect($this->source()));
+        $governance = collect($records)->firstWhere('evidenceType', OpenMetadataConnector::EVIDENCE_TYPE);
+
+        $this->assertNotNull($governance);
+        $this->assertSame('Analytics PostgreSQL', $governance->payload['service']['name']);
+        $this->assertSame(1, $governance->payload['tableCount']);
+        $this->assertCount(2, $records);
+        $this->assertFalse(collect($records)->contains(
+            fn ($record): bool => str_contains($record->externalId, 'OpenCyberRange')
+        ));
+    }
+
+    #[Test]
     public function a_fully_governed_catalog_is_effective(): void
     {
         Http::fake([
