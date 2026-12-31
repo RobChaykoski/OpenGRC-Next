@@ -101,4 +101,5 @@ What gets easier, what gets harder, and what we accept as debt.
 | [0077](0077-endpoint-authorization-and-pqc-credentials.md) | Endpoint RBAC/ABAC/PBAC groups and post-quantum credential lifecycle | accepted |
 | [0078](0078-on-prem-ai-first-and-external-boundary.md) | On-prem AI inference first; external providers and external reporting are opt-in | proposed |
 | [0079](0079-endpoint-release-signing-and-hardware-keys.md) | Endpoint agent release signing and hardware-backed device keys | proposed |
-| [0080](0080-open-detection-and-ransomware-response.md) | Open detection, ransomware response and internal MDR | proposed |
+| [0080](0080-open-detection-and-ransomware-response.md) | Open detection, ransomware response and internal MDR | proposed (first pilot implemented) |
+| [0081](0081-behavioural-detection-response-measurement.md) | Measure behavioural detection, investigation and response efficacy separately, not tool activity | accepted |

@@ -24,6 +24,7 @@ architecture, integrations, and the decisions behind them.
 | [operations/dns-review.md](operations/dns-review.md) | Internal/external DNS review: split horizon, active records and cleanup candidates |
 | [operations/candidate-tools-review.md](operations/candidate-tools-review.md) | Licence and fit review of proposed open-source tools (OpenDRP, Beacon, OpenObserve, CISO Assistant, Evidence, OpenLLMetry, Kestra, Splink) |
 | [operations/open-detection/README.md](operations/open-detection/README.md) | Open detection/ransomware posture pilot: Wazuh canary FIM, producer and validation runbook |
+| [operations/open-detection/behavioural-detection-metrics.md](operations/open-detection/behavioural-detection-metrics.md) | Behavioural detection measurement programme: metrics, BDI components, denominators and reporting caveats |
 | [../DEVELOPMENT.md](../DEVELOPMENT.md) | Local development setup, including Windows |
 
 ## Architecture and decisions
@@ -106,6 +107,7 @@ architecture, integrations, and the decisions behind them.
 | [integrations/dagster.md](integrations/dagster.md) | Dagster stays an external orchestrator; evidence handoff through existing import contracts |
 | [integrations/opnsense-reporting.md](integrations/opnsense-reporting.md) | OPNsense reporting service boundary, export formats and report request/manifest contract |
 | [integrations/ransomware-posture.md](integrations/ransomware-posture.md) | Metadata-only ransomware posture evidence contract and Wazuh/OPNsense pilot boundary |
+| [integrations/behaviour-detection-validation.md](integrations/behaviour-detection-validation.md) | Controlled behavioural detection validation evidence contract (detection, investigation and response efficacy) |
 
 ## GRC practice
 

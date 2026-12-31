@@ -190,6 +190,56 @@ class EvidenceIngestionApiTest extends TestCase
     }
 
     #[Test]
+    public function it_accepts_behaviour_detection_validation_evidence(): void
+    {
+        $evidence = [
+            'schema' => 'opengrc.behaviour-detection-validation/v1',
+            'test' => [
+                'id' => 'atomic:T1059.001-1',
+                'source' => 'atomic-red-team',
+                'behaviourId' => 'T1059.001',
+                'framework' => 'MITRE ATT&CK',
+                'controlled' => true,
+                'synthetic' => true,
+                'executedAt' => '2026-12-31T20:00:00Z',
+            ],
+            'telemetry' => [
+                'expectedSources' => ['wazuh', 'sysmon'],
+                'observedSources' => ['wazuh', 'sysmon'],
+                'context' => ['identity' => true, 'asset' => true, 'process' => true, 'network' => true],
+            ],
+            'detection' => ['result' => 'detected', 'latencySeconds' => 14],
+            'investigation' => ['decision' => 'true_positive', 'decisionCorrect' => true, 'reopened' => false],
+            'response' => [
+                'containmentAttempted' => true,
+                'containmentResult' => 'effective',
+                'containmentVerified' => true,
+                'detectionToContainmentSeconds' => 48,
+                'recurrenceAfterRemediation' => false,
+            ],
+            'evidence' => ['preserved' => true],
+        ];
+
+        $this->withToken($this->token())
+            ->postJson('/api/v1/evidence', [
+                'id' => 'atomic:T1059.001-1',
+                'sha256' => $this->digest($evidence),
+                'evidenceType' => 'behaviour-detection-validation',
+                'capturedAt' => '2026-12-31T20:00:00Z',
+                'evidence' => $evidence,
+            ])
+            ->assertCreated();
+
+        $this->assertDatabaseHas('evidence_records', [
+            'client_id' => 'acme',
+            'external_id' => 'atomic:T1059.001-1',
+            'evidence_type' => 'behaviour-detection-validation',
+            'status' => 'unknown',
+        ]);
+        $this->assertDatabaseHas('evidence_sources', ['name' => 'Behaviour detection validation: acme']);
+    }
+
+    #[Test]
     public function it_accepts_an_adversary_emulation_summary_from_the_range(): void
     {
         $control = Control::factory()->create(['code' => 'CA-8']);

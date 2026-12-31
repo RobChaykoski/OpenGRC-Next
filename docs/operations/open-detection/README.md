@@ -3,6 +3,13 @@
 Reference for ADR 0080. The full contract is in
 [../../integrations/ransomware-posture.md](../../integrations/ransomware-posture.md).
 
+The measurement programme for detection, investigation and response efficacy is
+in [behavioural-detection-metrics.md](behavioural-detection-metrics.md)
+(ADR 0081, evidence contract
+[../../integrations/behaviour-detection-validation.md](../../integrations/behaviour-detection-validation.md)).
+It is deliberately separate from tool activity counts; compute it with
+`php artisan opengrc:detection:metrics [--json]`.
+
 ## Installed locations
 
 | Item | Location |
