@@ -104,6 +104,9 @@ services:
       OPENBAO_KV_MOUNT: ${OPENBAO_KV_MOUNT:-secret}
       OPENBAO_TIMEOUT: ${OPENBAO_TIMEOUT:-15}
 
+      # Metadata-only catalog services excluded from data-asset and SQL compliance counts.
+      OPENMETADATA_EXCLUDED_SERVICES: ${OPENMETADATA_EXCLUDED_SERVICES:-}
+
       # Scoped Homepage machine API, read-only status/catalog metadata.
       HOMEPAGE_API_URL: ${HOMEPAGE_API_URL:-}
       HOMEPAGE_PORTAL_URL: ${HOMEPAGE_PORTAL_URL:-https://homepage.swocts.com}
@@ -194,6 +197,9 @@ services:
       OPENBAO_CHECKOUT_MAX_TTL_MINUTES: ${OPENBAO_CHECKOUT_MAX_TTL_MINUTES:-15}
       OPENBAO_KV_MOUNT: ${OPENBAO_KV_MOUNT:-secret}
       OPENBAO_TIMEOUT: ${OPENBAO_TIMEOUT:-15}
+
+      # Metadata-only catalog services excluded from data-asset and SQL compliance counts.
+      OPENMETADATA_EXCLUDED_SERVICES: ${OPENMETADATA_EXCLUDED_SERVICES:-}
 
       # Scoped Homepage machine API, read-only status/catalog metadata.
       HOMEPAGE_API_URL: ${HOMEPAGE_API_URL:-}
