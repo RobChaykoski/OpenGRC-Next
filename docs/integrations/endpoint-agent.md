@@ -115,6 +115,65 @@ Supported check types in the scaffold: `software_required`, `software_forbidden`
 `max_version`, `value`, `severity`, `description`. Unknown check types fail the
 policy load rather than silently passing.
 
+## Metadata collection policy
+
+The agent is built to collect **as much operational metadata as is useful for
+decisions, without collecting PII or sensitive content**. Metadata is
+classified per field; the server validates evidence shapes and rejects or
+strips disallowed fields. Collection is limited to organisation-managed
+endpoints and the approved profile.
+
+### Allowed operational metadata
+
+- **Host and asset:** hostname, asset tag, OS name/version/build/architecture,
+  kernel, uptime, boot time, device model/CPU/memory/disk capacity and health,
+  encryption state (BitLocker/FileVault/LUKS), domain/management state.
+- **Software and packages:** installed application/package names, versions,
+  publishers, install source; package counts; pending updates with KB/package
+  IDs, severity and reboot requirement; installed hotfixes; winget/app IDs.
+- **Security posture:** policy check results and failed check IDs, firewall and
+  antivirus/EDR product names and enabled state, agent health and versions,
+  certificate metadata (subject/issuer/expiry/fingerprint), backup agent and
+  last-backup status, patch-policy assignment and maintenance window.
+- **Operational state:** service and process **names**/status/counts, listening
+  port and protocol summaries, network interface names/types/address families,
+  container/image names and counts, performance counters, error/event counts,
+  update job results (installed/failed IDs, exit status, reboot required).
+- **GRC context:** policy version and SHA-256, software-compliance results,
+  finding counts, evidence age/freshness, asset ownership and criticality.
+
+### Excluded by default (do not collect or store)
+
+- File contents, document text, file names/paths, screenshots, clipboard,
+  keystrokes, camera/microphone, browser history/URLs, email/message content.
+- Usernames, email addresses, employee/customer identifiers, contact details,
+  personal device data, precise location, biometrics.
+- Secrets and credentials: passwords, tokens, private keys, environment
+  variables, command-line arguments, registry secret values, raw DLP matches.
+- Raw logs, packet captures, payloads, source code, database rows or process
+  command lines. Application names and service names are allowed; argument
+  values are not.
+
+Potentially identifying asset keys (serial number, MAC address, static IP) are
+treated as **internal asset metadata**, not public or AI-safe context. They are
+available to authorised asset/security roles, not exported in aggregate reports
+or sent to external AI providers by default.
+
+### Schema and enforcement
+
+- Evidence payloads use explicit versioned schemas and fixed field names, not a
+  free-form bag. Each field has a classification (`public`, `internal`,
+  `restricted`) and a retention/visibility rule.
+- Agents enforce a per-profile collector allowlist, cap list sizes (for example
+  5,000 software items) and send counts plus rows only when the policy enables
+  the category.
+- OpenGRC validates the payload shape and size, stores metadata-only evidence,
+  never accepts raw content or secrets, and applies the same role/ABAC rules as
+  other evidence: privacy and audit roles see aggregates/metadata according to
+  their group; external AI prompts use bounded aggregates and never raw rows.
+- A field not on the allowlist requires an explicit schema change, security and
+  privacy review, and a test. The default is deny.
+
 ## Security rules
 
 - No arbitrary shell/script execution, no inbound port, no remote support.
