@@ -174,6 +174,29 @@ or sent to external AI providers by default.
 - A field not on the allowlist requires an explicit schema change, security and
   privacy review, and a test. The default is deny.
 
+## Update jobs
+
+The agent's `once` and `run` commands also process approved update jobs:
+
+1. `GET /api/v1/agent/update-jobs?asset_identifier=<asset>` lists approved jobs
+   for the agent's client/asset whose maintenance window is open.
+2. For each claimable job, the agent re-checks the maintenance window locally,
+   then calls `POST /api/v1/agent/update-jobs/{job}/claim`.
+3. It applies only the structured identifiers returned by the server:
+   - `windows_update`: each value must be an update GUID; Windows Update COM
+     installs exactly those updates.
+   - `winget`: each value must be an exact package id; `winget upgrade --id ...
+     --exact --silent` is invoked with an argument array (no shell).
+4. It reports metadata only to `POST /api/v1/agent/update-jobs/{job}/result`:
+   `success`, `installed` ids, `failed` ids, `reboot_required`, and a bounded
+   error string. Command output, paths and tokens are never reported.
+5. The agent **never reboots**. A required reboot is reported for separate
+   approval/handling.
+
+Invalid kinds or identifiers fail closed, a 409 claim conflict skips the job,
+and non-Windows builds report update application as unsupported rather than
+pretending success. Update identifiers are validated on both server and agent.
+
 ## Security rules
 
 - No arbitrary shell/script execution, no inbound port, no remote support.
@@ -187,8 +210,10 @@ or sent to external AI providers by default.
 
 ## Next phases
 
-1. OpenGRC policy registry + signed bundle endpoint and update-job approval API.
-2. Windows Update/winget structured update apply, maintenance window, reboot
-   control and result evidence.
-3. Linux (apt/dnf) and macOS (softwareupdate/brew) adapters and packages.
+1. Device-bound hybrid (Ed25519 + ML-DSA-65) credentials with enrollment,
+   proof-of-possession renewal and immediate theft/compromise revocation.
+2. Linux (apt/dnf) and macOS (softwareupdate/brew) update adapters and packages.
 4. Cross-platform CI builds, SBOM, MSI/deb/rpm/pkg packaging and signing.
+
+See `docs/decisions/0077-endpoint-authorization-and-pqc-credentials.md` for the
+device credential and authorization model.

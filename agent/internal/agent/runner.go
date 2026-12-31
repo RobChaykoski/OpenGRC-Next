@@ -8,8 +8,9 @@ import (
 )
 
 type RunOptions struct {
-	Push   bool
-	Policy bool
+	Push    bool
+	Policy  bool
+	Updates bool
 }
 
 type RunResult struct {
@@ -17,6 +18,7 @@ type RunResult struct {
 	Patch      PatchStatus
 	Compliance *ComplianceReport
 	Pushed     []string
+	UpdateJobs *UpdateRunResult
 }
 
 func RunOnce(ctx context.Context, cfg Config, opts RunOptions) (RunResult, error) {
@@ -77,6 +79,14 @@ func RunOnce(ctx context.Context, cfg Config, opts RunOptions) (RunResult, error
 		result.Pushed = append(result.Pushed, "endpoint-compliance")
 	}
 
+	if opts.Updates {
+		updateResult, err := ProcessUpdateJobs(ctx, cfg)
+		result.UpdateJobs = &updateResult
+		if err != nil {
+			return result, err
+		}
+	}
+
 	return result, nil
 }
 
@@ -102,6 +112,14 @@ func PrintSummary(result RunResult, push bool) {
 	}
 	if push {
 		fmt.Printf("pushed=%v\n", result.Pushed)
+	}
+	if result.UpdateJobs != nil {
+		fmt.Printf("update_jobs considered=%d claimed=%d succeeded=%d failed=%d\n",
+			result.UpdateJobs.Considered,
+			result.UpdateJobs.Claimed,
+			result.UpdateJobs.Succeeded,
+			result.UpdateJobs.Failed,
+		)
 	}
 	if len(result.Inventory.Errors) > 0 {
 		fmt.Fprintf(os.Stderr, "inventory errors: %v\n", result.Inventory.Errors)
