@@ -230,5 +230,6 @@ Theft/compromise:
 - Group allowlist, capability bundles, client scope and separation of duties
   live in `config/endpoint_agent.php` and `EndpointAuthorization`.
 - Remaining production hardening: hardware-backed device keystores
-  (TPM/Secure Enclave), fresh-MFA assertion for privileged approvals,
-  code-signing certificates, and hybrid TLS verification at the ingress.
+  (TPM/Secure Enclave), fresh-MFA assertion for privileged approvals, and
+  code-signing certificates. Live ingress (NPM/OpenSSL 3.5.7) was verified
+  negotiating TLS 1.3 with hybrid X25519MLKEM768 for `opengrc.swocts.com`.
