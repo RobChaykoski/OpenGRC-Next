@@ -133,7 +133,7 @@ def wazuh_agents(config: dict[str, Any], *, insecure_tls: bool) -> list[dict[str
     api = config["wazuh_api"].rstrip("/")
     token = wazuh_session(config, insecure_tls=insecure_tls)
     _, payload = request_json(
-        f"{api}/agents?limit=200&select=id,name,status,lastKeepAlive,os.platform",
+        f"{api}/agents?limit=200&select=id,name,status,lastKeepAlive,os.platform,group",
         headers={"Authorization": f"Bearer {token}"},
         insecure_tls=insecure_tls,
         **wazuh_tls(config, insecure_tls=insecure_tls),
@@ -203,10 +203,24 @@ def fim_realtime_enabled(config: dict[str, Any]) -> bool:
     return False
 
 
+def normalise_path(value: str) -> str:
+    return value.replace("\\", "/").rstrip("/").lower()
+
+
+def canary_directories(config: dict[str, Any]) -> list[str]:
+    configured = config.get("canary_dirs")
+    directories: list[str] = []
+    if isinstance(configured, list):
+        directories = [str(item) for item in configured if isinstance(item, str) and item.strip()]
+    if not directories:
+        directories = [str(config.get("canary_dir", "/etc/swocts-canary"))]
+    return [normalise_path(item) for item in directories]
+
+
 def last_canary_trigger(config: dict[str, Any]) -> str | None:
     alerts = Path(config.get("alerts_file", "/var/ossec/logs/alerts/alerts.json"))
-    canary_dir = str(config.get("canary_dir", "/etc/swocts-canary")).rstrip("/") + "/"
-    if not alerts.is_file():
+    directories = canary_directories(config)
+    if not alerts.is_file() or not directories:
         return None
     try:
         with alerts.open("rb") as handle:
@@ -224,19 +238,119 @@ def last_canary_trigger(config: dict[str, Any]) -> str | None:
 
     latest: str | None = None
     for line in lines:
-        if "syscheck" not in line or canary_dir not in line:
+        if "syscheck" not in line:
             continue
         try:
             alert = json.loads(line)
         except json.JSONDecodeError:
             continue
-        path = str((alert.get("syscheck") or {}).get("path") or "")
-        if not path.startswith(canary_dir):
+        path = normalise_path(str((alert.get("syscheck") or {}).get("path") or ""))
+        if not any(path == directory or path.startswith(directory + "/") for directory in directories):
             continue
         timestamp = str(alert.get("timestamp") or "")
         if TIMESTAMP_PATTERN.match(timestamp) and (latest is None or timestamp > latest):
             latest = timestamp
     return latest
+
+
+def opnsense_telemetry(config: dict[str, Any], agents: list[dict[str, Any]]) -> dict[str, Any]:
+    configured = config.get("opnsense_agent_names")
+    if not isinstance(configured, list) or not configured:
+        configured = [config.get("opnsense_agent_name", "Home-OPNFW.swocts.com")]
+    names = [str(name) for name in configured if isinstance(name, str) and name.strip()]
+    primary = str(config.get("opnsense_agent_name", names[0] if names else "Home-OPNFW.swocts.com"))
+    by_name = {str(agent.get("name")): agent for agent in agents if agent.get("name")}
+    active = [name for name in names if (by_name.get(name) or {}).get("status") == "active"]
+    primary_agent = by_name.get(primary)
+
+    archives = Path(config.get("archives_file", "/var/ossec/logs/archives/archives.json"))
+    filterlog_events = 0
+    latest_filterlog: str | None = None
+    archive_tail = int(config.get("archive_tail_bytes", 16 * 1024 * 1024))
+    if archives.is_file() and names:
+        try:
+            with archives.open("rb") as handle:
+                handle.seek(0, os.SEEK_END)
+                size = handle.tell()
+                handle.seek(max(0, size - archive_tail))
+                chunk = handle.read().decode("utf-8", errors="replace")
+        except OSError:
+            chunk = ""
+        lines = chunk.splitlines()
+        if len(chunk) and size > archive_tail and lines:
+            lines = lines[1:]
+        for line in lines:
+            if "filterlog" not in line:
+                continue
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            agent_name = str((event.get("agent") or {}).get("name") or "")
+            if agent_name not in names:
+                continue
+            full_log = str(event.get("full_log") or "")
+            if "filterlog" not in full_log:
+                continue
+            filterlog_events += 1
+            timestamp = str(event.get("timestamp") or "")
+            if TIMESTAMP_PATTERN.match(timestamp) and (latest_filterlog is None or timestamp > latest_filterlog):
+                latest_filterlog = timestamp
+
+    return {
+        "agentActive": bool(primary_agent and primary_agent.get("status") == "active"),
+        "lastSeenAt": (primary_agent or {}).get("lastKeepAlive"),
+        "agentsConfigured": len(names),
+        "agentsActive": len(active),
+        "filterlogEventsRecent": filterlog_events,
+        "filterlogLastEventAt": latest_filterlog,
+    }
+
+
+def backup_posture(config: dict[str, Any]) -> dict[str, Any]:
+    url = str(config.get("lab_status_url", "http://172.16.16.96:8099")).rstrip("/")
+    try:
+        _, data = request_json(f"{url}/api/backups", timeout=10)
+    except CollectorError:
+        return {
+            "proxmoxAvailable": False,
+            "lastStatusOk": None,
+            "jobStatusOk": None,
+            "stale": None,
+            "coveragePercent": None,
+            "covered": None,
+            "total": None,
+            "retentionDays": None,
+            "lastBackupAgeHours": None,
+            "tamperProtected": None,
+            "restoreVerified": None,
+        }
+    if not isinstance(data, dict):
+        raise CollectorError("lab-status backups response was not an object")
+    total = int(data.get("total") or 0)
+    covered = int(data.get("covered") or 0)
+    return {
+        "proxmoxAvailable": bool(data.get("available")),
+        "lastStatusOk": data.get("last_status") == "ok",
+        "jobStatusOk": data.get("job_status") == "ok",
+        "stale": bool(data.get("stale")),
+        "coveragePercent": round((covered / total * 100), 1) if total else 0.0,
+        "covered": covered,
+        "total": total,
+        "retentionDays": int(data.get("retention_days") or 0),
+        "lastBackupAgeHours": round(float(data.get("last_ok_age") or 0) / 3600, 1),
+        "tamperProtected": None,
+        "restoreVerified": None,
+    }
+
+
+def canary_endpoint_agents(config: dict[str, Any], agents: list[dict[str, Any]]) -> int:
+    group = str(config.get("canary_group", "canary-pilot"))
+    return sum(
+        1
+        for agent in agents
+        if isinstance(agent.get("group"), list) and group in agent["group"]
+    )
 
 
 def canonical(value: Any) -> str:
@@ -250,9 +364,6 @@ def build_payload(config: dict[str, Any], *, insecure_tls: bool = False) -> tupl
     disconnected = total - active
     coverage = round((active / total * 100), 1) if total else 0.0
 
-    opnsense_name = str(config.get("opnsense_agent_name", "Home-OPNFW.swocts.com"))
-    opnsense_agent = next((agent for agent in agents if agent.get("name") == opnsense_name), None)
-
     canary = canary_state(config)
     captured = utc_now()
     last_trigger = last_canary_trigger(config)
@@ -262,6 +373,7 @@ def build_payload(config: dict[str, Any], *, insecure_tls: bool = False) -> tupl
         "canary": {
             **canary,
             "fimRealtime": fim_realtime_enabled(config),
+            "endpointAgents": canary_endpoint_agents(config, agents),
             "lastTriggeredAt": last_trigger,
         },
         "sensors": {
@@ -270,14 +382,8 @@ def build_payload(config: dict[str, Any], *, insecure_tls: bool = False) -> tupl
             "agentsDisconnected": disconnected,
             "activeCoveragePercent": coverage,
         },
-        "opnsense": {
-            "agentActive": bool(opnsense_agent and opnsense_agent.get("status") == "active"),
-            "lastSeenAt": (opnsense_agent or {}).get("lastKeepAlive"),
-        },
-        "backup": {
-            "tamperProtected": None,
-            "lastVerifiedAt": None,
-        },
+        "opnsense": opnsense_telemetry(config, agents),
+        "backup": backup_posture(config),
         "capturedAt": iso(captured),
     }
     return payload, captured

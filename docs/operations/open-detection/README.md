@@ -39,9 +39,14 @@ Reference for ADR 0080. The full contract is in
      "opengrc_token": "<client-bound evidence.write token>",
      "canary_dir": "/etc/swocts-canary",
      "canary_manifest": "/etc/swocts-canary-manifest.json",
+     "canary_group": "canary-pilot",
+     "canary_dirs": ["/etc/swocts-canary", "C:\\Users\\rob\\OpenGRC-Canary"],
      "manager_ossec_conf": "/var/ossec/etc/ossec.conf",
      "alerts_file": "/var/ossec/logs/alerts/alerts.json",
-     "opnsense_agent_name": "Home-OPNFW.swocts.com"
+     "archives_file": "/var/ossec/logs/archives/archives.json",
+     "opnsense_agent_name": "Home-OPNFW.swocts.com",
+     "opnsense_agent_names": ["Home-OPNFW.swocts.com", "swocts-fw-test"],
+     "lab_status_url": "http://172.16.16.96:8099"
    }
    ```
 
@@ -67,6 +72,41 @@ Reference for ADR 0080. The full contract is in
    docker compose exec -T -e HOME=/tmp app php artisan opengrc:evidence:validate
    ```
 
+## Endpoint canary group
+
+`docs/operations/open-detection/wazuh-canary-pilot-agent.conf` is the reviewed
+central config for Wazuh group `canary-pilot`. On 31 December 2026 it was
+installed at `/var/ossec/etc/shared/canary-pilot/agent.conf` and assigned to
+agent `001` (`RTX`, Windows 11) in addition to `default`; the manager generated
+`merged.mg` and the agent synchronized. Central `<directories>` entries are
+additive (`Wazuh centralized configuration`), so the agent's local FIM baseline
+was preserved. Three controlled changes/restores of
+`C:\Users\rob\OpenGRC-Canary\customer-revenue-export.csv` produced Wazuh rule
+550 alerts (latest `2026-12-31T20:42:51.660+0000`), and the file was restored
+to the original SHA-256. The manager-host canary remains in `/etc/swocts-canary/`.
+
+## OPNsense telemetry rule
+
+`docs/operations/open-detection/swocts_opnsense_rules.xml` is installed at
+`/var/ossec/etc/rules/swocts_opnsense_rules.xml`. It adds local rule `110420`
+(level 3, child of built-in pfsense rule `87701`) so OPNsense `filterlog`
+blocks generate an alert instead of being silently dropped by Wazuh's default
+`no_log` pfSense drop rule; `wazuh-logtest` verified a block event matched
+`110420`. Pass/block filterlog events from `swocts-fw-test` and syslog events
+from `Home-OPNFW.swocts.com` are already arriving in the Wazuh archives;
+the producer measures recent filterlog events and validates the OPNsense agent
+is active. Firewall/egress policy review and main-firewall filterlog forwarding
+validation remain follow-ups.
+
+## Backup posture
+
+The producer reads the lab-status Proxmox backup summary at
+`http://172.16.16.96:8099/api/backups` (read-only, no token) and includes
+availability, last/job status, staleness, coverage, retention and age. The SI-4
+rule requires healthy coverage/retention; `tamperProtected` and
+`restoreVerified` remain `null` until immutable/offline verification and restore
+acceptance are measured.
+
 ## What was verified on 31 December 2026
 
 - Wazuh manager manager-host canary FIM realtime test triggered rule 550
@@ -83,5 +123,9 @@ Reference for ADR 0080. The full contract is in
   all seven assertions passing (3/3 canary intact, FIM realtime, 91.7% active
   coverage, OPNsense agent active, fresh evidence). Raw alerts and paths stay
   in Wazuh; OpenGRC stores only counts, booleans and timestamps.
+- Extended snapshot fields (endpoint canary group, OPNsense filterlog telemetry
+  and Proxmox backup posture) and rule version 2 were added later the same
+  day; see `docs/handoff/2026-12-31.md` for the live evidence/validation IDs
+  after deployment.
 - Cron installed hourly at :25 UTC; log file `/var/log/swocts-ransomware-posture.log`
   is root-only mode 600.

@@ -34,7 +34,8 @@ supersedes the previous snapshot for the same unit.
     "filesMissing": 0,
     "filesModified": 0,
     "fimRealtime": true,
-    "lastTriggeredAt": "2026-12-31T20:17:20.474+0000"
+    "endpointAgents": 1,
+    "lastTriggeredAt": "2026-12-31T20:42:51.660+0000"
   },
   "sensors": {
     "agentsTotal": 12,
@@ -44,30 +45,48 @@ supersedes the previous snapshot for the same unit.
   },
   "opnsense": {
     "agentActive": true,
-    "lastSeenAt": "2026-12-31T20:18:00Z"
+    "lastSeenAt": "2026-12-31T20:45:19+00:00",
+    "agentsConfigured": 2,
+    "agentsActive": 2,
+    "filterlogEventsRecent": 27,
+    "filterlogLastEventAt": "2026-12-31T20:45:20.528+0000"
   },
   "backup": {
+    "proxmoxAvailable": true,
+    "lastStatusOk": true,
+    "jobStatusOk": true,
+    "stale": false,
+    "coveragePercent": 100.0,
+    "covered": 26,
+    "total": 26,
+    "retentionDays": 14,
+    "lastBackupAgeHours": 0.4,
     "tamperProtected": null,
-    "lastVerifiedAt": null
+    "restoreVerified": null
   },
-  "capturedAt": "2026-12-31T20:20:00Z"
+  "capturedAt": "2026-12-31T20:45:31Z"
 }
 ```
 
-`backup.tamperProtected`, `backup.lastVerifiedAt` and future egress/containment
-fields remain `null` until their producers exist; they are not invented.
-`opnsense.agentActive` reads the existing Wazuh agent on
-`Home-OPNFW.swocts.com` (OPNsense). Firewall-log syslog tuning is a later step.
+`canary.endpointAgents` counts Wazuh agents in the `canary-pilot` group;
+`opnsense.filterlogEventsRecent` counts recent `filterlog` events from the
+configured OPNsense agents in the Wazuh archive tail. `backup` reads the
+lab-status Proxmox backup summary. `tamperProtected` and `restoreVerified` stay
+`null` until immutable/offline-protection and restore-acceptance probes are
+implemented; they are not inferred from backup coverage.
 
 The OpenGRC external API computes/verifies the SHA-256 over canonical JSON and
 stores the record as `status = unknown`. A deterministic validation rule on
-control **SI-4** (`pack = ransomware-posture`) decides the control state:
+control **SI-4** (`pack = ransomware-posture`, version 2) decides the control
+state:
 
-- at least one canary file configured;
-- zero canary files missing or modified;
-- FIM realtime watching enabled;
+- at least one canary file configured, zero missing/modified, FIM realtime on;
+- at least one endpoint agent in the canary group;
 - at least 80% active Wazuh endpoint-agent coverage;
-- OPNsense Wazuh agent active;
+- primary OPNsense Wazuh agent active, at least one OPNsense agent active and
+  recent `filterlog` events present;
+- Proxmox backup available, last/job status OK, not stale, >=95% coverage and
+  retention >=7 days;
 - evidence age at most 2 days.
 
 ## Producer

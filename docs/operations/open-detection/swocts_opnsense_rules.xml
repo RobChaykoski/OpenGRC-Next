@@ -1,0 +1,7 @@
+<group name="opnsense,pf,firewall,">
+  <rule id="110420" level="3">
+    <if_sid>87701</if_sid>
+    <description>OPNsense firewall blocked traffic (telemetry alert).</description>
+    <group>opnsense_firewall_block,</group>
+  </rule>
+</group>
