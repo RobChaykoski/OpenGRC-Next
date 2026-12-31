@@ -16,6 +16,8 @@ import (
 	"time"
 )
 
+const maxPolicyBundleBytes = 4 << 20
+
 type PolicyBundleEnvelope struct {
 	Schema    string `json:"schema"`
 	Payload   string `json:"payload"`
@@ -23,6 +25,13 @@ type PolicyBundleEnvelope struct {
 }
 
 func LoadPolicyBundle(path, publicKeyBase64 string, allowUnsigned bool) (Policy, string, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return Policy{}, "", fmt.Errorf("read policy bundle: %w", err)
+	}
+	if info.Size() > maxPolicyBundleBytes {
+		return Policy{}, "", errors.New("policy bundle exceeds 4 MiB limit")
+	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return Policy{}, "", fmt.Errorf("read policy bundle: %w", err)
@@ -31,6 +40,9 @@ func LoadPolicyBundle(path, publicKeyBase64 string, allowUnsigned bool) (Policy,
 }
 
 func ParsePolicyBundle(raw []byte, publicKeyBase64 string, allowUnsigned bool) (Policy, string, error) {
+	if len(raw) > maxPolicyBundleBytes {
+		return Policy{}, "", errors.New("policy bundle exceeds 4 MiB limit")
+	}
 	var env PolicyBundleEnvelope
 	if err := json.Unmarshal(raw, &env); err != nil {
 		return Policy{}, "", fmt.Errorf("parse policy bundle: %w", err)
@@ -121,9 +133,12 @@ func FetchPolicyBundle(ctx context.Context, serverURL, token string, client *htt
 		return nil, fmt.Errorf("fetch policy: %w", err)
 	}
 	defer resp.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxPolicyBundleBytes+1))
 	if err != nil {
 		return nil, fmt.Errorf("read policy response: %w", err)
+	}
+	if len(body) > maxPolicyBundleBytes {
+		return nil, errors.New("policy response exceeds 4 MiB limit")
 	}
 	if resp.StatusCode != http.StatusOK {
 		if len(body) > 300 {

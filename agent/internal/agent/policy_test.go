@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -69,5 +70,15 @@ func TestPolicyRejectsUnknownCheckType(t *testing.T) {
 	path, pub := signedPolicyFile(t, payload)
 	if _, _, err := LoadPolicyBundle(path, pub, false); err == nil {
 		t.Fatal("unknown check type was accepted")
+	}
+}
+
+func TestPolicyRejectsOversizedBundle(t *testing.T) {
+	raw := make([]byte, maxPolicyBundleBytes+1)
+	for i := range raw {
+		raw[i] = 'x'
+	}
+	if _, _, err := ParsePolicyBundle(raw, "", true); err == nil || !strings.Contains(err.Error(), "exceeds 4 MiB") {
+		t.Fatalf("oversized bundle error = %v", err)
 	}
 }

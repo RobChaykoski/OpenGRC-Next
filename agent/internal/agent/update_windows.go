@@ -27,7 +27,7 @@ func applyUpdateJob(ctx context.Context, job UpdateJob) (UpdateJobResult, error)
 }
 
 func applyWindowsUpdates(ctx context.Context, identifiers []string) (UpdateJobResult, error) {
-	out, err := runCommand(ctx, maxUpdateApplyTimeout, "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", windowsUpdateApplyScript(identifiers))
+	out, err := runCommand(ctx, maxUpdateApplyTimeout, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", windowsUpdateApplyScript(identifiers))
 	if err != nil {
 		msg := "windows update apply failed"
 		var exitErr *exec.ExitError

@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -191,11 +192,28 @@ func CollectPatchStatus(ctx context.Context) PatchStatus {
 	}
 }
 
+const maxCommandOutputBytes = 8 << 20
+
+type boundedBuffer struct {
+	buf   bytes.Buffer
+	limit int
+}
+
+func (b *boundedBuffer) Write(p []byte) (int, error) {
+	if b.limit > 0 && b.buf.Len()+len(p) > b.limit {
+		return 0, errors.New("command output exceeds limit")
+	}
+	return b.buf.Write(p)
+}
+
 func runCommand(ctx context.Context, timeout time.Duration, name string, args ...string) ([]byte, error) {
 	cctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	cmd := exec.CommandContext(cctx, name, args...)
-	return cmd.Output()
+	out := &boundedBuffer{limit: maxCommandOutputBytes}
+	cmd.Stdout = out
+	err := cmd.Run()
+	return out.buf.Bytes(), err
 }
 
 func parseJSONList[T any](data []byte) ([]T, error) {

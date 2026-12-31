@@ -302,6 +302,13 @@ capability allowlist, client scope and separation of duties.
 
 ## Security rules
 
+- Minimal attack surface: stdlib-only Go binary, outbound HTTPS only, no
+  inbound listener, no remote support, no plugin/loading path and no kernel
+  driver/eBPF/ETW/behaviour-analytics code. Policy bundles are capped at 4 MiB
+  (local and fetched) and fixed command output is capped at 8 MiB. Windows
+  Update uses PowerShell `-NoProfile -NonInteractive` without
+  `-ExecutionPolicy Bypass`; update identifiers remain structured argument
+  arrays, never shell input.
 - No arbitrary shell/script execution, no inbound port, no remote support.
 - Fixed, allowlisted OS adapters only; logs and evidence carry no secrets or
   user documents.
