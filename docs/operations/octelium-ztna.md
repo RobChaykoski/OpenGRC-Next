@@ -36,6 +36,18 @@ its authorization policy remains `zt-internal-apps-allow` (HUMAN users in
 `swocts-platform-admins`). Direct unauthenticated requests now return `401`
 with `x-octelium-unauthorized: true` instead of `404`; a logged-in browser
 session is still required. Other internal apps remain non-public/client-only.
+
+## Login loop fix (31 Dec 2026)
+
+The subset of Authentik's `Octelium Perimeter` provider had an empty
+`grant_types` list, so `/application/o/authorize/` returned
+`invalid_request` (`Invalid grant_type for provider`) and the Octelium login
+kept looping back to `/login`. Fixed the provider in Authentik to
+`grant_types = ["authorization_code", "refresh_token"]` and restarted
+`authentik-server-1` so workers reloaded the provider. Authorize now
+redirects to `/if/flow/default-authentication-flow/` as expected. If the
+loop ever returns, check `grant_types` on provider
+`hNXECMIS7gutvJs9UtJdB1tOgpRDMacvXSjg0yJ5` first.
 | `vaultwarden.default` | `http://172.16.16.80:80` | `zt-t0-admin-allow` |
 
 All three application policies allow only `HUMAN` users with
