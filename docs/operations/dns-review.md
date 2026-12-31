@@ -37,16 +37,23 @@ Reviewed 31 December 2026 from the workstation (internal resolvers
 
 1. **No missing internal record for any current NPM proxy host.** Keep the
    Technitium zone authoritative for these names.
-2. Optional internal convenience records — decide whether these hosts should
-   have names (they currently have none internal or are IP-only):
-   - `openwebui.swocts.com` -> `172.16.16.32`
+2. Internal convenience records **added 31 Dec 2026** to TechDNS1 (primary,
+   `172.16.16.36`) and confirmed replicated to TechDNS2 (`172.16.16.46`):
+   - `openwebui.swocts.com` -> `172.16.16.32` (verified HTTP 200 on `:8080`)
    - `ollama.swocts.com` -> `172.16.16.33`
-   - `forgejo.swocts.com` -> `172.16.16.11` (alias; current NPM name is
-     `git.swocts.com`)
-   - `home-opnfw.swocts.com` -> `172.16.16.16` (Wazuh agent name in asset notes)
+   - `home-opnfw.swocts.com` -> `172.16.16.16` (verified HTTPS 200)
+   Zone backups: `swocts.com.zone.bak-before-internal-aliases-20261231` on
+   both Technitium containers.
+   Deferred: `forgejo.swocts.com` would need an NPM proxy-host alias and
+   certificate SAN change; canonical name remains `git.swocts.com`.
 3. Internal service checks that are not DNS failures but need follow-up:
-   - `longbox.swocts.com` returned `502` (NPM upstream dead).
-   - `uap.swocts.com` returned `502` (NPM upstream dead; Parallax/UAP service).
+   - `longbox.swocts.com` returns `502`: CT 112 longbox is intentionally bound
+     to `127.0.0.1:3100` (compose comment says localhost only), while the NPM
+     proxy host targets `172.16.16.55:3100`. Decide whether to expose it only
+     to the LAN (bind `172.16.16.55:3100` + auth) or remove the public/NPM host;
+     do not expose `0.0.0.0` without an access policy.
+   - `uap.swocts.com` now returns `307` from NPM to Parallax CT 113 `:3010`
+     (earlier 502 was transient; keep monitoring).
    - `ldap.swocts.com` does not serve HTTPS; verify the intended LDAP/stream
      proxy and port (`389`/`636`).
    - `openbao.swocts.com` on HTTPS port 443 did not answer; OpenBao is bound
