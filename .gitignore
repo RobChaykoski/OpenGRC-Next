@@ -45,3 +45,6 @@ app-spec.docker.yaml
 # Python caches
 __pycache__/
 *.pyc
+
+# Endpoint agent release output
+/agent/dist/

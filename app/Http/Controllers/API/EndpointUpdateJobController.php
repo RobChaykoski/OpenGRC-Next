@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Endpoint\EndpointAuthorization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Operator and approval API for structured endpoint update jobs.
@@ -53,7 +54,7 @@ class EndpointUpdateJobController extends Controller
             'client_id' => ['required', 'string', 'max:64'],
             'asset_identifier' => ['required', 'string', 'max:255'],
             'hostname' => ['nullable', 'string', 'max:255'],
-            'kind' => ['required', 'string', 'in:windows_update,winget'],
+            'kind' => ['required', 'string', Rule::in(EndpointUpdateJob::STRINGABLE_KINDS)],
             'identifiers' => ['required', 'array', 'min:1', 'max:100'],
             'identifiers.*' => ['required', 'string', 'max:191'],
             'reason' => ['required', 'string', 'max:1000'],

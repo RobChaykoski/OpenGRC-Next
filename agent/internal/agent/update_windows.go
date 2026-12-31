@@ -9,10 +9,7 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
-	"time"
 )
-
-const maxUpdateApplyTimeout = 30 * time.Minute
 
 func applyUpdateJob(ctx context.Context, job UpdateJob) (UpdateJobResult, error) {
 	if err := validateUpdateJob(job); err != nil {

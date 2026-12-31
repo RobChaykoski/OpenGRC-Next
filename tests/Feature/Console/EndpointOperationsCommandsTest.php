@@ -152,6 +152,26 @@ class EndpointOperationsCommandsTest extends TestCase
             '--reason' => 'bad',
             '--actor' => $editor->email,
         ])->assertFailed();
+
+        $this->artisan('opengrc:endpoint:update-job:request', [
+            '--client' => 'endpoint-test',
+            '--asset' => 'test-laptop',
+            '--kind' => 'apt',
+            '--id' => ['openssl'],
+            '--reason' => 'security update',
+            '--actor' => $editor->email,
+        ])->assertSuccessful();
+        $aptJob = EndpointUpdateJob::query()->where('kind', 'apt')->latest('id')->firstOrFail();
+        $this->assertSame(['openssl'], $aptJob->identifiers);
+
+        $this->artisan('opengrc:endpoint:update-job:request', [
+            '--client' => 'endpoint-test',
+            '--asset' => 'test-laptop',
+            '--kind' => 'softwareupdate',
+            '--id' => ['-i'],
+            '--reason' => 'bad',
+            '--actor' => $editor->email,
+        ])->assertFailed();
     }
 
     #[Test]

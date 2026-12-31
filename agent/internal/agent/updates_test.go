@@ -24,6 +24,15 @@ func TestValidateUpdateJobRejectsUnsafeIdentifiers(t *testing.T) {
 		{Kind: "windows_update", Identifiers: []string{"$(whoami)"}},
 		{Kind: "windows_update", Identifiers: []string{"11111111-1111-1111-1111-11111111111g"}},
 		{Kind: "winget", Identifiers: []string{"7zip.7zip; rm -rf /"}},
+		{Kind: "apt", Identifiers: []string{"-y"}},
+		{Kind: "apt", Identifiers: []string{"openssl; whoami"}},
+		{Kind: "apt", Identifiers: []string{"OpenSSL"}},
+		{Kind: "dnf", Identifiers: []string{"openssl;rm"}},
+		{Kind: "dnf", Identifiers: []string{"--enablerepo=evil"}},
+		{Kind: "brew", Identifiers: []string{"--force"}},
+		{Kind: "brew", Identifiers: []string{"formula; id"}},
+		{Kind: "softwareupdate", Identifiers: []string{"-i"}},
+		{Kind: "softwareupdate", Identifiers: []string{"$(id)"}},
 		{Kind: "shell", Identifiers: []string{"whoami"}},
 		{Kind: "winget", Identifiers: []string{}},
 	}
@@ -35,11 +44,52 @@ func TestValidateUpdateJobRejectsUnsafeIdentifiers(t *testing.T) {
 	valid := []UpdateJob{
 		{Kind: "windows_update", Identifiers: []string{"11111111-1111-1111-1111-111111111111"}},
 		{Kind: "winget", Identifiers: []string{"7zip.7zip"}},
+		{Kind: "apt", Identifiers: []string{"openssl", "g++"}},
+		{Kind: "dnf", Identifiers: []string{"openssl-libs", "kernel-core"}},
+		{Kind: "brew", Identifiers: []string{"node@22", "user/tap/formula"}},
+		{Kind: "softwareupdate", Identifiers: []string{"macOS Sequoia 15.2-24C101"}},
 	}
 	for i, job := range valid {
 		if err := validateUpdateJob(job); err != nil {
 			t.Fatalf("case %d rejected valid job: %v", i, err)
 		}
+	}
+}
+
+func TestUpdateCommandArgsAreStructured(t *testing.T) {
+	cases := []struct {
+		kind   string
+		id     string
+		expect []string
+	}{
+		{"apt", "openssl", []string{"install", "--only-upgrade", "-y", "--no-install-recommends", "openssl"}},
+		{"dnf", "openssl-libs", []string{"upgrade", "-y", "openssl-libs"}},
+		{"brew", "node@22", []string{"upgrade", "--formula", "node@22"}},
+		{"softwareupdate", "macOS Sequoia 15.2-24C101", []string{"-i", "macOS Sequoia 15.2-24C101"}},
+	}
+	for _, tc := range cases {
+		got, err := updateCommandArgs(tc.kind, tc.id)
+		if err != nil {
+			t.Fatalf("updateCommandArgs(%q) error: %v", tc.kind, err)
+		}
+		if strings.Join(got, "\x00") != strings.Join(tc.expect, "\x00") {
+			t.Fatalf("updateCommandArgs(%q)=%v want %v", tc.kind, got, tc.expect)
+		}
+	}
+	if _, err := updateCommandArgs("shell", "id"); err == nil {
+		t.Fatal("unknown update kind received a command mapping")
+	}
+}
+
+func TestFailedUpdateResultReportsEveryIdentifierAsFailed(t *testing.T) {
+	identifiers := []string{"openssl", "curl"}
+	result := failedUpdateResult(identifiers, "apt-get is not available")
+	if result.Success || result.Error != "apt-get is not available" || len(result.Installed) != 0 || strings.Join(result.Failed, ",") != "openssl,curl" {
+		t.Fatalf("unexpected failed result %+v", result)
+	}
+	identifiers[0] = "mutated"
+	if result.Failed[0] != "openssl" {
+		t.Fatal("failed result aliased caller identifiers")
 	}
 }
 

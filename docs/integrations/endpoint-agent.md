@@ -255,15 +255,31 @@ The agent's `once` and `run` commands also process approved update jobs (and
      installs exactly those updates.
    - `winget`: each value must be an exact package id; `winget upgrade --id ...
      --exact --silent` is invoked with an argument array (no shell).
+   - `apt`: each value must be an exact Debian package name (`[a-z0-9][a-z0-9+.-]*`);
+     `apt-get install --only-upgrade -y --no-install-recommends <package>` runs
+     with `DEBIAN_FRONTEND=noninteractive`; reboot flag comes from
+     `/var/run/reboot-required` or `/run/reboot-required`.
+   - `dnf`: each value must be an exact package name
+     (`[A-Za-z0-9][A-Za-z0-9._+-]*`); `dnf upgrade -y <package>` runs directly
+     with an argument array.
+   - `brew`: each value must be an exact formula name
+     (`[A-Za-z0-9][A-Za-z0-9._+@/-]*`); `brew upgrade --formula <formula>` runs
+     with `HOMEBREW_NO_AUTO_UPDATE=1` and `HOMEBREW_NO_INSTALL_CLEANUP=1`.
+   - `softwareupdate`: each value must be an exact update label
+     (`[A-Za-z0-9][A-Za-z0-9 ._+()-]*`); `softwareupdate -i <label>` runs
+     directly.
 4. It reports metadata only to `POST /api/v1/agent/update-jobs/{job}/result`:
    `success`, `installed` ids, `failed` ids, `reboot_required`, and a bounded
    error string. Command output, paths and tokens are never reported.
 5. The agent **never reboots**. A required reboot is reported for separate
    approval/handling.
 
-Invalid kinds or identifiers fail closed, a 409 claim conflict skips the job,
-and non-Windows builds report update application as unsupported rather than
-pretending success. Update identifiers are validated on both server and agent.
+Invalid kinds or identifiers fail closed on both server and agent, a 409 claim
+conflict skips the job, and a kind not supported on the running OS (for example
+`apt` on Windows or `winget` on Linux) fails every identifier without running
+anything. Package-manager commands are invoked as exact argument arrays; no
+shell is used and identifiers must start with an alphanumeric character so they
+cannot be parsed as options.
 
 ### Operator CLI
 
@@ -302,8 +318,13 @@ capability allowlist, client scope and separation of duties.
 
 ## Next phases
 
-1. Linux (apt/dnf) and macOS (softwareupdate/brew) update adapters and packages.
-2. Cross-platform CI builds, SBOM, MSI/deb/rpm/pkg packaging and signing.
+1. Package and service installation for Linux (apt/dnf) and macOS
+   (softwareupdate/brew); the structured update adapters are implemented and
+   covered by Go/server tests, but the agent still runs as a CLI/scaffold.
+2. Cross-platform CI builds, SBOM and the unsigned pilot release manifest are
+   in `.github/workflows/agent.yml` and `agent/scripts/build-release.sh`
+   (CycloneDX 1.5 SBOM, SHA-256 manifest, six OS/arch targets); MSI/deb/rpm/pkg
+   packaging and production signing remain.
 3. Hardware-backed device key storage (TPM/Secure Enclave), code-signing
    certificates and hybrid TLS verification at the ingress.
 

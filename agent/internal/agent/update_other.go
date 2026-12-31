@@ -1,4 +1,4 @@
-//go:build !windows
+//go:build !windows && !linux && !darwin
 
 package agent
 
@@ -8,11 +8,6 @@ import (
 )
 
 func applyUpdateJob(ctx context.Context, job UpdateJob) (UpdateJobResult, error) {
-	err := errors.New("update application is only implemented on Windows in this build")
-	return UpdateJobResult{
-		Success:   false,
-		Installed: []string{},
-		Failed:    append([]string{}, job.Identifiers...),
-		Error:     err.Error(),
-	}, err
+	err := errors.New("update application is not supported on this operating system")
+	return failedUpdateResult(job.Identifiers, err.Error()), err
 }

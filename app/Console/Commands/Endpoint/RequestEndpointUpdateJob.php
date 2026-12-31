@@ -18,7 +18,7 @@ class RequestEndpointUpdateJob extends Command
     protected $signature = 'opengrc:endpoint:update-job:request
                             {--client= : Client id}
                             {--asset= : Asset identifier / hostname}
-                            {--kind= : windows_update or winget}
+                            {--kind= : windows_update, winget, apt, dnf, brew or softwareupdate}
                             {--id=* : Structured update identifier (repeatable)}
                             {--reason= : Business/change reason}
                             {--maintenance-after= : ISO8601 window start (optional)}
@@ -44,7 +44,7 @@ class RequestEndpointUpdateJob extends Command
             return self::FAILURE;
         }
         if (! in_array($kind, EndpointUpdateJob::STRINGABLE_KINDS, true)) {
-            $this->error('--kind must be windows_update or winget.');
+            $this->error('--kind must be one of: '.implode(', ', EndpointUpdateJob::STRINGABLE_KINDS).'.');
 
             return self::FAILURE;
         }

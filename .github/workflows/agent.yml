@@ -1,0 +1,62 @@
+name: Endpoint agent
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'agent/**'
+      - '.github/workflows/agent.yml'
+  pull_request:
+    paths:
+      - 'agent/**'
+      - '.github/workflows/agent.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: agent-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  agent:
+    name: Go tests, vet and unsigned pilot release artifacts
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.x'
+          cache: false
+
+      - name: Check format and vet
+        working-directory: agent
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "gofmt needed:"
+            echo "$unformatted"
+            exit 1
+          fi
+          go vet ./...
+
+      - name: Run Go tests
+        working-directory: agent
+        run: go test ./...
+
+      - name: Build unsigned pilot release artifacts
+        working-directory: agent
+        run: bash scripts/build-release.sh --allow-unsigned-pilot
+
+      - name: Verify release checksums
+        working-directory: agent
+        run: (cd dist/release && sha256sum -c SHA256SUMS)
+
+      - name: Upload unsigned pilot artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: opengrc-agent-unsigned-pilot
+          path: agent/dist/release/

@@ -82,6 +82,53 @@ class EndpointUpdateJobTest extends TestCase
             ]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors('identifiers');
+
+        foreach ([
+            ['apt', ['-y']],
+            ['apt', ['openssl; whoami']],
+            ['dnf', ['openssl;rm']],
+            ['brew', ['--force']],
+            ['softwareupdate', ['$(id)']],
+            ['softwareupdate', ['-i']],
+        ] as [$kind, $identifiers]) {
+            $this->actingAs($editor)
+                ->postJson('/api/v1/endpoint-update-jobs', $this->jobPayload([
+                    'kind' => $kind,
+                    'identifiers' => $identifiers,
+                ]))
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('identifiers');
+        }
+
+        $this->actingAs($editor)
+            ->postJson('/api/v1/endpoint-update-jobs', $this->jobPayload(['kind' => 'shell', 'identifiers' => ['id']]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('kind');
+    }
+
+    #[Test]
+    public function linux_and_macos_update_kinds_accept_exact_identifiers(): void
+    {
+        $editor = User::factory()->create(['role' => UserRole::Editor]);
+
+        foreach ([
+            ['apt', ['openssl', 'g++']],
+            ['dnf', ['openssl-libs', 'kernel-core']],
+            ['brew', ['node@22', 'user/tap/formula']],
+            ['softwareupdate', ['macOS Sequoia 15.2-24C101']],
+        ] as [$kind, $identifiers]) {
+            $this->actingAs($editor)
+                ->postJson('/api/v1/endpoint-update-jobs', $this->jobPayload([
+                    'kind' => $kind,
+                    'identifiers' => $identifiers,
+                ]))
+                ->assertCreated()
+                ->assertJsonPath('data.kind', $kind)
+                ->assertJsonPath('data.identifiers', $identifiers);
+        }
+
+        $this->assertNull(EndpointUpdateJob::identifierProblem('apt', ['openssl']));
+        $this->assertNotNull(EndpointUpdateJob::identifierProblem('unknown', ['openssl']));
     }
 
     #[Test]

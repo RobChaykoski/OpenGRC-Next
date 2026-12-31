@@ -1,0 +1,45 @@
+//go:build linux
+
+package agent
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os/exec"
+)
+
+func applyUpdateJob(ctx context.Context, job UpdateJob) (UpdateJobResult, error) {
+	if err := validateUpdateJob(job); err != nil {
+		return failedUpdateResult(job.Identifiers, err.Error()), err
+	}
+	var (
+		result UpdateJobResult
+		err    error
+	)
+	switch job.Kind {
+	case "apt":
+		result, err = applyLinuxPackageManager(ctx, "apt-get", "apt-get", "apt", job.Identifiers, []string{"DEBIAN_FRONTEND=noninteractive"})
+	case "dnf":
+		result, err = applyLinuxPackageManager(ctx, "dnf", "dnf", "dnf", job.Identifiers, nil)
+	default:
+		err := fmt.Errorf("update job kind %q is not supported on linux", job.Kind)
+		return failedUpdateResult(job.Identifiers, err.Error()), err
+	}
+	if err != nil {
+		return result, err
+	}
+	if fileExists("/var/run/reboot-required") || fileExists("/run/reboot-required") {
+		result.RebootRequired = true
+	}
+	return result, nil
+}
+
+func applyLinuxPackageManager(ctx context.Context, binary, displayName, kind string, identifiers, extraEnv []string) (UpdateJobResult, error) {
+	path, err := exec.LookPath(binary)
+	if err != nil {
+		message := displayName + " is not available"
+		return failedUpdateResult(identifiers, message), errors.New(message)
+	}
+	return applyUpdateIdentifiers(ctx, path, displayName, kind, identifiers, extraEnv), nil
+}

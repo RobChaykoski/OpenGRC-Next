@@ -10,10 +10,10 @@ use Spatie\Activitylog\Models\Concerns\LogsActivity;
 /**
  * An approval-gated, structured endpoint update job.
  *
- * The server stores only update identifiers (Windows Update GUIDs or winget
- * package ids), never shell commands. A different administrator must approve a
- * request; the agent claims an approved in-window job and posts a metadata-only
- * result.
+ * The server stores only update identifiers (Windows Update GUIDs, winget ids,
+ * apt/dnf package names, brew formula names or softwareupdate labels), never
+ * shell commands. A different administrator must approve a request; the agent
+ * claims an approved in-window job and posts a metadata-only result.
  *
  * @property int $id
  * @property string $client_id
@@ -52,7 +52,7 @@ class EndpointUpdateJob extends Model
 
     public const STATUS_CANCELLED = 'cancelled';
 
-    public const STRINGABLE_KINDS = ['windows_update', 'winget'];
+    public const STRINGABLE_KINDS = ['windows_update', 'winget', 'apt', 'dnf', 'brew', 'softwareupdate'];
 
     protected $fillable = [
         'client_id',
@@ -129,6 +129,10 @@ class EndpointUpdateJob extends Model
      */
     public static function identifierProblem(string $kind, array $identifiers): ?string
     {
+        if (! in_array($kind, self::STRINGABLE_KINDS, true)) {
+            return 'Unsupported update job kind.';
+        }
+
         foreach ($identifiers as $identifier) {
             $id = trim($identifier);
             if ($kind === 'windows_update' && preg_match('/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/', $id) !== 1) {
@@ -136,6 +140,18 @@ class EndpointUpdateJob extends Model
             }
             if ($kind === 'winget' && preg_match('/^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$/', $id) !== 1) {
                 return 'winget identifiers must be exact package ids.';
+            }
+            if ($kind === 'apt' && preg_match('/^[a-z0-9][a-z0-9+.-]{0,127}$/', $id) !== 1) {
+                return 'apt identifiers must be exact Debian package names.';
+            }
+            if ($kind === 'dnf' && preg_match('/^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$/', $id) !== 1) {
+                return 'dnf identifiers must be exact package names.';
+            }
+            if ($kind === 'brew' && preg_match('/^[A-Za-z0-9][A-Za-z0-9._+@\/-]{0,127}$/', $id) !== 1) {
+                return 'brew identifiers must be exact formula names.';
+            }
+            if ($kind === 'softwareupdate' && preg_match('/^[A-Za-z0-9][A-Za-z0-9 ._+()-]{0,127}$/', $id) !== 1) {
+                return 'softwareupdate identifiers must be exact update labels.';
             }
         }
 

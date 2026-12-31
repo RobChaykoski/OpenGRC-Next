@@ -13,7 +13,7 @@ import (
 	"github.com/opengrc/opengrc/agent/internal/agent"
 )
 
-const version = "0.1.0-dev"
+var version = "0.1.0-dev"
 
 func main() {
 	if len(os.Args) < 2 {

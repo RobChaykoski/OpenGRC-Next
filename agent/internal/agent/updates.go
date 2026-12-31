@@ -9,16 +9,25 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
+	"os/exec"
 	"regexp"
 	"strings"
 	"time"
 )
 
-const maxUpdateJobIdentifiers = 100
+const (
+	maxUpdateJobIdentifiers = 100
+	maxUpdateApplyTimeout   = 30 * time.Minute
+)
 
 var (
-	windowsUpdateIDPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
-	wingetPackagePattern   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$`)
+	windowsUpdateIDPattern     = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	wingetPackagePattern       = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$`)
+	aptPackagePattern          = regexp.MustCompile(`^[a-z0-9][a-z0-9+.-]{0,127}$`)
+	dnfPackagePattern          = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$`)
+	brewFormulaPattern         = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+@/-]{0,127}$`)
+	softwareUpdateLabelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._+()-]{0,127}$`)
 )
 
 var ErrUpdateJobNotClaimable = errors.New("update job is not claimable")
@@ -91,10 +100,112 @@ func validateUpdateJob(job UpdateJob) error {
 				return errors.New("winget job contains an invalid package id")
 			}
 		}
+	case "apt":
+		for _, id := range job.Identifiers {
+			if !aptPackagePattern.MatchString(id) {
+				return errors.New("apt job contains an invalid package name")
+			}
+		}
+	case "dnf":
+		for _, id := range job.Identifiers {
+			if !dnfPackagePattern.MatchString(id) {
+				return errors.New("dnf job contains an invalid package name")
+			}
+		}
+	case "brew":
+		for _, id := range job.Identifiers {
+			if !brewFormulaPattern.MatchString(id) {
+				return errors.New("brew job contains an invalid formula name")
+			}
+		}
+	case "softwareupdate":
+		for _, id := range job.Identifiers {
+			if !softwareUpdateLabelPattern.MatchString(id) {
+				return errors.New("softwareupdate job contains an invalid update label")
+			}
+		}
 	default:
 		return fmt.Errorf("unsupported update job kind %q", job.Kind)
 	}
 	return nil
+}
+
+func failedUpdateResult(identifiers []string, message string) UpdateJobResult {
+	return UpdateJobResult{
+		Success:   false,
+		Installed: []string{},
+		Failed:    append([]string{}, identifiers...),
+		Error:     message,
+	}
+}
+
+// updateCommandArgs maps a validated structured identifier to a fixed argument
+// array. No shell is involved and identifiers are passed as single argv values.
+func updateCommandArgs(kind, identifier string) ([]string, error) {
+	switch kind {
+	case "apt":
+		return []string{"install", "--only-upgrade", "-y", "--no-install-recommends", identifier}, nil
+	case "dnf":
+		return []string{"upgrade", "-y", identifier}, nil
+	case "brew":
+		return []string{"upgrade", "--formula", identifier}, nil
+	case "softwareupdate":
+		return []string{"-i", identifier}, nil
+	default:
+		return nil, fmt.Errorf("no command mapping for update kind %q", kind)
+	}
+}
+
+func applyUpdateIdentifiers(ctx context.Context, toolPath, displayName, kind string, identifiers, extraEnv []string) UpdateJobResult {
+	result := UpdateJobResult{Success: true, Installed: []string{}, Failed: []string{}}
+	env := append(os.Environ(), extraEnv...)
+	for _, id := range identifiers {
+		args, err := updateCommandArgs(kind, id)
+		if err != nil {
+			result.Failed = append(result.Failed, id)
+			result.Success = false
+			if result.Error == "" {
+				result.Error = err.Error()
+			}
+			continue
+		}
+		cctx, cancel := context.WithTimeout(ctx, maxUpdateApplyTimeout)
+		cmd := exec.CommandContext(cctx, toolPath, args...)
+		cmd.Stdout = nil
+		cmd.Stderr = nil
+		cmd.Env = env
+		runErr := cmd.Run()
+		cancel()
+		if runErr == nil {
+			result.Installed = append(result.Installed, id)
+			continue
+		}
+		result.Failed = append(result.Failed, id)
+		result.Success = false
+		if result.Error == "" {
+			result.Error = commandFailureMessage(displayName, runErr)
+		}
+	}
+	if len(result.Failed) > 0 {
+		result.Success = false
+	}
+	return result
+}
+
+func commandFailureMessage(tool string, err error) string {
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		return fmt.Sprintf("%s failed (exit %d)", tool, exitErr.ExitCode())
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return fmt.Sprintf("%s timed out", tool)
+	}
+	return fmt.Sprintf("%s failed", tool)
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }
 
 func (j UpdateJob) IsWindowOpen(now time.Time) bool {
