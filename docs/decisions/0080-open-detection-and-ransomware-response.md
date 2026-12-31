@@ -1,6 +1,7 @@
 # 0080 - Open detection, ransomware response and internal MDR
 
-Status: proposed
+Status: proposed; first pilot implemented 31 December 2026 (Wazuh canary FIM,
+ransomware-posture evidence contract and SI-4 validation rule)
 Date: 2026-12-31
 
 ## Context

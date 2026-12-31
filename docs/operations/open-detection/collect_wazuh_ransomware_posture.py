@@ -70,6 +70,7 @@ def request_json(
     timeout: int = 20,
     raw_text: bool = False,
     insecure_tls: bool = False,
+    ca_file: str | None = None,
 ) -> tuple[int, Any]:
     data = None
     all_headers = {"Accept": "application/json"}
@@ -79,7 +80,12 @@ def request_json(
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
         all_headers["Content-Type"] = "application/json"
     request = urllib.request.Request(url, data=data, method=method, headers=all_headers)
-    context = ssl._create_unverified_context() if insecure_tls else None
+    if insecure_tls:
+        context = ssl._create_unverified_context()
+    elif ca_file:
+        context = ssl.create_default_context(cafile=ca_file)
+    else:
+        context = None
     try:
         with urllib.request.urlopen(request, timeout=timeout, context=context) as response:
             text = response.read().decode("utf-8", errors="replace")
@@ -98,6 +104,13 @@ def URL_SAFE(url: str) -> str:
     return f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
 
 
+def wazuh_tls(config: dict[str, Any], *, insecure_tls: bool) -> dict[str, Any]:
+    if insecure_tls:
+        return {"insecure_tls": True}
+    ca_file = config.get("wazuh_ca_file")
+    return {"ca_file": str(ca_file)} if isinstance(ca_file, str) and ca_file else {}
+
+
 def wazuh_session(config: dict[str, Any], *, insecure_tls: bool) -> str:
     api = config["wazuh_api"].rstrip("/")
     auth = base64.b64encode(
@@ -109,6 +122,7 @@ def wazuh_session(config: dict[str, Any], *, insecure_tls: bool) -> str:
         headers={"Authorization": f"Basic {auth}"},
         raw_text=True,
         insecure_tls=insecure_tls,
+        **wazuh_tls(config, insecure_tls=insecure_tls),
     )
     if not isinstance(token, str) or not token:
         raise CollectorError("Wazuh authentication returned no token")
@@ -122,6 +136,7 @@ def wazuh_agents(config: dict[str, Any], *, insecure_tls: bool) -> list[dict[str
         f"{api}/agents?limit=200&select=id,name,status,lastKeepAlive,os.platform",
         headers={"Authorization": f"Bearer {token}"},
         insecure_tls=insecure_tls,
+        **wazuh_tls(config, insecure_tls=insecure_tls),
     )
     if not isinstance(payload, dict):
         raise CollectorError("Wazuh agents response was not an object")

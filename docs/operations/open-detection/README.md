@@ -31,9 +31,10 @@ Reference for ADR 0080. The full contract is in
 
    ```json
    {
-     "wazuh_api": "https://wazuh-api.swocts.com",
+     "wazuh_api": "https://172.16.16.5:55000",
      "wazuh_username": "opengrc",
      "wazuh_password": "<read-only Wazuh API password>",
+     "wazuh_ca_file": "/etc/swocts/wazuh-api-ca.pem",
      "opengrc_url": "https://opengrc.swocts.com",
      "opengrc_token": "<client-bound evidence.write token>",
      "canary_dir": "/etc/swocts-canary",
@@ -44,8 +45,12 @@ Reference for ADR 0080. The full contract is in
    }
    ```
 
-   Keep it root-owned mode 600. The producer only sends counts, booleans and
-   timestamps; it logs only the summary, never credentials.
+   Keep it root-owned mode 600. The Wazuh manager's internal DNS stub resolver
+   does not resolve `opengrc.swocts.com` reliably, so the host also has
+   `/etc/hosts` entry `172.16.16.11 opengrc.swocts.com` (NPM TLS front) and the
+   Wazuh API is addressed by IP with `/var/ossec/api/configuration/ssl/server.crt`
+   copied to `/etc/swocts/wazuh-api-ca.pem` (mode 600). The producer only sends
+   counts, booleans and timestamps; it logs only the summary, never credentials.
 
 3. Verify and run:
 
@@ -72,5 +77,11 @@ Reference for ADR 0080. The full contract is in
 - OPNsense Wazuh agent is active; OPNsense firewall/syslog telemetry forwarding
   is not yet tuned/validated and remains a next slice. No automatic containment
   or active response is enabled.
-- First ransomware-posture evidence snapshot linked to control `SI-4` and
-  evaluated by the deterministic rule; raw alerts and paths stay in Wazuh.
+- First live ransomware-posture snapshot posted at `2026-12-31T20:23:24Z`:
+  evidence record **2735**, linked to control `SI-4`, validation rule **45**
+  (`ransomware-posture`) evaluated **Effective** on validation **9378** with
+  all seven assertions passing (3/3 canary intact, FIM realtime, 91.7% active
+  coverage, OPNsense agent active, fresh evidence). Raw alerts and paths stay
+  in Wazuh; OpenGRC stores only counts, booleans and timestamps.
+- Cron installed hourly at :25 UTC; log file `/var/log/swocts-ransomware-posture.log`
+  is root-only mode 600.

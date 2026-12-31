@@ -80,13 +80,18 @@ root on the Wazuh manager. It reads the root-only config
   Wazuh API user);
 - `opengrc_url`, `opengrc_token` (client-bound `evidence.write` token created
   for client `wazuh`);
+- `wazuh_ca_file` when calling the manager API by IP (the manager's
+  `/var/ossec/api/configuration/ssl/server.crt` copied to a root-only path);
 - canary directory, manifest, manager `ossec.conf` and alerts file paths.
 
 The cron entry runs hourly at :25 UTC and logs to
 `/var/log/swocts-ransomware-posture.log` (mode 600, root only). It prints and
 stores only counts/booleans/timestamps; never the API token or password.
 Run once manually with `--dry-run` before enabling, and rotate the OpenGRC token
-with the producer config together (no token is stored in the repo).
+with the producer config together (no token is stored in the repo). The Wazuh
+manager's internal DNS stub did not resolve `opengrc.swocts.com`, so its
+`/etc/hosts` maps that name to the NPM TLS front `172.16.16.11`; the manager API
+is addressed as `https://172.16.16.5:55000` with its certificate as CA.
 
 ## Canary FIM pilot
 
