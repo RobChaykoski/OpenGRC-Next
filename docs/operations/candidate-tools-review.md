@@ -30,3 +30,18 @@ against `docs/OSS-POLICY.md`, ADR 0002 (training boundary) and ADR 0020
    customer identifiers in shared observability storage.
 4. **No new production plane yet.** OpenObserve, Evidence, OpenLLMetry, Beacon
    and Kestra are candidates; none is deployed by this review.
+
+## Lab-isolated evaluation plan (not deployed)
+
+Before any production deployment, evaluate the reporting/telemetry candidates
+on a separate lab host (OpenCyberRange lab network or a temporary VM), with no
+production credentials, no learner records and no production repositories:
+
+| Candidate | Lab pilot | Acceptance checks |
+|---|---|---|
+| OpenObserve + OpenLLMetry | Single-node OpenObserve behind local auth; OTLP collector; instrument a synthetic OpenLLMetry client (`TRACELOOP_TRACE_CONTENT=false`) and send metadata/token/latency spans only | Confirm no prompt/completion/tool content in spans or storage; query trace counts; retention delete works; no egress to vendor cloud |
+| Evidence.dev | Static report site built from a read-only aggregate mart (Parquet/CSV export of counts and status only), served behind Authentik on a separate host | Confirm read-only source, no learner rows/secrets, reproducible build, export labels/purpose/expiry present |
+| OpenObserve as shared backend | Compare against existing Wazuh/OpenSearch and Grafana/Prometheus footprint; document retention, HA and backup cost before proposing replacement | One-page decision note; do not replace the SIEM/catalog without an ADR |
+
+The first pilot implemented from ADR 0080 is the Wazuh canary FIM +
+`ransomware-posture` evidence path; it stays independent of these candidates.
