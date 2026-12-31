@@ -27,7 +27,7 @@ separate. See ADR 0076.
 - Legacy shared `token` / `OPENGRC_AGENT_TOKEN` values are **not accepted** on
   agent routes. Scoped `evidence.write` Sanctum tokens remain valid for other
   providers on `POST /api/v1/evidence` (ODE, Wazuh, PatchMon, etc.).
-- Commands: `inventory`, `check`, `enroll`, `once`, `run`, `version`.
+- Commands: `inventory`, `check`, `enroll`, `renew`, `once`, `run`, `version`.
 - Evidence POSTs to OpenGRC `POST /api/v1/agent/evidence` with the device
   credential and:
   - `evidenceType`: `software-inventory`, `endpoint-compliance`, or
@@ -62,7 +62,8 @@ Implemented per ADR 0077:
    carry only `evidence.write`, `agent.policy.read`, `agent.update.read`,
    `agent.update.execute`, `agent.update.result` and
    `agent.credentials.renew`.
-4. Before expiry (the agent renews when less than 6 h remain), the agent calls
+4. Before expiry (the agent renews when less than 6 h remain; operators can
+   force a renewal with `opengrc-agent renew --config ...`), the agent calls
    `POST /api/v1/agent/credentials/challenge` with its current token, receives
    a one-time 5-minute nonce, signs
    `opengrc.agent.renew/v1\n<device_id>\n<nonce>` with **both** Ed25519 and
@@ -242,7 +243,8 @@ or sent to external AI providers by default.
 
 ## Update jobs
 
-The agent's `once` and `run` commands also process approved update jobs:
+The agent's `once` and `run` commands also process approved update jobs (and
+`renew` forces a device-credential rotation with proof of possession):
 
 1. `GET /api/v1/agent/update-jobs?asset_identifier=<asset>` lists approved jobs
    for the agent's client/asset whose maintenance window is open.

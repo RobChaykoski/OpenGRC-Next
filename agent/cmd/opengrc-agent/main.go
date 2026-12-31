@@ -32,6 +32,8 @@ func main() {
 		runLocal(args, "check")
 	case "enroll":
 		runEnroll(args)
+	case "renew":
+		runRenew(args)
 	case "once":
 		runOnce(args, false)
 	case "run":
@@ -43,7 +45,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: opengrc-agent <inventory|check|enroll|once|run|version> [--config path]")
+	fmt.Fprintln(os.Stderr, "usage: opengrc-agent <inventory|check|enroll|renew|once|run|version> [--config path]")
 }
 
 func defaultConfig() string {
@@ -102,6 +104,28 @@ func runEnroll(args []string) {
 	}
 	fmt.Printf("enrolled device_id=%d client_id=%s asset=%s alg=%s expires_at=%s credentials=%s\n",
 		creds.DeviceID, creds.ClientID, creds.AssetIdentifier, creds.Alg, creds.ExpiresAt, credPath)
+}
+
+func runRenew(args []string) {
+	path, _ := parseConfig(args)
+	cfg, err := agent.LoadConfig(path)
+	if err != nil {
+		fatal(err)
+	}
+	if cfg.DeviceCredentials == nil {
+		fatal(fmt.Errorf("device credentials are required for renewal"))
+	}
+	ctx := context.Background()
+	if err := agent.RenewCredentials(ctx, &cfg); err != nil {
+		fatal(err)
+	}
+	fmt.Printf("renewed device_id=%d client_id=%s asset=%s expires_at=%s credentials=%s\n",
+		cfg.DeviceCredentials.DeviceID,
+		cfg.DeviceCredentials.ClientID,
+		cfg.DeviceCredentials.AssetIdentifier,
+		cfg.DeviceCredentials.ExpiresAt,
+		cfg.CredentialsPath(),
+	)
 }
 
 func runOnce(args []string, loop bool) {
