@@ -98,3 +98,4 @@ What gets easier, what gets harder, and what we accept as debt.
 | [0074](0074-assurance-score-failing-visibility.md) | Assurance score surfaces failing validations without changing its basis | accepted |
 | [0075](0075-openbao-checkout-authorization-and-audit.md) | OpenBao manual checkouts require OpenGRC approval; audit metadata flows back | accepted |
 | [0076](0076-endpoint-management-agent.md) | First-party endpoint management agent; no remote support | accepted |
+| [0077](0077-endpoint-authorization-and-pqc-credentials.md) | Endpoint RBAC/ABAC/PBAC groups and post-quantum credential lifecycle | proposed |
