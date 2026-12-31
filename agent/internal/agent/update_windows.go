@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 )
 
@@ -26,8 +28,23 @@ func applyUpdateJob(ctx context.Context, job UpdateJob) (UpdateJobResult, error)
 	}
 }
 
+func windowsPowerShellPath() string {
+	root := strings.TrimSpace(os.Getenv("SystemRoot"))
+	if root == "" {
+		root = `C:\Windows`
+	}
+	candidate := filepath.Join(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+	if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+		return candidate
+	}
+	if path, err := exec.LookPath("powershell.exe"); err == nil {
+		return path
+	}
+	return "powershell.exe"
+}
+
 func applyWindowsUpdates(ctx context.Context, identifiers []string) (UpdateJobResult, error) {
-	out, err := runCommand(ctx, maxUpdateApplyTimeout, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", windowsUpdateApplyScript(identifiers))
+	out, err := runCommand(ctx, maxUpdateApplyTimeout, windowsPowerShellPath(), "-NoProfile", "-NonInteractive", "-Command", windowsUpdateApplyScript(identifiers))
 	if err != nil {
 		msg := "windows update apply failed"
 		var exitErr *exec.ExitError

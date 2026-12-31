@@ -126,7 +126,7 @@ func FetchPolicyBundle(ctx context.Context, serverURL, token string, client *htt
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Accept", "application/json")
 	if client == nil {
-		client = &http.Client{Timeout: 30 * time.Second}
+		client = newAgentHTTPClient(30 * time.Second)
 	}
 	resp, err := client.Do(req)
 	if err != nil {

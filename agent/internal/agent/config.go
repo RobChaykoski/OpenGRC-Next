@@ -41,7 +41,9 @@ func LoadConfig(path string) (Config, error) {
 	}
 	raw = []byte(strings.TrimPrefix(string(raw), "\ufeff"))
 	var cfg Config
-	if err := json.Unmarshal(raw, &cfg); err != nil {
+	decoder := json.NewDecoder(strings.NewReader(string(raw)))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&cfg); err != nil {
 		return Config{}, fmt.Errorf("parse config: %w", err)
 	}
 	if envToken := strings.TrimSpace(os.Getenv("OPENGRC_AGENT_TOKEN")); envToken != "" {

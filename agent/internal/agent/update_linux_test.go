@@ -22,7 +22,7 @@ func TestLinuxApplyFailsClosedWithoutRunningUnsupportedOrInvalidJobs(t *testing.
 func TestLinuxAptFailsClosedWhenAptGetIsUnavailable(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	result, err := applyUpdateJob(context.Background(), UpdateJob{Kind: "apt", Identifiers: []string{"openssl"}})
-	if err == nil || result.Success || result.Error != "apt-get is not available" || strings.Join(result.Failed, ",") != "openssl" {
+	if err == nil || result.Success || result.Error != "apt-get is not available at a trusted path" || strings.Join(result.Failed, ",") != "openssl" {
 		t.Fatalf("missing apt-get result=%+v err=%v", result, err)
 	}
 }

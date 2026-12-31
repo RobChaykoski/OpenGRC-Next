@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os/exec"
 )
 
 func applyUpdateJob(ctx context.Context, job UpdateJob) (UpdateJobResult, error) {
@@ -19,9 +18,9 @@ func applyUpdateJob(ctx context.Context, job UpdateJob) (UpdateJobResult, error)
 	)
 	switch job.Kind {
 	case "apt":
-		result, err = applyLinuxPackageManager(ctx, "apt-get", "apt-get", "apt", job.Identifiers, []string{"DEBIAN_FRONTEND=noninteractive"})
+		result, err = applyLinuxPackageManager(ctx, "apt-get", "apt-get", "apt", []string{"/usr/bin/apt-get", "/bin/apt-get"}, job.Identifiers, []string{"DEBIAN_FRONTEND=noninteractive"})
 	case "dnf":
-		result, err = applyLinuxPackageManager(ctx, "dnf", "dnf", "dnf", job.Identifiers, nil)
+		result, err = applyLinuxPackageManager(ctx, "dnf", "dnf", "dnf", []string{"/usr/bin/dnf", "/bin/dnf"}, job.Identifiers, nil)
 	default:
 		err := fmt.Errorf("update job kind %q is not supported on linux", job.Kind)
 		return failedUpdateResult(job.Identifiers, err.Error()), err
@@ -35,10 +34,10 @@ func applyUpdateJob(ctx context.Context, job UpdateJob) (UpdateJobResult, error)
 	return result, nil
 }
 
-func applyLinuxPackageManager(ctx context.Context, binary, displayName, kind string, identifiers, extraEnv []string) (UpdateJobResult, error) {
-	path, err := exec.LookPath(binary)
+func applyLinuxPackageManager(ctx context.Context, name, displayName, kind string, fixedPaths []string, identifiers, extraEnv []string) (UpdateJobResult, error) {
+	path, err := findTrustedExecutable(name, fixedPaths...)
 	if err != nil {
-		message := displayName + " is not available"
+		message := displayName + " is not available at a trusted path"
 		return failedUpdateResult(identifiers, message), errors.New(message)
 	}
 	return applyUpdateIdentifiers(ctx, path, displayName, kind, identifiers, extraEnv), nil

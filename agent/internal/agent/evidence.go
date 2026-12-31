@@ -28,11 +28,9 @@ type EvidenceEnvelope struct {
 
 func NewEvidenceClient(baseURL, token string, timeout time.Duration) *EvidenceClient {
 	return &EvidenceClient{
-		BaseURL: strings.TrimRight(baseURL, "/"),
-		Token:   token,
-		HTTPClient: &http.Client{
-			Timeout: timeout,
-		},
+		BaseURL:    strings.TrimRight(baseURL, "/"),
+		Token:      token,
+		HTTPClient: newAgentHTTPClient(timeout),
 	}
 }
 

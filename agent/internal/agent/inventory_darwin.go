@@ -6,13 +6,16 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os/exec"
 	"strings"
 	"time"
 )
 
 func collectOSVersion(ctx context.Context) string {
-	out, err := runCommand(ctx, 15*time.Second, "sw_vers", "-productVersion")
+	path, err := findTrustedExecutable("sw_vers", "/usr/bin/sw_vers")
+	if err != nil {
+		return ""
+	}
+	out, err := runCommand(ctx, 15*time.Second, path, "-productVersion")
 	if err != nil {
 		return ""
 	}
@@ -20,7 +23,11 @@ func collectOSVersion(ctx context.Context) string {
 }
 
 func collectSoftware(ctx context.Context) ([]SoftwareItem, string, []string) {
-	out, err := runCommand(ctx, 120*time.Second, "system_profiler", "SPApplicationsDataType", "-json")
+	path, err := findTrustedExecutable("system_profiler", "/usr/sbin/system_profiler")
+	if err != nil {
+		return nil, "error", []string{"system_profiler is not available at a trusted path"}
+	}
+	out, err := runCommand(ctx, 120*time.Second, path, "SPApplicationsDataType", "-json")
 	if err != nil {
 		return nil, "error", []string{"macOS software inventory failed: " + err.Error()}
 	}
@@ -52,9 +59,9 @@ func collectSoftware(ctx context.Context) ([]SoftwareItem, string, []string) {
 
 func collectPatchUpdates(ctx context.Context) (PatchUpdates, []string) {
 	updates := PatchUpdates{Pending: []PendingUpdate{}}
-	path, err := exec.LookPath("softwareupdate")
+	path, err := findTrustedExecutable("softwareupdate", "/usr/sbin/softwareupdate")
 	if err != nil {
-		return updates, []string{"softwareupdate not found"}
+		return updates, []string{"softwareupdate not found at a trusted path"}
 	}
 	out, err := runCommand(ctx, 90*time.Second, path, "-l")
 	if err != nil {

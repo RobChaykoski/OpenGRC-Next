@@ -306,9 +306,15 @@ capability allowlist, client scope and separation of duties.
   inbound listener, no remote support, no plugin/loading path and no kernel
   driver/eBPF/ETW/behaviour-analytics code. Policy bundles are capped at 4 MiB
   (local and fetched) and fixed command output is capped at 8 MiB. Windows
-  Update uses PowerShell `-NoProfile -NonInteractive` without
-  `-ExecutionPolicy Bypass`; update identifiers remain structured argument
+  Update uses PowerShell from `%SystemRoot%` with `-NoProfile -NonInteractive`
+  (no `-ExecutionPolicy Bypass`); update identifiers remain structured argument
   arrays, never shell input.
+- Tool binaries (`apt-get`, `dnf`, `brew`, `softwareupdate`, `dpkg-query`,
+  `rpm`, `system_profiler`, `sw_vers`) resolve from fixed system paths or a
+  PATH entry only when the resolved regular file and its parent directory are
+  not group/world-writable and the owner is root or the current service user.
+  Agent HTTP clients reject redirects and enforce TLS 1.2+; config JSON rejects
+  unknown fields.
 - No arbitrary shell/script execution, no inbound port, no remote support.
 - Fixed, allowlisted OS adapters only; logs and evidence carry no secrets or
   user documents.

@@ -24,13 +24,13 @@ func collectOSVersion(ctx context.Context) string {
 }
 
 func collectSoftware(ctx context.Context) ([]SoftwareItem, string, []string) {
-	if path, err := exec.LookPath("dpkg-query"); err == nil {
+	if path, err := findTrustedExecutable("dpkg-query", "/usr/bin/dpkg-query", "/bin/dpkg-query"); err == nil {
 		out, err := runCommand(ctx, 60*time.Second, path, "-W", "-f=${Package}\t${Version}\t${Maintainer}\n")
 		if err == nil {
 			return parseDelimitedSoftware(string(out), "dpkg"), "ok", nil
 		}
 	}
-	if path, err := exec.LookPath("rpm"); err == nil {
+	if path, err := findTrustedExecutable("rpm", "/usr/bin/rpm", "/bin/rpm"); err == nil {
 		out, err := runCommand(ctx, 60*time.Second, path, "-qa", "--qf", "%{NAME}\t%{VERSION}-%{RELEASE}\t%{VENDOR}\n")
 		if err == nil {
 			return parseDelimitedSoftware(string(out), "rpm"), "ok", nil
@@ -64,7 +64,7 @@ func collectPatchUpdates(ctx context.Context) (PatchUpdates, []string) {
 	if _, err := os.Stat("/var/run/reboot-required"); err == nil {
 		updates.RebootRequired = true
 	}
-	if path, err := exec.LookPath("apt-get"); err == nil {
+	if path, err := findTrustedExecutable("apt-get", "/usr/bin/apt-get", "/bin/apt-get"); err == nil {
 		out, err := runCommand(ctx, 90*time.Second, path, "-s", "upgrade")
 		if err != nil {
 			return updates, []string{"apt update scan failed: " + err.Error()}
@@ -89,7 +89,7 @@ func collectPatchUpdates(ctx context.Context) (PatchUpdates, []string) {
 		}
 		return updates, nil
 	}
-	if path, err := exec.LookPath("dnf"); err == nil {
+	if path, err := findTrustedExecutable("dnf", "/usr/bin/dnf", "/bin/dnf"); err == nil {
 		out, err := runCommand(ctx, 90*time.Second, path, "-q", "check-update")
 		if err != nil {
 			if exitErr, ok := err.(*exec.ExitError); !ok || exitErr.ExitCode() != 100 {

@@ -79,7 +79,7 @@ func NewUpdateJobClient(baseURL, token, assetIdentifier string, timeout time.Dur
 		BaseURL:         strings.TrimRight(baseURL, "/"),
 		Token:           token,
 		AssetIdentifier: assetIdentifier,
-		HTTPClient:      &http.Client{Timeout: timeout},
+		HTTPClient:      newAgentHTTPClient(timeout),
 	}
 }
 

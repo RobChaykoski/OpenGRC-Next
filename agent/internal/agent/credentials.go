@@ -125,7 +125,7 @@ func Enroll(ctx context.Context, cfg Config) (DeviceCredentials, string, error) 
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
-	client := &http.Client{Timeout: cfg.Timeout()}
+	client := newAgentHTTPClient(cfg.Timeout())
 	resp, err := client.Do(req)
 	if err != nil {
 		return DeviceCredentials{}, "", fmt.Errorf("enrollment request failed: %w", err)
@@ -216,7 +216,7 @@ func RenewCredentials(ctx context.Context, cfg *Config) error {
 	}
 
 	base := strings.TrimRight(cfg.ServerURL, "/")
-	client := &http.Client{Timeout: cfg.Timeout()}
+	client := newAgentHTTPClient(cfg.Timeout())
 
 	challengeResp, err := credentialRequest(ctx, client, http.MethodPost, base+"/api/v1/agent/credentials/challenge", creds.Token, nil)
 	if err != nil {
