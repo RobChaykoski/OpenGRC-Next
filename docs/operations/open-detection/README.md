@@ -16,6 +16,8 @@ It is deliberately separate from tool activity counts; compute it with
 |---|---|
 | Producer script | `docs/operations/open-detection/collect_wazuh_ransomware_posture.py`; on Wazuh manager `/opt/opengrc-open-detection/collect_wazuh_ransomware_posture.py` (root, mode 700) |
 | Producer config | `/etc/swocts/ransomware-posture.json` on Wazuh manager (root, mode 600; contains Wazuh API and OpenGRC API credentials) |
+| Behaviour validation submitter | `docs/operations/open-detection/submit_behaviour_validation.py`; on Wazuh manager `/opt/opengrc-open-detection/submit_behaviour_validation.py` (root, mode 700) |
+| Recorded validation runs | `docs/operations/open-detection/validation-runs/`; on Wazuh manager `/opt/opengrc-open-detection/validation-runs/` (root, mode 600) |
 | Canary files + manifest | `/etc/swocts-canary/` (mode 700) and `/etc/swocts-canary-manifest.json` (mode 600) |
 | Manager config backup | `/var/ossec/etc/ossec.conf.bak-before-canary-20261231` |
 | Cron | `/etc/cron.d/swocts-ransomware-posture` on Wazuh manager (hourly at :25 UTC) |
@@ -78,6 +80,19 @@ It is deliberately separate from tool activity counts; compute it with
    cd ~/opengrc
    docker compose exec -T -e HOME=/tmp app php artisan opengrc:evidence:validate
    ```
+
+## Behaviour validation submission
+
+The first two controlled canary FIM tests were recorded through the
+metadata-only submitter: manager host (evidence **2757**) and RTX endpoint
+(evidence **2759**), both mapped to T1565.001 and detected by Wazuh rule 550.
+The scorecard now reports 2 tested/detected behaviours, 100% coverage of the
+tested set, 100% decision accuracy and evidence preservation, **0% detection
+context completeness** (asset context only; identity/process/network missing)
+and **Unknown response effectiveness** (no containment attempted). See
+[behavioural-validation-plan.md](behavioural-validation-plan.md) for the test
+matrix, gaps and next controlled behaviours; run
+`php artisan opengrc:detection:metrics --json` after each submission.
 
 ## Endpoint canary group
 

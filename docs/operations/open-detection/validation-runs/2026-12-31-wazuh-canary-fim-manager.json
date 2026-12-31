@@ -1,0 +1,42 @@
+{
+  "schema": "opengrc.behaviour-detection-validation/v1",
+  "test": {
+    "id": "manual:wazuh-canary-fim-manager-20261231",
+    "source": "manual",
+    "behaviourId": "T1565.001",
+    "framework": "MITRE ATT&CK",
+    "nist80061Phase": "Detection",
+    "controlled": true,
+    "synthetic": true,
+    "executedAt": "2026-12-31T20:17:20Z"
+  },
+  "telemetry": {
+    "expectedSources": ["wazuh"],
+    "observedSources": ["wazuh"],
+    "context": {
+      "identity": false,
+      "asset": true,
+      "process": false,
+      "network": false
+    }
+  },
+  "detection": {
+    "result": "detected",
+    "latencySeconds": 0.5,
+    "ruleIds": ["wazuh:550"]
+  },
+  "investigation": {
+    "decision": "true_positive",
+    "decisionCorrect": true,
+    "contextComplete": false,
+    "reopened": false
+  },
+  "response": {
+    "containmentAttempted": false,
+    "containmentResult": "not_attempted",
+    "containmentVerified": false
+  },
+  "evidence": {
+    "preserved": true
+  }
+}

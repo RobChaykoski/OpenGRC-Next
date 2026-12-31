@@ -112,3 +112,26 @@ separate detection, investigation and response measures plus the BDI component
 scores. See
 [`docs/operations/open-detection/behavioural-detection-metrics.md`](../operations/open-detection/behavioural-detection-metrics.md)
 for definitions, denominators, BDI rules and reporting caveats.
+
+## Submitting a run
+
+`docs/operations/open-detection/submit_behaviour_validation.py` (installed on
+the Wazuh manager as `/opt/opengrc-open-detection/submit_behaviour_validation.py`)
+reads one run JSON in this shape, rejects unknown fields so raw logs, paths,
+commands or learner data cannot be added accidentally, computes the
+canonical-JSON SHA-256 and posts it. Use `--dry-run` to validate locally; pass
+`--config` pointing at a root-only JSON file with `opengrc_url` and
+`opengrc_token` (an `evidence.write` token bound to the client, e.g. `wazuh`).
+For the current pilot the existing `/etc/swocts/ransomware-posture.json` config
+is reused.
+
+The first two records are
+`docs/operations/open-detection/validation-runs/2026-12-31-wazuh-canary-fim-manager.json`
+(evidence **2757**) and
+`docs/operations/open-detection/validation-runs/2026-12-31-wazuh-canary-fim-endpoint-rtx.json`
+(evidence **2759**), both controlled Wazuh canary FIM tests mapped to
+T1565.001. The current scorecard shows 2 tested/detected, 100% coverage of
+tested behaviours, 0% detection context completeness (asset only) and Unknown
+response because containment has not been attempted. See
+[`docs/operations/open-detection/behavioural-validation-plan.md`](../operations/open-detection/behavioural-validation-plan.md)
+for the working test plan and gaps.

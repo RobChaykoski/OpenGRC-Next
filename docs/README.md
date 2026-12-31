@@ -25,6 +25,7 @@ architecture, integrations, and the decisions behind them.
 | [operations/candidate-tools-review.md](operations/candidate-tools-review.md) | Licence and fit review of proposed open-source tools (OpenDRP, Beacon, OpenObserve, CISO Assistant, Evidence, OpenLLMetry, Kestra, Splink) |
 | [operations/open-detection/README.md](operations/open-detection/README.md) | Open detection/ransomware posture pilot: Wazuh canary FIM, producer and validation runbook |
 | [operations/open-detection/behavioural-detection-metrics.md](operations/open-detection/behavioural-detection-metrics.md) | Behavioural detection measurement programme: metrics, BDI components, denominators and reporting caveats |
+| [operations/open-detection/behavioural-validation-plan.md](operations/open-detection/behavioural-validation-plan.md) | Controlled behaviour validation tests, first canary FIM records, gaps and planned ATT&CK exercises |
 | [../DEVELOPMENT.md](../DEVELOPMENT.md) | Local development setup, including Windows |
 
 ## Architecture and decisions

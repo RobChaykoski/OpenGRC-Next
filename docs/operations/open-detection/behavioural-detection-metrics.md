@@ -100,6 +100,34 @@ Unvalidated or `unknown` tests stay visible as data gaps.
    containment or stale tests. A future UI scorecard is optional; this command
    and the evidence contract are the source of truth.
 
+## First operational scorecard (31 December 2026)
+
+Two controlled Wazuh canary FIM tests were recorded (evidence **2757** manager
+host and **2759** RTX endpoint, both detected by rule 550, mapped to
+T1565.001 file modification). The command reports:
+
+| Measure | Value | Reading |
+|---|---|---|
+| Tested behaviours | 2 | Both canary file modification; not the whole threat landscape |
+| Validated behavioural detection coverage | 100.0% | 2 detected / 2 finalised; partial 0, missed 0, unknown 0 |
+| Missed detection rate | 0.0% | same small test set |
+| Observability | 100.0% (2/2) | expected Wazuh FIM telemetry present |
+| Decision accuracy | 100.0% (2/2) | controlled tests, expected true-positive decision |
+| Detection context completeness | 0.0% (0/2) | asset 2/2; identity 0/2, process 0/2, network 0/2 |
+| Reopen rate | 0.0% (0/2) | no reopen history yet |
+| Evidence preservation | 100.0% (2/2) | raw alerts remain in Wazuh |
+| Response effectiveness | Unknown | 0 containment attempts (active response disabled) |
+| Detection-to-containment time | Unknown | sample 0 |
+| Recurrence after remediation | Unknown | not assessed |
+| BDI components | O 100%, R 100%, I 100%, Response Unknown | composite `null`; missing component `response` |
+
+The first scorecard is intentionally small and exposes the real gaps:
+detection works for canary file modification, investigation decisions were
+correct but context completeness is 0% (no actor/process/network context), and
+response efficacy cannot be claimed without containment attempts and
+verification. The working test plan is
+[`behavioural-validation-plan.md`](behavioural-validation-plan.md).
+
 ## Using OpenCyberRange / Atomic / Caldera
 
 - Store the raw test run and telemetry in the range/detection tools; OpenGRC
