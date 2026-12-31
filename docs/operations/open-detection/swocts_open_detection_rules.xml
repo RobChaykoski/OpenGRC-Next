@@ -1,0 +1,36 @@
+<group name="windows,open_detection,">
+  <!-- Windows PowerShell classic channel event 400 (engine start) carries the
+       full HostApplication command line on monitored Windows endpoints. -->
+  <rule id="110421" level="10">
+    <if_sid>60009</if_sid>
+    <field name="win.system.channel">^Windows PowerShell$</field>
+    <field name="win.system.eventID">^400$</field>
+    <field name="win.system.message" type="pcre2">(?i)HostApplication=.*\b(?:powershell|pwsh)(?:\.exe)?\b.*\s-(?:e|en|enc|encodedcommand)\b</field>
+    <description>PowerShell encoded command execution observed.</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+    <group>open_detection,win_powershell_encoded,</group>
+  </rule>
+
+  <rule id="110422" level="12">
+    <if_sid>60009</if_sid>
+    <field name="win.system.channel">^Windows PowerShell$</field>
+    <field name="win.system.eventID">^400$</field>
+    <field name="win.system.message" type="pcre2">(?i)HostApplication=.*(?:vssadmin(?:\.exe)?\s+delete\s+shadows|wmic(?:\.exe)?\s+shadowcopy\s+delete|wbadmin(?:\.exe)?\s+delete\s+(?:catalog|backup)|bcdedit(?:\.exe)?\s+.*(?:recoveryenabled\s+no|bootstatuspolicy\s+ignoreallfailures))</field>
+    <description>Recovery inhibition command observed (shadow copy, backup or recovery tampering).</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+    <group>open_detection,win_recovery_inhibition,</group>
+  </rule>
+
+  <rule id="110423" level="12" frequency="6" timeframe="60">
+    <if_matched_group>syscheck</if_matched_group>
+    <description>Possible ransomware: multiple file integrity changes within 60 seconds.</description>
+    <mitre>
+      <id>T1486</id>
+    </mitre>
+    <group>open_detection,syscheck_burst,</group>
+  </rule>
+</group>

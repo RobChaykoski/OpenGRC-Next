@@ -102,31 +102,35 @@ Unvalidated or `unknown` tests stay visible as data gaps.
 
 ## First operational scorecard (31 December 2026)
 
-Two controlled Wazuh canary FIM tests were recorded (evidence **2757** manager
-host and **2759** RTX endpoint, both detected by rule 550, mapped to
-T1565.001 file modification). The command reports:
+Five controlled tests were recorded: two canary FIM modifications (evidence
+**2757** manager, **2759** RTX; T1565.001, rule 550), an encoded PowerShell
+command on RTX (**2774**; T1059.001, rule 110421), a non-elevated shadow-copy
+deletion attempt on RTX (**2775**; T1490, rule 110422, denied by permissions),
+and a synthetic XOR-encryption/rename burst on disposable canary-watch files
+(**2776**; T1486, composite rule 110423). The command reports:
 
 | Measure | Value | Reading |
 |---|---|---|
-| Tested behaviours | 2 | Both canary file modification; not the whole threat landscape |
-| Validated behavioural detection coverage | 100.0% | 2 detected / 2 finalised; partial 0, missed 0, unknown 0 |
+| Tested behaviours | 5 | 3 canary/FIM tests + encoded PowerShell + recovery-inhibition attempt; not the whole threat landscape |
+| Validated behavioural detection coverage | 100.0% | 5 detected / 5 finalised; partial 0, missed 0, unknown 0 |
 | Missed detection rate | 0.0% | same small test set |
-| Observability | 100.0% (2/2) | expected Wazuh FIM telemetry present |
-| Decision accuracy | 100.0% (2/2) | controlled tests, expected true-positive decision |
-| Detection context completeness | 0.0% (0/2) | asset 2/2; identity 0/2, process 0/2, network 0/2 |
-| Reopen rate | 0.0% (0/2) | no reopen history yet |
-| Evidence preservation | 100.0% (2/2) | raw alerts remain in Wazuh |
+| Observability | 100.0% (5/5) | expected Wazuh telemetry present |
+| Decision accuracy | 100.0% (5/5) | controlled tests, expected true-positive decision |
+| Detection context completeness | 0.0% (0/5) | asset 5/5; identity 0/5, process 2/5, network 0/5 |
+| Reopen rate | 0.0% (0/5) | no reopen history yet |
+| Evidence preservation | 100.0% (5/5) | raw alerts remain in Wazuh |
 | Response effectiveness | Unknown | 0 containment attempts (active response disabled) |
 | Detection-to-containment time | Unknown | sample 0 |
 | Recurrence after remediation | Unknown | not assessed |
 | BDI components | O 100%, R 100%, I 100%, Response Unknown | composite `null`; missing component `response` |
 
-The first scorecard is intentionally small and exposes the real gaps:
-detection works for canary file modification, investigation decisions were
-correct but context completeness is 0% (no actor/process/network context), and
-response efficacy cannot be claimed without containment attempts and
-verification. The working test plan is
-[`behavioural-validation-plan.md`](behavioural-validation-plan.md).
+The scorecard is intentionally small and exposes the real gaps: detection works
+on the five tested behaviours, investigation decisions were correct, process
+context improved to 2/5 via PowerShell command-line telemetry, but identity and
+network context are still absent (0/5 complete) and response efficacy cannot be
+claimed without containment attempts and verification. The working test plan,
+including the caveats about the non-elevated T1490 attempt and synthetic T1486
+simulation, is [`behavioural-validation-plan.md`](behavioural-validation-plan.md).
 
 ## Using OpenCyberRange / Atomic / Caldera
 

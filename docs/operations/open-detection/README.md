@@ -18,6 +18,8 @@ It is deliberately separate from tool activity counts; compute it with
 | Producer config | `/etc/swocts/ransomware-posture.json` on Wazuh manager (root, mode 600; contains Wazuh API and OpenGRC API credentials) |
 | Behaviour validation submitter | `docs/operations/open-detection/submit_behaviour_validation.py`; on Wazuh manager `/opt/opengrc-open-detection/submit_behaviour_validation.py` (root, mode 700) |
 | Recorded validation runs | `docs/operations/open-detection/validation-runs/`; on Wazuh manager `/opt/opengrc-open-detection/validation-runs/` (root, mode 600) |
+| Open detection rules | `docs/operations/open-detection/swocts_open_detection_rules.xml`; installed at `/var/ossec/etc/rules/swocts_open_detection_rules.xml` (root:wazuh, mode 660) |
+| Canary group config | `docs/operations/open-detection/wazuh-canary-pilot-agent.conf`; installed at `/var/ossec/etc/shared/canary-pilot/agent.conf` (includes PowerShell event channels) |
 | Canary files + manifest | `/etc/swocts-canary/` (mode 700) and `/etc/swocts-canary-manifest.json` (mode 600) |
 | Manager config backup | `/var/ossec/etc/ossec.conf.bak-before-canary-20261231` |
 | Cron | `/etc/cron.d/swocts-ransomware-posture` on Wazuh manager (hourly at :25 UTC) |
@@ -83,16 +85,40 @@ It is deliberately separate from tool activity counts; compute it with
 
 ## Behaviour validation submission
 
-The first two controlled canary FIM tests were recorded through the
-metadata-only submitter: manager host (evidence **2757**) and RTX endpoint
-(evidence **2759**), both mapped to T1565.001 and detected by Wazuh rule 550.
-The scorecard now reports 2 tested/detected behaviours, 100% coverage of the
-tested set, 100% decision accuracy and evidence preservation, **0% detection
-context completeness** (asset context only; identity/process/network missing)
+Five controlled tests are recorded through the metadata-only submitter:
+canary FIM manager/RTX (evidence **2757**/**2759**, T1565.001, rule 550),
+encoded PowerShell on RTX (**2774**, T1059.001, rule 110421), non-elevated
+recovery-inhibition attempt on RTX (**2775**, T1490, rule 110422, denied by
+permissions) and synthetic encryption/rename burst on disposable canary-watch
+files (**2776**, T1486, composite rule 110423). The scorecard now reports 5
+tested/detected behaviours, 100% coverage of the tested set, 100% decision
+accuracy and evidence preservation, **process context 2/5** (PowerShell command
+line), **0% full detection context completeness** (identity/network missing)
 and **Unknown response effectiveness** (no containment attempted). See
 [behavioural-validation-plan.md](behavioural-validation-plan.md) for the test
-matrix, gaps and next controlled behaviours; run
+matrix, caveats, gaps and next controlled behaviours; run
 `php artisan opengrc:detection:metrics --json` after each submission.
+
+## Open detection rules and Windows context
+
+`docs/operations/open-detection/swocts_open_detection_rules.xml` (installed at
+`/var/ossec/etc/rules/swocts_open_detection_rules.xml`) adds:
+
+- **110421** (level 10, T1059.001): Windows PowerShell classic event 400 with
+  an encoded-command switch in `HostApplication`.
+- **110422** (level 12, T1490): Windows PowerShell event 400 matching shadow
+  copy/backup/recovery inhibition commands.
+- **110423** (level 12, T1486): composite syscheck rule — 6+ FIM events within
+  60 seconds (not yet agent-scoped; tune if other agents generate FIM bursts).
+
+The `canary-pilot` group config now also collects the `Windows PowerShell`
+classic channel and `Microsoft-Windows-PowerShell/Operational`. Classic event
+400 gives command-line `HostApplication` context for PowerShell-launched
+processes; raw command lines stay in Wazuh archives and are not sent to
+OpenGRC. This improves the process context dimension but not identity or
+network correlation. Windows 4688 process creation auditing and Sysmon are not
+enabled on RTX (non-elevated pilot user), and PowerShell script-block logging
+(4104) is not enabled; those remain lab/elevation follow-ups.
 
 ## Endpoint canary group
 
@@ -106,6 +132,10 @@ was preserved. Three controlled changes/restores of
 `C:\Users\rob\OpenGRC-Canary\customer-revenue-export.csv` produced Wazuh rule
 550 alerts (latest `2026-12-31T20:42:51.660+0000`), and the file was restored
 to the original SHA-256. The manager-host canary remains in `/etc/swocts-canary/`.
+The group config was later extended with the PowerShell event channels above;
+the test lab directory under `C:\Users\rob\OpenGRC-Canary\ransomware-sim-20261231`
+was disposable and removed after the synthetic T1486 test, leaving the two
+original canary files intact.
 
 ## OPNsense telemetry rule
 
@@ -153,3 +183,20 @@ acceptance are measured.
   assessment run **134**.
 - Cron installed hourly at :25 UTC; log file `/var/log/swocts-ransomware-posture.log`
   is root-only mode 600.
+- Open detection rules **110421–110423** installed and validated live: encoded
+  PowerShell rule 110421 alerted at `21:28:11` (latency 1.7s), recovery
+  inhibition attempt rule 110422 alerted at `21:28:37` (the attempted shadow
+  copy deletion was denied by non-elevated permissions; latency 1.8s), and
+  composite FIM burst rule 110423 alerted at `21:31:22` on a synthetic
+  encryption/rename of 8 disposable files under the canary watch directory
+  (latency 1.8s from script start). The disposable lab files were removed
+  afterwards; the two RTX canary files remain intact (SHA-256 `98c5033b...`).
+- Validation evidence **2774** (T1059.001), **2775** (T1490 attempt) and
+  **2776** (T1486 synthetic encryption/rename burst) were submitted alongside
+  **2757**/**2759**; scorecard at `2026-12-31T21:32:00Z` reports 5 tested/5
+  detected (100% of the tested set), 100% observability/decision
+  accuracy/evidence preservation, process context 2/5 (PowerShell), full
+  context completeness 0/5, and response still Unknown (0 containment
+  attempts). Process telemetry comes from the Windows PowerShell classic
+  event 400 command line; 4688/WEF/Sysmon/script-block logging and network
+  correlation remain gaps.

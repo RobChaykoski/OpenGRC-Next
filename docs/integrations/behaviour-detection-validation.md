@@ -125,13 +125,15 @@ canonical-JSON SHA-256 and posts it. Use `--dry-run` to validate locally; pass
 For the current pilot the existing `/etc/swocts/ransomware-posture.json` config
 is reused.
 
-The first two records are
-`docs/operations/open-detection/validation-runs/2026-12-31-wazuh-canary-fim-manager.json`
-(evidence **2757**) and
-`docs/operations/open-detection/validation-runs/2026-12-31-wazuh-canary-fim-endpoint-rtx.json`
-(evidence **2759**), both controlled Wazuh canary FIM tests mapped to
-T1565.001. The current scorecard shows 2 tested/detected, 100% coverage of
-tested behaviours, 0% detection context completeness (asset only) and Unknown
-response because containment has not been attempted. See
+Five records are stored in `docs/operations/open-detection/validation-runs/`:
+two controlled Wazuh canary FIM tests (evidence **2757** manager and **2759**
+RTX, T1565.001), an encoded PowerShell test (evidence **2774**, T1059.001), a
+non-elevated recovery-inhibition attempt (evidence **2775**, T1490) and a
+synthetic encryption/rename burst (evidence **2776**, T1486). The current
+scorecard shows 5 tested/detected, 100% coverage of the tested set, 100%
+observability/decision accuracy/evidence preservation, 0% full detection
+context completeness (asset 5/5, process 2/5 via PowerShell command lines,
+identity/network 0/5) and Unknown response because containment has not been
+attempted. See
 [`docs/operations/open-detection/behavioural-validation-plan.md`](../operations/open-detection/behavioural-validation-plan.md)
-for the working test plan and gaps.
+for the working test plan, caveats and gaps.

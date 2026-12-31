@@ -9,35 +9,54 @@ response demonstrably stopped the behaviour.
 
 ## What has been tested so far
 
-Two controlled Wazuh FIM canary tests (file modification) have been submitted as
-`behaviour-detection-validation` snapshots through `submit_behaviour_validation.py`.
-The raw Wazuh alerts remain in Wazuh; the run JSON files contain metadata only:
+Five controlled tests have been submitted as `behaviour-detection-validation`
+snapshots through `submit_behaviour_validation.py`. The raw Wazuh alerts remain
+in Wazuh; the run JSON files contain metadata only:
 
-| External id | Evidence id | ATT&CK | Detection | Latency (upper bound) | Context | Response |
+| External id | Evidence id | ATT&CK | Detection | Latency | Context | Response |
 |---|---|---|---|---|---|---|
-| `manual:wazuh-canary-fim-manager-20261231` | 2757 | T1565.001 | detected, rule 550 | 0.5s | asset only | not attempted |
-| `manual:wazuh-canary-fim-endpoint-rtx-20261231` | 2759 | T1565.001 | detected, rule 550 | 1.7s | asset only | not attempted |
+| `manual:wazuh-canary-fim-manager-20261231` | 2757 | T1565.001 | rule 550 | 0.5s upper bound | asset only | not attempted |
+| `manual:wazuh-canary-fim-endpoint-rtx-20261231` | 2759 | T1565.001 | rule 550 | 1.7s upper bound | asset only | not attempted |
+| `manual:wazuh-powershell-encoded-20261231` | 2774 | T1059.001 | rule 110421 | 1.7s | asset + process | not attempted |
+| `manual:wazuh-recovery-inhibition-attempt-20261231` | 2775 | T1490 | rule 110422 | 1.8s | asset + process | not attempted |
+| `manual:wazuh-canary-fim-mass-encryption-sim-20261231` | 2776 | T1486 | rule 110423 (+553/554) | 1.8s | asset only | not attempted |
 
-- The latency is a conservative upper-bound estimate from the syscheck
-  `mtime_after` (1-second resolution) to the Wazuh archive alert timestamp.
-- The tests were **file modification** of canary files, mapped to T1565.001
-  (Stored Data Manipulation). They are not an encryption simulation (T1486) and
-  not a test of the full threat landscape.
-- Identity, process and network context were marked `false`: the FIM event has
-  the file owner and agent identity, not the actor's logon/process lineage or
-  network connection. Response was not attempted because active response is
+Test caveats:
+
+- **T1565.001 (canary FIM)**: controlled file modification of canary files on
+  the manager host and RTX; latency is an upper bound from syscheck
+  `mtime_after` (1-second resolution) to the archive alert timestamp.
+- **T1059.001 (encoded PowerShell)**: a benign encoded PowerShell command was
+  executed on RTX; the Windows PowerShell classic channel event 400 carries the
+  `HostApplication` command line and Wazuh rule 110421 detected it. Context has
+  asset and process/command line (process `true`), but no actor identity or
+  network context.
+- **T1490 (recovery inhibition)**: a non-elevated attempt to run the shadow-copy
+  deletion command on RTX was denied by Windows permissions (nothing was
+  deleted); rule 110422 detected the attempt from the PowerShell command line.
+  This validates attempt detection, not a successful destructive deletion;
+  successful-path testing needs an isolated lab VM.
+- **T1486 (mass encryption/rename simulation)**: eight disposable lab files
+  under `C:\Users\rob\OpenGRC-Canary\ransomware-sim-20261231` were XOR-encrypted
+  and renamed to `.locked`; 16 FIM events (553/554) fired within ~1.5s and
+  composite rule 110423 alerted twice on the burst. This is a synthetic
+  encryption/rename simulation on disposable files, not real ransomware; context
+  is asset-only because FIM does not link the actor process.
+- Identity, process (FIM only), and network context are still missing on most
+  tests. Response was not attempted on any test because active response is
   disabled (alert-first).
 
-Scorecard at `2026-12-31T21:15:40Z` (`php artisan opengrc:detection:metrics --json`):
+Scorecard at `2026-12-31T21:32:00Z` (`php artisan opengrc:detection:metrics --json`):
 
-- Tested behaviours: **2**; detected 2, partial 0, missed 0, unknown 0.
+- Tested behaviours: **5**; detected 5, partial 0, missed 0, unknown 0.
 - Validated behavioural detection coverage: **100% of tested behaviours**
-  (2 tests) — not a claim of overall threat coverage.
-- Observability (expected Wazuh FIM telemetry present): **100%** (2/2).
-- Investigation decision accuracy: **100%** (2/2); evidence preservation
-  **100%** (2/2); reopen rate **0%** (0/2).
-- Detection context completeness: **0%** (0/2) — identity 0/2, asset 2/2,
-  process 0/2, network 0/2. Process and network context are the clear gaps.
+  (5 tests) — not a claim of overall threat coverage.
+- Observability (expected Wazuh telemetry present): **100%** (5/5).
+- Investigation decision accuracy: **100%** (5/5); evidence preservation
+  **100%** (5/5); reopen rate **0%** (0/5).
+- Detection context completeness: **0%** (0/5) — identity 0/5, asset 5/5,
+  process 2/5, network 0/5. Process context now exists for PowerShell-derived
+  detections; identity and network correlation remain gaps.
 - Response effectiveness, detection-to-containment time and recurrence:
   **Unknown** (0 containment attempts).
 - BDI: observability 100%, recognition 100%, investigation 100%, response
@@ -53,18 +72,37 @@ lab tools; only metadata is submitted to OpenGRC.
 
 | Priority | ATT&CK behaviour | Test method | Expected telemetry | Expected detection / gap | Status |
 |---|---|---|---|---|---|
-| 1 | T1486 Data Encrypted for Impact | OpenCyberRange ransomware lab or isolated disposable test share; encrypt decoy files | Wazuh FIM/canary + mass-write/rename rules; endpoint process telemetry | Canary file 550 exists; mass rename/encrypt burst rule not yet validated; process lineage missing | planned |
-| 2 | T1490 Inhibit System Recovery | Lab Windows VM: controlled shadow-copy deletion attempt | Windows 4688/Event Forwarding, Wazuh rules | Detection rule and process telemetry not yet validated | planned |
-| 3 | T1070.001 Clear Windows Event Logs | Lab Windows VM: controlled event log clear | Windows Security 1102 / Wazuh | Detection rule not yet validated | planned |
-| 4 | T1059.001 PowerShell | Atomic Red Team in lab: benign encoded/LOLBin command | Windows 4688/WEF + Wazuh, optional Sysmon | Process context gap; rule validation needed | planned |
+| 1 | T1486 Data Encrypted for Impact | Synthetic encryption/rename burst on disposable canary-watch files | Wazuh FIM + mass-change rule 110423 | Detected on RTX (evidence 2776); successful real-crypto/ransomware lab run and response still open | **validated (simulation)** |
+| 2 | T1490 Inhibit System Recovery | Non-elevated attempt on RTX (denied by permissions); later isolated lab VM for successful deletion | Windows PowerShell event 400 command line, Wazuh rule 110422 | Detected attempt (evidence 2775); successful deletion path not run on production workstation | **validated (attempt)** |
+| 3 | T1059.001 PowerShell | Benign encoded PowerShell command on RTX | Windows PowerShell classic event 400 HostApplication, Wazuh rule 110421 | Detected (evidence 2774); process context present, identity/network missing | **validated** |
+| 4 | T1070.001 Clear Windows Event Logs | Lab Windows VM: controlled event log clear | Windows Security 1102 / Wazuh | Detection rule not yet validated; lab VM needed | planned |
 | 5 | T1562.001 Impair Defenses | Lab: disable/stop a monitored service | Wazuh FIM/SCA/service state | No validated detection yet | planned |
 | 6 | T1041 Exfiltration Over C2 Channel | OpenCyberRange network lab with synthetic C2 DNS/HTTP egress | OPNsense filterlog/syslog, Suricata/Zeek, Wazuh | OPNsense telemetry is arriving but rule 110420/egress policy not yet exercised by an attack simulation | planned |
 | 7 | T1021.002 SMB/Admin Shares | Lab lateral movement exercise | Windows logon events + network telemetry | Cross-platform correlation not yet built | planned |
+| 8 | T1059.001 / T1490 via 4688 process creation | Enable Windows process creation auditing or Sysmon in the lab | Security 4688/WEF or Sysmon + Wazuh | RTX is non-elevated; 4688/script-block auditing and Sysmon are not enabled | planned |
 
-The priority is to add at least one **non-FIM** behaviour (T1490 or T1059.001)
-and one **containment-verified** exercise (only after an approved response
-playbook with rollback exists), so the scorecard stops being dominated by
-canary file modification.
+The priority is now a **containment-verified** exercise (only after an approved
+response playbook with rollback exists) and a **successful-destruction lab**
+test for T1490/T1070.001, so the scorecard stops being dominated by
+canary/FIM-observable behaviours and the response component gets a population.
+
+Local Wazuh detection rules installed at
+`/var/ossec/etc/rules/swocts_open_detection_rules.xml` (repo copy
+[`swocts_open_detection_rules.xml`](swocts_open_detection_rules.xml)):
+
+- **110421** (level 10, T1059.001): Windows PowerShell classic event 400 with
+  `HostApplication` containing a PowerShell/pwsh encoded-command switch.
+- **110422** (level 12, T1490): Windows PowerShell event 400 with
+  `HostApplication` matching shadow-copy/backup/recovery inhibition commands.
+- **110423** (level 12, T1486): composite rule — 6 or more `syscheck` events in
+  60 seconds (currently not agent-scoped; note for tuning if other agents
+  produce FIM bursts).
+
+The `canary-pilot` agent group config now also collects the Windows PowerShell
+classic and PowerShell Operational event channels (raw command lines stay in
+Wazuh only; OpenGRC receives metadata). The classic channel captures all
+PowerShell command lines on RTX, so treat Wazuh archive retention/access as
+sensitive.
 
 ## Recording a validation run
 

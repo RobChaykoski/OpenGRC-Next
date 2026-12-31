@@ -1,0 +1,42 @@
+{
+  "schema": "opengrc.behaviour-detection-validation/v1",
+  "test": {
+    "id": "manual:wazuh-canary-fim-mass-encryption-sim-20261231",
+    "source": "manual",
+    "behaviourId": "T1486",
+    "framework": "MITRE ATT&CK",
+    "nist80061Phase": "Detection",
+    "controlled": true,
+    "synthetic": true,
+    "executedAt": "2026-12-31T21:31:20Z"
+  },
+  "telemetry": {
+    "expectedSources": ["wazuh"],
+    "observedSources": ["wazuh"],
+    "context": {
+      "identity": false,
+      "asset": true,
+      "process": false,
+      "network": false
+    }
+  },
+  "detection": {
+    "result": "detected",
+    "latencySeconds": 1.8,
+    "ruleIds": ["wazuh:110423", "wazuh:553", "wazuh:554"]
+  },
+  "investigation": {
+    "decision": "true_positive",
+    "decisionCorrect": true,
+    "contextComplete": false,
+    "reopened": false
+  },
+  "response": {
+    "containmentAttempted": false,
+    "containmentResult": "not_attempted",
+    "containmentVerified": false
+  },
+  "evidence": {
+    "preserved": true
+  }
+}
