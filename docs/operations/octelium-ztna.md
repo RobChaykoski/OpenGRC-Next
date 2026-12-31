@@ -29,6 +29,13 @@ anonymous application services.
 |---|---|---|
 | `swocts-console.default` | `http://172.16.16.88:8092` | `swocts-console-allow` |
 | `reporting.default`, `opengrc.default`, `artex.default`, `patchmon.default`, `scanopy.default`, `forgejo.default`, `immich.default`, `homepage.default`, `gophish.default` | Per-service internal upstreams | `zt-internal-apps-allow` |
+
+`opengrc.default` was changed to `isPublic: true` on 31 December 2026 so a
+browser can reach it after Octelium/Authentik login at `https://ztna.swocts.com`;
+its authorization policy remains `zt-internal-apps-allow` (HUMAN users in
+`swocts-platform-admins`). Direct unauthenticated requests now return `401`
+with `x-octelium-unauthorized: true` instead of `404`; a logged-in browser
+session is still required. Other internal apps remain non-public/client-only.
 | `vaultwarden.default` | `http://172.16.16.80:80` | `zt-t0-admin-allow` |
 
 All three application policies allow only `HUMAN` users with
@@ -39,7 +46,7 @@ Public edge checks from the workstation (`172.16.16.x`):
 
 - `https://ztna.swocts.com/` -> `200`
 - `https://portal.ztna.swocts.com/` -> `401` (unauthenticated portal requires login)
-- `https://opengrc.ztna.swocts.com/` -> `404` (non-public service is not exposed on the public ingress)
+- `https://opengrc.ztna.swocts.com/` -> `401` unauthenticated after the public-ingress override (it was `404` while non-public; browser users must sign in at `https://ztna.swocts.com` first)
 - direct `https://opengrc.swocts.com/app/login` -> `200` (unchanged)
 
 `octeliumctl validate`/read-only queries used `--domain ztna.swocts.com`; the
