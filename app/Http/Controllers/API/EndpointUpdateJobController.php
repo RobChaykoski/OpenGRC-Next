@@ -169,16 +169,6 @@ class EndpointUpdateJobController extends Controller
      */
     private function identifierProblem(string $kind, array $identifiers): ?string
     {
-        foreach ($identifiers as $identifier) {
-            $id = trim($identifier);
-            if ($kind === 'windows_update' && preg_match('/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/', $id) !== 1) {
-                return 'Windows Update identifiers must be update GUIDs.';
-            }
-            if ($kind === 'winget' && preg_match('/^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$/', $id) !== 1) {
-                return 'winget identifiers must be exact package ids.';
-            }
-        }
-
-        return null;
+        return EndpointUpdateJob::identifierProblem($kind, $identifiers);
     }
 }

@@ -256,6 +256,25 @@ Invalid kinds or identifiers fail closed, a 409 claim conflict skips the job,
 and non-Windows builds report update application as unsupported rather than
 pretending success. Update identifiers are validated on both server and agent.
 
+### Operator CLI
+
+Human operators can use Artisan commands instead of hand-crafting API calls:
+
+```bash
+php artisan opengrc:endpoint:enroll-token --client=endpoint-test --asset=rtx --actor=admin@example.com
+php artisan opengrc:endpoint:devices
+php artisan opengrc:endpoint:device:revoke 1 --reason="stolen laptop" --actor=admin@example.com
+php artisan opengrc:endpoint:update-job:request --client=endpoint-test --asset=rtx \
+  --kind=winget --id=7zip.7zip --reason="security update" --actor=editor@example.com
+php artisan opengrc:endpoint:update-job:list --status=pending_approval
+php artisan opengrc:endpoint:update-job:approve 1 --actor=admin@example.com
+php artisan opengrc:endpoint:update-job:reject 1 --reason="outside window" --actor=admin@example.com
+php artisan opengrc:endpoint:policy:list
+```
+
+The enrollment token is printed once. Approval/rejection still enforces the
+capability allowlist, client scope and separation of duties.
+
 ## Security rules
 
 - No arbitrary shell/script execution, no inbound port, no remote support.
