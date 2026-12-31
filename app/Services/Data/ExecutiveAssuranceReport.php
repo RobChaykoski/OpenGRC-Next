@@ -49,6 +49,7 @@ final class ExecutiveAssuranceReport
             'implementations' => $dashboard['implementations'] ?? [],
             'failed_checks' => (int) ($dashboard['failed_checks'] ?? 0),
             'unknown_checks' => (int) ($dashboard['unknown_checks'] ?? 0),
+            'detection' => $dashboard['detection'] ?? null,
             'open_findings' => (int) ($dashboard['open_findings'] ?? 0),
             'overdue_findings' => (int) ($dashboard['overdue_findings'] ?? 0),
             'recent_findings' => is_array($dashboard['findings'] ?? null) ? array_slice($dashboard['findings'], 0, 10) : [],

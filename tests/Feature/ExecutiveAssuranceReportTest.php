@@ -52,6 +52,8 @@ class ExecutiveAssuranceReportTest extends TestCase
             ->assertSee(__('executive_assurance.sections.risks'))
             ->assertSee(__('executive_assurance.sections.zero_trust'))
             ->assertSee(__('executive_assurance.sections.governance'))
+            ->assertSee(__('executive_assurance.sections.detection'))
+            ->assertSee(__('detection.title'))
             ->assertSee('Third-party access risk')
             ->assertSee('Open control gap')
             ->assertSee(__('executive_assurance.actions.download_pdf'));

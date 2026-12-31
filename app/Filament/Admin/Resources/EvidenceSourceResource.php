@@ -14,6 +14,7 @@ use App\Services\Evidence\ConnectorRegistry;
 use App\Services\Evidence\Connectors\GophishConnector;
 use App\Services\Evidence\SourceConfigurationResolver;
 use App\Support\Evidence\NormalisedEvidence;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -312,7 +313,10 @@ class EvidenceSourceResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['owner']))
+            ->modifyQueryUsing(fn (Builder $query) => $query
+                ->with(['owner'])
+                ->withMax('records', 'collected_at')
+                ->withCount('records'))
             ->columns([
                 TextColumn::make('name')
                     ->label(__('evidence.source.form.name'))
@@ -333,8 +337,24 @@ class EvidenceSourceResource extends Resource
                 TextColumn::make('health_status')
                     ->label(__('evidence.source.table.health'))
                     ->badge()
-                    ->formatStateUsing(fn ($state): ?string => $state?->getLabel())
-                    ->color(fn ($state): ?string => $state?->getColor())
+                    ->formatStateUsing(function ($state, EvidenceSource $record): ?string {
+                        if ($record->isPushSource()) {
+                            return (int) $record->getAttribute('records_count') > 0
+                                ? __('evidence.source.table.push_received')
+                                : __('evidence.source.table.push_no_data');
+                        }
+
+                        return $state?->getLabel();
+                    })
+                    ->color(function ($state, EvidenceSource $record): ?string {
+                        if ($record->isPushSource()) {
+                            return (int) $record->getAttribute('records_count') > 0 ? 'success' : 'gray';
+                        }
+
+                        $color = $state?->getColor();
+
+                        return is_string($color) ? $color : 'gray';
+                    })
                     ->searchable(false)
                     ->sortable(),
 
@@ -343,6 +363,15 @@ class EvidenceSourceResource extends Resource
                     ->since()
                     ->placeholder(__('evidence.source.table.never'))
                     ->sortable(),
+
+                TextColumn::make('latest_evidence_at')
+                    ->label(__('evidence.source.table.last_evidence'))
+                    ->state(fn (EvidenceSource $record): ?string => $record->getAttribute('records_max_collected_at'))
+                    ->formatStateUsing(fn (?string $state): string => filled($state)
+                        ? CarbonImmutable::parse($state)->diffForHumans()
+                        : __('evidence.source.table.never'))
+                    ->placeholder(__('evidence.source.table.never'))
+                    ->sortable(false),
 
                 TextColumn::make('owner.name')
                     ->label(__('evidence.source.form.owner'))
@@ -430,7 +459,7 @@ class EvidenceSourceResource extends Resource
 
                         TextEntry::make('schedule')
                             ->label(__('evidence.source.form.schedule'))
-                            ->placeholder('—'),
+                            ->placeholder(__('evidence.source.infolist.schedule_automatic')),
 
                         TextEntry::make('secret_reference')
                             ->label(__('evidence.source.form.secret_reference'))

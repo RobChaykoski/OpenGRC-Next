@@ -76,6 +76,7 @@ class NavigationStructureTest extends TestCase
         ], $navigation['Compliance']);
         $this->assertSame([
             'Evidence',
+            'Detection efficacy',
             'Checklists',
             'Exercises',
             'Assurance reports',

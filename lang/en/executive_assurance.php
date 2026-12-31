@@ -3,7 +3,7 @@
 return [
     'navigation' => 'Executive assurance',
     'title' => 'Executive assurance report',
-    'description' => 'A single aggregate view of assurance, control effectiveness, risk, zero trust, DLP and data governance. Every number is a snapshot, not a compliance certificate.',
+    'description' => 'A single aggregate view of assurance, control effectiveness, risk, zero trust, DLP, detection efficacy and data governance. Every number is a snapshot, not a compliance certificate.',
 
     'actions' => [
         'download_pdf' => 'Download PDF',
@@ -41,6 +41,8 @@ return [
         'zero_trust_description' => 'Identity, API, secrets, MFA, transport, telemetry and ownership coverage alongside aggregate DLP operations.',
         'governance' => 'Data governance',
         'governance_description' => 'Catalog classification, sensitive tables, SQL review state, data asset completeness and data-quality status.',
+        'detection' => 'Detection efficacy',
+        'detection_description' => 'Tested behavioural detection, investigation context and verified response outcomes. Coverage is of tested behaviours only; a missing population is Unknown.',
         'findings' => 'Open findings requiring attention',
         'findings_description' => 'Open findings ordered by due date; titles only, no raw evidence or DLP values.',
     ],

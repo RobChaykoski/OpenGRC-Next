@@ -124,6 +124,39 @@ class EstatePageTest extends TestCase
     }
 
     #[Test]
+    public function push_producers_show_their_latest_received_evidence_instead_of_being_disabled(): void
+    {
+        $editor = User::factory()->create(['role' => UserRole::Editor]);
+
+        $push = EvidenceSource::create([
+            'name' => 'Ransomware posture: wazuh',
+            'type' => EvidenceSourceType::Other,
+            'enabled' => false,
+        ]);
+
+        EvidenceRecord::create([
+            'source_id' => $push->getKey(),
+            'external_id' => 'ransomware-posture:wazuh',
+            'evidence_type' => 'ransomware-posture',
+            'status' => ControlStatus::Unknown,
+            'collected_at' => now()->subMinutes(5),
+            'payload' => ['schema' => 'opengrc.ransomware-posture/v1'],
+            'payload_sha256' => hash('sha256', 'push-payload'),
+            'idempotency_key' => hash('sha256', 'push-idempotency'),
+            'ingested_at' => now()->subMinutes(5),
+        ]);
+
+        $this->actingAs($editor)
+            ->get(Estate::getUrl())
+            ->assertOk()
+            ->assertSee('Ransomware posture: wazuh')
+            ->assertSee(__('pages.estate.sources_type_push'))
+            ->assertSee(__('pages.estate.sources_receiving'))
+            ->assertSee(__('pages.estate.sources_records', ['count' => '1']))
+            ->assertDontSee('('.__('pages.estate.platform_status.disabled').')');
+    }
+
+    #[Test]
     public function the_estate_catalog_card_uses_the_latest_catalog_inventory_counts(): void
     {
         $editor = User::factory()->create(['role' => UserRole::Editor]);

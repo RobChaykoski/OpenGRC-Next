@@ -158,6 +158,30 @@
         </tbody>
     </table>
 
+    @if (($report['detection']['report'] ?? null) !== null)
+        @php
+            $detectionReport = $report['detection']['report'];
+            $detectionMetrics = $detectionReport['detection'];
+            $detectionInvestigation = $detectionReport['investigation'];
+            $detectionResponse = $detectionReport['response'];
+            $detectionBdi = $detectionReport['behavioural_detection_integrity'];
+            $detectionPercent = fn (?float $value): string => $value === null
+                ? __('detection.unknown')
+                : rtrim(rtrim(number_format($value, 1), '0'), '.').'%';
+        @endphp
+        <h2>{{ __('executive_assurance.sections.detection') }}</h2>
+        <p class="small">
+            {{ __('detection.stats.coverage') }}: {{ $detectionPercent($detectionMetrics['validated_behavioural_detection_coverage_percent']) }}
+            ({{ $detectionMetrics['detected'] }}/{{ $detectionMetrics['finalised_tests'] }}) &middot;
+            {{ __('detection.stats.missed') }}: {{ $detectionPercent($detectionMetrics['missed_detection_rate_percent']) }} &middot;
+            {{ __('detection.stats.context') }}: {{ $detectionPercent($detectionInvestigation['context_completeness_percent']) }}
+            ({{ $detectionInvestigation['context_complete'] }}/{{ $detectionInvestigation['context_assessed'] }}) &middot;
+            {{ __('detection.stats.response') }}: {{ $detectionPercent($detectionResponse['response_effectiveness_rate_percent']) }} &middot;
+            BDI: {{ $detectionPercent($detectionBdi['composite_percent']) }}.
+            {{ __('detection.scope.tested_only') }}
+        </p>
+    @endif
+
     <h2>{{ __('executive_assurance.sections.findings') }}</h2>
     @if (($report['recent_findings'] ?? []) === [])
         <p>{{ __('executive_assurance.findings.empty') }}</p>

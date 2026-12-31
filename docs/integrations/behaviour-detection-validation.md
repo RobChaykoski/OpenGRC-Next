@@ -109,7 +109,10 @@ php artisan opengrc:detection:metrics --json
 
 The command evaluates the latest snapshot per external id and outputs the
 separate detection, investigation and response measures plus the BDI component
-scores. See
+scores. The same live calculation is rendered in the OpenGRC UI at
+`/app/detection-efficacy` (Assurance navigation, dashboard section and
+executive report), alongside the latest validation snapshots and the latest
+`ransomware-posture` snapshot with its SI-4 validation result. See
 [`docs/operations/open-detection/behavioural-detection-metrics.md`](../operations/open-detection/behavioural-detection-metrics.md)
 for definitions, denominators, BDI rules and reporting caveats.
 

@@ -305,6 +305,73 @@
             @endif
         </section>
 
+        {{-- Detection efficacy --}}
+        @if (($detection ?? null) !== null && ($links['detection'] ?? null) !== null)
+            @php
+                $detectionReport = $detection['report'];
+                $detectionMetrics = $detectionReport['detection'];
+                $detectionInvestigation = $detectionReport['investigation'];
+                $detectionResponse = $detectionReport['response'];
+                $detectionBdi = $detectionReport['behavioural_detection_integrity'];
+                $detectionPercent = fn (?float $value): string => $value === null
+                    ? __('detection.unknown')
+                    : rtrim(rtrim(number_format($value, 1), '0'), '.').'%';
+            @endphp
+            <section aria-labelledby="detection-efficacy-heading">
+                <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <h2 id="detection-efficacy-heading" class="text-lg font-semibold text-gray-950 dark:text-white">{{ __('detection.dashboard.title') }}</h2>
+                        <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ __('detection.dashboard.description') }}</p>
+                    </div>
+                    <a href="{{ $links['detection'] }}" class="text-sm font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400">
+                        {{ __('detection.dashboard.open') }} &rarr;
+                    </a>
+                </div>
+                @if ($detectionMetrics['tested_behaviours'] === 0)
+                    <div class="rounded-2xl bg-white p-6 text-sm text-gray-600 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:text-gray-300 dark:ring-white/10">
+                        {{ __('detection.dashboard.no_tests') }}
+                    </div>
+                @else
+                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                        <x-grc.stat-card
+                            :label="__('detection.dashboard.coverage')"
+                            :value="$detectionPercent($detectionMetrics['validated_behavioural_detection_coverage_percent'])"
+                            :detail="__('detection.stats.coverage_detail', ['detected' => $detectionMetrics['detected'], 'finalised' => $detectionMetrics['finalised_tests']])"
+                            :tone="$detectionMetrics['validated_behavioural_detection_coverage_percent'] === null ? 'neutral' : ($detectionMetrics['validated_behavioural_detection_coverage_percent'] >= 80 ? 'success' : 'warning')"
+                            icon="heroicon-o-eye"
+                        />
+                        <x-grc.stat-card
+                            :label="__('detection.dashboard.missed')"
+                            :value="$detectionPercent($detectionMetrics['missed_detection_rate_percent'])"
+                            :detail="__('detection.stats.missed_detail', ['missed' => $detectionMetrics['missed'], 'partial' => $detectionMetrics['partial']])"
+                            :tone="$detectionMetrics['missed'] > 0 ? 'danger' : ($detectionMetrics['finalised_tests'] > 0 ? 'success' : 'neutral')"
+                            icon="heroicon-o-exclamation-triangle"
+                        />
+                        <x-grc.stat-card
+                            :label="__('detection.dashboard.context')"
+                            :value="$detectionPercent($detectionInvestigation['context_completeness_percent'])"
+                            :detail="__('detection.stats.context_detail', ['complete' => $detectionInvestigation['context_complete'], 'assessed' => $detectionInvestigation['context_assessed']])"
+                            :tone="$detectionInvestigation['context_completeness_percent'] === null ? 'neutral' : ($detectionInvestigation['context_completeness_percent'] >= 80 ? 'success' : 'warning')"
+                            icon="heroicon-o-identification"
+                        />
+                        <x-grc.stat-card
+                            :label="__('detection.dashboard.response')"
+                            :value="$detectionPercent($detectionResponse['response_effectiveness_rate_percent'])"
+                            :detail="$detectionResponse['containment_attempts'] > 0
+                                ? __('detection.stats.response_detail', ['effective' => $detectionResponse['effective_verified'], 'attempts' => $detectionResponse['containment_attempts']])
+                                : __('detection.stats.no_attempts')"
+                            :tone="$detectionResponse['response_effectiveness_rate_percent'] === null ? 'neutral' : ($detectionResponse['response_effectiveness_rate_percent'] >= 80 ? 'success' : 'warning')"
+                            icon="heroicon-o-shield-check"
+                        />
+                    </div>
+                    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                        {{ __('detection.scope.tested_only') }}
+                        {{ __('detection.actions.dashboard_bdi') }}: {{ $detectionPercent($detectionBdi['composite_percent']) }}.
+                    </p>
+                @endif
+            </section>
+        @endif
+
         {{-- Your work and needs attention --}}
         <div class="grid gap-4 xl:grid-cols-2">
             <section class="flex flex-col rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">

@@ -8,7 +8,10 @@ in [behavioural-detection-metrics.md](behavioural-detection-metrics.md)
 (ADR 0081, evidence contract
 [../../integrations/behaviour-detection-validation.md](../../integrations/behaviour-detection-validation.md)).
 It is deliberately separate from tool activity counts; compute it with
-`php artisan opengrc:detection:metrics [--json]`.
+`php artisan opengrc:detection:metrics [--json]` or open **Detection efficacy**
+in the OpenGRC UI (`/app/detection-efficacy`, Assurance navigation). The UI
+page computes live from the evidence ledger and also shows the latest
+ransomware posture snapshot with its SI-4 validation result.
 
 ## Installed locations
 
@@ -182,7 +185,14 @@ acceptance are measured.
   version 2 (16 assertions) evaluated **Effective** on validation **9596**,
   assessment run **134**.
 - Cron installed hourly at :25 UTC; log file `/var/log/swocts-ransomware-posture.log`
-  is root-only mode 600.
+  is root-only mode 600. A missing trailing newline in
+  `/etc/cron.d/swocts-ransomware-posture` had made cron ignore the entry; it was
+  fixed on 31 December 2026 and verified with a temporary every-minute run
+  (evidence **2777** auto-posted at `21:38:01Z`). The OpenGRC scheduler then
+  validated rule 45 automatically at `21:48:22Z` (validation **9822**
+  Effective on evidence 2777) and refreshed outcome metric snapshots at
+  `21:50:05Z`. The OpenMetadata daily metadata sync cron on VM 1091 had the
+  same missing-newline issue and was fixed too.
 - Open detection rules **110421–110423** installed and validated live: encoded
   PowerShell rule 110421 alerted at `21:28:11` (latency 1.7s), recovery
   inhibition attempt rule 110422 alerted at `21:28:37` (the attempted shadow

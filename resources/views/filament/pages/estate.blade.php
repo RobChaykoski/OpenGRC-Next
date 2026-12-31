@@ -27,8 +27,11 @@
         </x-grc.page-hero>
 
         @php
-            $enabledSources = collect($evidence_sources)->where('enabled', true)->count();
-            $unhealthySources = collect($evidence_sources)->where('enabled', true)->whereNotIn('health', ['Healthy'])->count();
+            $pullSources = collect($evidence_sources)->where('push', false);
+            $pushSources = collect($evidence_sources)->where('push', true);
+            $enabledSources = $pullSources->where('enabled', true)->count();
+            $unhealthySources = $pullSources->where('enabled', true)->whereNotIn('health', ['Healthy'])->count();
+            $receivingPush = $pushSources->where('records', '>', 0)->count();
         @endphp
 
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -82,7 +85,7 @@
                 <x-grc.stat-card
                     :label="__('pages.estate.sources')"
                     :value="number_format(count($evidence_sources))"
-                    :detail="__('pages.estate.sources_detail', ['enabled' => $enabledSources, 'unhealthy' => $unhealthySources])"
+                    :detail="__('pages.estate.sources_detail', ['enabled' => $enabledSources, 'push' => $pushSources->count(), 'receiving' => $receivingPush, 'unhealthy' => $unhealthySources])"
                     :tone="$unhealthySources > 0 ? 'warning' : 'success'"
                     icon="heroicon-o-signal"
                 />
@@ -327,9 +330,14 @@
                                 <tr>
                                     <td class="py-2.5 pr-3 font-medium text-gray-950 dark:text-white">
                                         {{ $source['name'] }}
-                                        @unless ($source['enabled'])
+                                        @if ($source['push'])
+                                            <span class="ml-1 rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-normal text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ __('pages.estate.sources_push_badge') }}</span>
+                                        @elseif (! $source['enabled'])
                                             <span class="ml-1 text-xs font-normal text-gray-500 dark:text-gray-400">({{ __('pages.estate.platform_status.disabled') }})</span>
-                                        @endunless
+                                        @endif
+                                        @if ($source['records'] > 0)
+                                            <span class="ml-1 block text-[11px] font-normal text-gray-400">{{ __('pages.estate.sources_records', ['count' => number_format($source['records'])]) }}</span>
+                                        @endif
                                     </td>
                                     <td class="py-2.5 pr-3 text-gray-600 dark:text-gray-300">{{ $source['type'] }}</td>
                                     <td class="py-2.5 pr-3">

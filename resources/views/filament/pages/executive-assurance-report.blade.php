@@ -300,6 +300,53 @@
             </x-grc.card>
         </div>
 
+        @if (($report['detection']['report'] ?? null) !== null)
+            @php
+                $detectionReport = $report['detection']['report'];
+                $detectionMetrics = $detectionReport['detection'];
+                $detectionInvestigation = $detectionReport['investigation'];
+                $detectionResponse = $detectionReport['response'];
+                $detectionBdi = $detectionReport['behavioural_detection_integrity'];
+                $detectionPercent = fn (?float $value): string => $value === null
+                    ? __('detection.unknown')
+                    : rtrim(rtrim(number_format($value, 1), '0'), '.').'%';
+            @endphp
+            <x-grc.card
+                :title="__('executive_assurance.sections.detection')"
+                :description="__('executive_assurance.sections.detection_description')"
+                :href="\App\Filament\Pages\DetectionEfficacy::getUrl()"
+                :link-label="__('detection.dashboard.open')"
+            >
+                <dl class="grid grid-cols-2 gap-3 text-xs sm:grid-cols-5">
+                    <div class="rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-white/5">
+                        <dt class="text-gray-500 dark:text-gray-400">{{ __('detection.stats.coverage') }}</dt>
+                        <dd class="mt-1 text-lg font-semibold tabular-nums text-gray-950 dark:text-white">{{ $detectionPercent($detectionMetrics['validated_behavioural_detection_coverage_percent']) }}</dd>
+                        <dd class="text-gray-500 dark:text-gray-400">{{ __('detection.stats.coverage_detail', ['detected' => $detectionMetrics['detected'], 'finalised' => $detectionMetrics['finalised_tests']]) }}</dd>
+                    </div>
+                    <div class="rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-white/5">
+                        <dt class="text-gray-500 dark:text-gray-400">{{ __('detection.stats.missed') }}</dt>
+                        <dd class="mt-1 text-lg font-semibold tabular-nums text-gray-950 dark:text-white">{{ $detectionPercent($detectionMetrics['missed_detection_rate_percent']) }}</dd>
+                        <dd class="text-gray-500 dark:text-gray-400">{{ __('detection.stats.missed_detail', ['missed' => $detectionMetrics['missed'], 'partial' => $detectionMetrics['partial']]) }}</dd>
+                    </div>
+                    <div class="rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-white/5">
+                        <dt class="text-gray-500 dark:text-gray-400">{{ __('detection.stats.context') }}</dt>
+                        <dd class="mt-1 text-lg font-semibold tabular-nums text-gray-950 dark:text-white">{{ $detectionPercent($detectionInvestigation['context_completeness_percent']) }}</dd>
+                        <dd class="text-gray-500 dark:text-gray-400">{{ __('detection.stats.context_detail', ['complete' => $detectionInvestigation['context_complete'], 'assessed' => $detectionInvestigation['context_assessed']]) }}</dd>
+                    </div>
+                    <div class="rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-white/5">
+                        <dt class="text-gray-500 dark:text-gray-400">{{ __('detection.stats.response') }}</dt>
+                        <dd class="mt-1 text-lg font-semibold tabular-nums text-gray-950 dark:text-white">{{ $detectionPercent($detectionResponse['response_effectiveness_rate_percent']) }}</dd>
+                        <dd class="text-gray-500 dark:text-gray-400">{{ $detectionResponse['containment_attempts'] > 0 ? __('detection.stats.response_detail', ['effective' => $detectionResponse['effective_verified'], 'attempts' => $detectionResponse['containment_attempts']]) : __('detection.stats.no_attempts') }}</dd>
+                    </div>
+                    <div class="rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-white/5">
+                        <dt class="text-gray-500 dark:text-gray-400">{{ __('detection.stats.bdi') }}</dt>
+                        <dd class="mt-1 text-lg font-semibold tabular-nums text-gray-950 dark:text-white">{{ $detectionPercent($detectionBdi['composite_percent']) }}</dd>
+                        <dd class="text-gray-500 dark:text-gray-400">{{ __('detection.scope.tested_only') }}</dd>
+                    </div>
+                </dl>
+            </x-grc.card>
+        @endif
+
         <x-grc.card :title="__('executive_assurance.sections.findings')" :description="__('executive_assurance.sections.findings_description')" :href="$links['findings']" :link-label="__('executive_assurance.actions.findings')">
             @if (($report['recent_findings'] ?? []) === [])
                 <p class="text-sm text-emerald-600 dark:text-emerald-400">{{ __('executive_assurance.findings.empty') }}</p>

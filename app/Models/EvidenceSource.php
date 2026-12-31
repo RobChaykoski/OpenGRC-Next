@@ -124,6 +124,16 @@ class EvidenceSource extends Model
         return (bool) $this->enabled;
     }
 
+    /**
+     * Push producers create an evidence source through the hash-verified API
+     * and never have a collector connector or schedule. Their liveness is the
+     * latest evidence record they delivered, not a collection job.
+     */
+    public function isPushSource(): bool
+    {
+        return $this->type === EvidenceSourceType::Other;
+    }
+
     public function hasSecretReference(): bool
     {
         return is_string($this->secret_reference) && trim($this->secret_reference) !== '';

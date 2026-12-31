@@ -124,6 +124,13 @@ and a synthetic XOR-encryption/rename burst on disposable canary-watch files
 | Recurrence after remediation | Unknown | not assessed |
 | BDI components | O 100%, R 100%, I 100%, Response Unknown | composite `null`; missing component `response` |
 
+The same numbers are rendered live in the OpenGRC web UI at
+`/app/detection-efficacy` (Assurance group), in a dashboard section, and as a
+summary in the executive assurance report/PDF. The page reads the ledger and
+validation tables on every render: it has no stored copy to go stale, shows
+Unknown for an empty population, and lists the latest validation snapshots and
+latest ransomware posture/SI-4 result with links to the evidence records.
+
 The scorecard is intentionally small and exposes the real gaps: detection works
 on the five tested behaviours, investigation decisions were correct, process
 context improved to 2/5 via PowerShell command-line telemetry, but identity and

@@ -11,6 +11,7 @@ use App\Enums\ExceptionStatus;
 use App\Enums\NonHumanIdentityStatus;
 use App\Enums\PrivacyRequestStatus;
 use App\Enums\WorkflowStatus;
+use App\Filament\Pages\DetectionEfficacy;
 use App\Filament\Pages\Estate;
 use App\Filament\Pages\FrameworkMatrix;
 use App\Filament\Pages\MyApprovals;
@@ -48,6 +49,7 @@ use App\Models\Risk;
 use App\Models\SoftwareVulnerability;
 use App\Models\User;
 use App\Services\CommandCentre\CommandCentreOverview;
+use App\Services\Detection\DetectionPostureOverview;
 use App\Services\Integrity\IntegrityVerifier;
 use App\Services\Metrics\OutcomeMetricProjector;
 use App\Services\Scoping\AssuranceScore;
@@ -104,6 +106,7 @@ final class DashboardData
             : 0;
 
         $evidence = $can(EvidenceRecord::class) ? $this->evidenceSummary() : null;
+        $detection = $can(EvidenceRecord::class) ? app(DetectionPostureOverview::class)->build() : null;
         $integrity = $this->integritySummary();
         $integrityOverall = $this->integrityOverall();
 
@@ -162,6 +165,7 @@ final class DashboardData
             'first_run' => $this->isFirstRun(),
             'outcomes' => $this->outcomes->all(),
             'outcome_definitions' => $this->outcomes->definitions(),
+            'detection' => $detection,
             'queue' => $this->workQueue($user),
             'attention' => $this->attentionItems($can, $failedChecks, $unknownChecks, $overdueFindings),
             'todo_items' => $this->todoItems($user),
@@ -173,6 +177,7 @@ final class DashboardData
                 'matrix' => FrameworkMatrix::getUrl(),
                 'estate' => Estate::getUrl(),
                 'evidence' => $can(EvidenceRecord::class) ? url('/app/evidence-records') : null,
+                'detection' => $can(EvidenceRecord::class) ? DetectionEfficacy::getUrl() : null,
                 'controls' => $can(Control::class) ? ControlResource::getUrl() : null,
                 'audits' => $can(Audit::class) ? AuditResource::getUrl() : null,
             ],

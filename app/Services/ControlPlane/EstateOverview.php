@@ -25,6 +25,7 @@ use App\Models\User;
 use App\Services\Assets\AgentCoverageReport;
 use App\Services\Estate\HomepageCatalog;
 use App\Services\Secrets\OpenBaoClient;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Gate;
 
@@ -154,22 +155,40 @@ final class EstateOverview
     }
 
     /**
-     * @return array<int, array{id: int, name: string, type: string, enabled: bool, health: string, health_color: string, last_success: CarbonInterface|null}>
+     * @return array<int, array{id: int, name: string, type: string, enabled: bool, push: bool, records: int, health: string, health_color: string, last_success: CarbonInterface|null}>
      */
     private function evidenceSources(): array
     {
         return EvidenceSource::query()
+            ->withMax('records', 'collected_at')
+            ->withCount('records')
             ->orderBy('name')
             ->get(['id', 'name', 'type', 'enabled', 'health_status', 'last_successful_at'])
-            ->map(fn (EvidenceSource $source): array => [
-                'id' => (int) $source->getKey(),
-                'name' => (string) $source->name,
-                'type' => $source->type?->getLabel() ?? '—',
-                'enabled' => (bool) $source->enabled,
-                'health' => $source->health_status?->getLabel() ?? 'Unknown',
-                'health_color' => $source->health_status?->getColor() ?? 'gray',
-                'last_success' => $source->last_successful_at,
-            ])
+            ->map(function (EvidenceSource $source): array {
+                $push = $source->isPushSource();
+                $records = (int) ($source->records_count ?? 0);
+                $latest = $source->records_max_collected_at ?? null;
+                $latestAt = is_string($latest) && $latest !== ''
+                    ? CarbonImmutable::parse($latest)
+                    : null;
+                $healthColor = $source->health_status?->getColor();
+
+                return [
+                    'id' => (int) $source->getKey(),
+                    'name' => (string) $source->name,
+                    'type' => $push ? __('pages.estate.sources_type_push') : ($source->type?->getLabel() ?? '—'),
+                    'enabled' => (bool) $source->enabled,
+                    'push' => $push,
+                    'records' => $records,
+                    'health' => $push
+                        ? ($records > 0 ? __('pages.estate.sources_receiving') : __('pages.estate.sources_no_data'))
+                        : ($source->health_status?->getLabel() ?? 'Unknown'),
+                    'health_color' => $push
+                        ? ($records > 0 ? 'success' : 'gray')
+                        : (is_string($healthColor) ? $healthColor : 'gray'),
+                    'last_success' => $push ? $latestAt : $source->last_successful_at,
+                ];
+            })
             ->all();
     }
 
