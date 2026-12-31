@@ -20,6 +20,7 @@ class AiDlpGuardTest extends TestCase
 
         config([
             'ai.provider' => 'openai',
+            'ai.allow_external' => true,
             'ai.model' => 'gpt-4.1-mini',
             'ai.keys.openai' => 'test-key',
             'dlp.presidio_url' => null,
