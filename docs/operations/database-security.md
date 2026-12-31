@@ -67,9 +67,9 @@ a claim that every control is complete; gaps are listed explicitly.
 - OpenGRC checkout broker token copied root-only to CT111
   `/opt/openbao/secrets/checkout-broker-token.txt` (mode 600).
 - Three inactive Authentik test accounts (`test.instructor`, `test.learner`,
-  `test.platform.admin`) remain: the Reporting Authentik token is read-only
-  and deletion returned 403. They are a legitimate identity-posture finding
-  until an Authentik admin removes or explicitly accepts them.
+  `test.platform.admin`) remained on 30 December: the Reporting Authentik
+  token was read-only and deletion returned 403. (Resolved by 31 December —
+  the accounts are no longer present; see below.)
 
 ## Verified 31 December 2026
 
@@ -130,6 +130,14 @@ a claim that every control is complete; gaps are listed explicitly.
   (`aut_2cae20c42001trWAohwFgy4yVw`, due 2027-01-05T12:00Z before the
   2027-01-07 expiry) is active and the renewal script compiles; the old
   `/home/rchaykoski/agent-token.txt` file is already gone.
+- **Authentik identity posture**: the three `test.*` accounts from the
+  30 December note are absent today (`ak shell` lists only `AnonymousUser`,
+  the outpost service account, `akadmin`, `swocts` and `homepage-monitor`).
+  Re-ran `infra_evidence_audit.py` (evidence 2616-2621) and
+  `opengrc:evidence:validate` (assessment run 130): identity-posture passed
+  (`testUsers=0`, `inactiveUsers=0`, `usersTotal=4`), no identity findings
+  remain, and the container-posture stream remains failed on its known
+  host-network containers (`artex-ingress-guard`, `artex-egress-guard-1`).
 
 ## Required controls (baseline)
 
