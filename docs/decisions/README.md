@@ -99,3 +99,4 @@ What gets easier, what gets harder, and what we accept as debt.
 | [0075](0075-openbao-checkout-authorization-and-audit.md) | OpenBao manual checkouts require OpenGRC approval; audit metadata flows back | accepted |
 | [0076](0076-endpoint-management-agent.md) | First-party endpoint management agent; no remote support | accepted |
 | [0077](0077-endpoint-authorization-and-pqc-credentials.md) | Endpoint RBAC/ABAC/PBAC groups and post-quantum credential lifecycle | proposed |
+| [0078](0078-on-prem-ai-first-and-external-boundary.md) | On-prem AI inference first; external providers and external reporting are opt-in | proposed |

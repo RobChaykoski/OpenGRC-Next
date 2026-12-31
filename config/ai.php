@@ -11,7 +11,20 @@ return [
     |
     */
 
-    'provider' => env('AI_PROVIDER', 'openai'),
+    'provider' => env('AI_PROVIDER', 'ollama'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | External providers
+    |--------------------------------------------------------------------------
+    |
+    | Local Ollama is the default and preferred provider. External providers
+    | (OpenAI, DigitalOcean) are disabled unless explicitly enabled after
+    | policy/privacy review. If the local provider fails, the assistant
+    | returns facts only; it never fails over to an external provider.
+    |
+    */
+    'allow_external' => env('AI_ALLOW_EXTERNAL', false),
 
     'model' => env('AI_MODEL'),
 

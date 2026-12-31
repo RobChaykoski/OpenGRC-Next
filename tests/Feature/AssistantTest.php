@@ -15,11 +15,13 @@ use App\Models\CanonicalFramework;
 use App\Models\Control;
 use App\Models\Implementation;
 use App\Models\User;
+use App\Services\Ai\AiService;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Tests\TestCase;
 
 class AssistantTest extends TestCase
@@ -325,10 +327,28 @@ class AssistantTest extends TestCase
         $this->assertSame(0, AssistantProposal::query()->count());
     }
 
+    #[Test]
+    public function external_ai_providers_are_refused_unless_explicitly_enabled(): void
+    {
+        config([
+            'ai.provider' => 'openai',
+            'ai.allow_external' => false,
+            'ai.keys.openai' => 'test-key',
+        ]);
+
+        $service = new AiService;
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('External AI providers are disabled');
+
+        $service->chatCompletion('system', 'user');
+    }
+
     private function configureProvider(): void
     {
         config([
             'ai.provider' => 'openai',
+            'ai.allow_external' => true,
             'ai.keys.openai' => 'test-key',
         ]);
     }

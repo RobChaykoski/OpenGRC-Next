@@ -3,6 +3,16 @@
 The assistant answers a fixed set of read-only questions about the programme. It
 is a catalogue with a narrative layer, not a chatbot and not an agent (ADR 0046).
 
+## On-prem AI first
+
+Local **Ollama** is the default provider (`AI_PROVIDER=ollama`); point
+`OLLAMA_URL` at the internal model service. External providers (OpenAI,
+DigitalOcean) are refused unless `AI_ALLOW_EXTERNAL=true` is explicitly enabled
+after policy/privacy review. If the local provider fails, the assistant returns
+**facts only**; it does not fail over to an external provider. External
+evidence packs and reports are deterministic, fact-based and human-approved; an
+LLM narrative is optional and never the authoritative output. See ADR 0078.
+
 Open **Compliance → Compliance assistant**.
 
 ## What it can answer
