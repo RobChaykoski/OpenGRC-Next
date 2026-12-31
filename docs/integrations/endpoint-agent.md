@@ -5,32 +5,91 @@ software inventory, software/configuration compliance and evidence**. Remote
 support (desktop, terminal, file browser) and ZTNA are out of scope and stay
 separate. See ADR 0076.
 
-## Phase 1 contract (implemented in scaffold)
+## Agent contract
 
 - Binary: `agent/cmd/opengrc-agent` -> `opengrc-agent` (Windows `.exe`).
 - Config JSON:
   - `server_url` (HTTPS; loopback HTTP allowed for tests)
-  - `token` (scoped OpenGRC API token, `evidence.write`; or env `OPENGRC_AGENT_TOKEN`)
+  - `device_credentials_file` (optional; defaults to
+    `device-credentials.json` next to the config file). Stores the device id,
+    pinned hybrid key seeds and the short-lived access token. On Windows the
+    file is protected with current-user DPAPI; on Unix it must be mode `0600`.
+  - `enrollment_token` only for the first `enroll` command (or env
+    `OPENGRC_ENROLLMENT_TOKEN`). It is single-use, bound to client + asset and
+    expires in 15 minutes.
   - `policy_file` and `policy_public_key` (base64 Ed25519; unsigned policy is
     refused unless `allow_unsigned_policy` is explicitly true in a lab). If
     `policy_file` is omitted, the agent fetches the latest signed bundle from
-    `GET /api/v1/agent/policy` with its token.
+    `GET /api/v1/agent/policy` with its device credential.
   - `interval_seconds` (default 3600)
-  - `asset_identifier` (defaults to hostname)
-- Commands: `inventory`, `check`, `once`, `run`, `version`.
-- Evidence POSTs to OpenGRC `POST /api/v1/evidence` with:
+  - `asset_identifier` (defaults to hostname; after enrollment the bound asset
+    from the credentials file wins)
+- Legacy shared `token` / `OPENGRC_AGENT_TOKEN` values are **not accepted** on
+  agent routes. Scoped `evidence.write` Sanctum tokens remain valid for other
+  providers on `POST /api/v1/evidence` (ODE, Wazuh, PatchMon, etc.).
+- Commands: `inventory`, `check`, `enroll`, `once`, `run`, `version`.
+- Evidence POSTs to OpenGRC `POST /api/v1/agent/evidence` with the device
+  credential and:
   - `evidenceType`: `software-inventory`, `endpoint-compliance`, or
-    `endpoint-patch-status`
+    `endpoint-patch-status` only
   - `id`: `endpoint-inventory:<host>`, `endpoint-compliance:<host>`,
     `endpoint-patch-status:<host>`
   - `sha256`: SHA-256 of canonical evidence JSON (sorted keys, unescaped
     slashes/Unicode)
   - `capturedAt`: UTC RFC3339
-  - `assetIdentifier`: hostname
+  - `assetIdentifier`: must match the device's bound asset (or is filled from it)
   - `evidence`: the metadata-only payload below
-- The API token's client ID binds the source name; source names are
+- The device credential's client ID binds the source name; source names are
   `Endpoint software inventory: <client>`, `Endpoint compliance: <client>`,
   `Endpoint patch status: <client>`.
+
+## Device enrollment and credential lifecycle
+
+Implemented per ADR 0077:
+
+1. An operator with `endpoint.device.enroll` capability calls
+   `POST /api/v1/endpoint-devices/enrollment-tokens` with `client_id` and
+   `asset_identifier`. The single-use `ogr_enroll_…` token is shown once;
+   only its HMAC-SHA-256 digest is stored. TTL is 15 minutes (max).
+2. The agent generates an Ed25519 keypair and an ML-DSA-65 keypair locally and
+   calls `POST /api/v1/agent/enroll` with the enrollment token, asset, host/OS
+   metadata, algorithm `hybrid-ed25519-mldsa65-v1` and both public keys.
+   Enrollment atomically consumes the token, revokes any prior active device
+   for that client/asset (`replaced by re-enrollment`), pins the keys and issues
+   the first opaque access token (`ogr_agent_…`, **24 h TTL**).
+3. Access tokens are stored only as keyed HMAC-SHA-256 digests (pepper from
+   `ENDPOINT_AGENT_TOKEN_PEPPER` or `APP_KEY`), are bound to one device and
+   carry only `evidence.write`, `agent.policy.read`, `agent.update.read`,
+   `agent.update.execute`, `agent.update.result` and
+   `agent.credentials.renew`.
+4. Before expiry (the agent renews when less than 6 h remain), the agent calls
+   `POST /api/v1/agent/credentials/challenge` with its current token, receives
+   a one-time 5-minute nonce, signs
+   `opengrc.agent.renew/v1\n<device_id>\n<nonce>` with **both** Ed25519 and
+   ML-DSA-65, and calls `POST /api/v1/agent/credentials/renew`. The server
+   verifies both signatures, consumes the nonce atomically, revokes the old
+   credential and issues a new 24 h token. A stolen bearer token alone cannot
+   renew without the device private keys.
+5. An operator with `endpoint.device.revoke` capability calls
+   `POST /api/v1/endpoint-devices/{device}/revoke` with a reason. The device
+   and all its credentials are revoked immediately and open update jobs for
+   that client/asset are cancelled; re-enrollment requires a fresh one-time
+   token and new device id/keys. `GET /api/v1/endpoint-devices` lists device
+   metadata (no key material or token hashes).
+
+The ML-DSA-65 verifier uses PHP OpenSSL when it supports ML-DSA (3.5+), and
+otherwise the stdlib-only Go helper `agent/cmd/opengrc-pqverify` built into the
+container image. Invalid/unavailable verification fails closed.
+
+### Authorization groups
+
+Base roles remain the coarse gate (ADR 0007). Authentik groups map only through
+the allowlist in `config/endpoint_agent.php` into endpoint capabilities
+(`job_functions` on the user); arbitrary IdP groups never grant access.
+`client_scope` restricts users in `swocts-service-owners` (or any user with an
+explicit scope) to their listed clients. Approval/rejection enforces separation
+of duties: the requester cannot approve their own job, and a viewer cannot use
+write capabilities even if placed in a write group.
 
 ## Evidence payloads
 
@@ -106,9 +165,9 @@ php artisan opengrc:agent:policy:publish /path/to/policy.json \
 ```
 
 `GET /api/v1/agent/policy` returns the latest envelope with an `ETag` and
-`X-OpenGRC-Policy-Version`, using the same scoped `evidence.write` token as
-evidence ingestion. Publish a new version to update agents; agents verify the
-signature with `policy_public_key` before applying it.
+`X-OpenGRC-Policy-Version`. It requires a device credential with the
+`agent.policy.read` ability. Publish a new version to update agents; agents
+verify the signature with `policy_public_key` before applying it.
 
 Supported check types in the scaffold: `software_required`, `software_forbidden`,
 `os_version_min`. Checks use `id`, `type`, optional `name`, `min_version`,
@@ -202,18 +261,23 @@ pretending success. Update identifiers are validated on both server and agent.
 - No arbitrary shell/script execution, no inbound port, no remote support.
 - Fixed, allowlisted OS adapters only; logs and evidence carry no secrets or
   user documents.
-- Policy and update identifiers are structured data; a future update job API
-  must require OpenGRC approval before dispatch.
-- Credentials are stored in the OS keystore or a mode-0600 file; rotation is
-  required. Pilot builds are unsigned; code signing/notarization is a release
-  gate before broad rollout.
+- Policy and update identifiers are structured data; update jobs require
+  OpenGRC approval before dispatch.
+- Credentials are device-bound, opaque 256-bit values with a 24 h TTL, stored
+  as keyed hashes server-side and in DPAPI (Windows) or mode-0600 files
+  (Unix) client-side; no shared long-lived agent token is accepted. Device
+  private keys are Ed25519 + ML-DSA-65; renewal requires both proofs of
+  possession. Compromise/theft uses immediate device revocation. Pilot builds
+  are unsigned; code signing/notarization is a release gate before broad
+  rollout. Hardware-backed keystores (TPM/Secure Enclave) are the production
+  target beyond the DPAPI/mode-0600 pilot storage.
 
 ## Next phases
 
-1. Device-bound hybrid (Ed25519 + ML-DSA-65) credentials with enrollment,
-   proof-of-possession renewal and immediate theft/compromise revocation.
-2. Linux (apt/dnf) and macOS (softwareupdate/brew) update adapters and packages.
-4. Cross-platform CI builds, SBOM, MSI/deb/rpm/pkg packaging and signing.
+1. Linux (apt/dnf) and macOS (softwareupdate/brew) update adapters and packages.
+2. Cross-platform CI builds, SBOM, MSI/deb/rpm/pkg packaging and signing.
+3. Hardware-backed device key storage (TPM/Secure Enclave), code-signing
+   certificates and hybrid TLS verification at the ingress.
 
 See `docs/decisions/0077-endpoint-authorization-and-pqc-credentials.md` for the
 device credential and authorization model.

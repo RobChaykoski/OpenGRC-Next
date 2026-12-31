@@ -4,6 +4,8 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\EndpointUpdateJob;
+use App\Models\User;
+use App\Services\Endpoint\EndpointAuthorization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -12,6 +14,8 @@ use Illuminate\Http\Request;
  */
 class EndpointUpdateJobController extends Controller
 {
+    public function __construct(private readonly EndpointAuthorization $authorization) {}
+
     public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', EndpointUpdateJob::class);
@@ -25,6 +29,17 @@ class EndpointUpdateJobController extends Controller
         }
         if ($request->filled('status')) {
             $query->where('status', (string) $request->query('status'));
+        }
+        $user = $request->user();
+        if ($user instanceof User) {
+            $scope = $this->authorization->scopedClients($user);
+            if ($scope !== null) {
+                if ($scope === []) {
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->whereIn('client_id', $scope);
+                }
+            }
         }
 
         return response()->json(['data' => $query->limit(100)->get()]);
@@ -46,6 +61,18 @@ class EndpointUpdateJobController extends Controller
             'maintenance_before' => ['nullable', 'date', 'after:maintenance_after'],
         ]);
 
+        $user = $request->user();
+        if ($user instanceof User) {
+            $decision = $this->authorization->evaluate($user, 'endpoint.update.request', [
+                'client_id' => trim((string) $validated['client_id']),
+            ]);
+            if (! $decision['allowed']) {
+                $this->authorization->logDenial($user, 'endpoint.update.request', $decision['reason'] ?? 'denied');
+
+                return response()->json(['message' => 'Forbidden.'], 403);
+            }
+        }
+
         $identifiers = array_values(array_unique($validated['identifiers']));
         $problem = $this->identifierProblem($validated['kind'], $identifiers);
         if ($problem !== null) {
@@ -62,7 +89,7 @@ class EndpointUpdateJobController extends Controller
             'reason' => $validated['reason'],
             'maintenance_after' => $validated['maintenance_after'] ?? null,
             'maintenance_before' => $validated['maintenance_before'] ?? null,
-            'requested_by' => $request->user()?->getKey(),
+            'requested_by' => $user?->getKey(),
             'requested_at' => now(),
         ]);
 
@@ -74,11 +101,16 @@ class EndpointUpdateJobController extends Controller
         $this->authorize('update', $job);
         $user = $request->user();
 
-        if ($user === null || ! $user->isAdmin()) {
-            return response()->json(['message' => 'Only an administrator can approve an update job.'], 403);
-        }
-        if ($job->requested_by !== null && (int) $job->requested_by === (int) $user->getKey()) {
-            return response()->json(['message' => 'The requester cannot approve their own update job.'], 403);
+        if ($user instanceof User) {
+            $decision = $this->authorization->evaluate($user, 'endpoint.update.approve', [
+                'client_id' => (string) $job->client_id,
+                'requested_by' => $job->requested_by,
+            ]);
+            if (! $decision['allowed']) {
+                $this->authorization->logDenial($user, 'endpoint.update.approve', $decision['reason'] ?? 'denied');
+
+                return response()->json(['message' => 'Forbidden.'], 403);
+            }
         }
         if ($job->status !== EndpointUpdateJob::STATUS_PENDING_APPROVAL) {
             return response()->json(['message' => 'Only a pending update job can be approved.'], 409);
@@ -86,7 +118,7 @@ class EndpointUpdateJobController extends Controller
 
         $job->forceFill([
             'status' => EndpointUpdateJob::STATUS_APPROVED,
-            'decided_by' => $user->getKey(),
+            'decided_by' => $user?->getKey(),
             'decided_at' => now(),
         ])->save();
 
@@ -98,19 +130,28 @@ class EndpointUpdateJobController extends Controller
         $this->authorize('update', $job);
         $user = $request->user();
 
-        if ($user === null || ! $user->isAdmin()) {
-            return response()->json(['message' => 'Only an administrator can reject an update job.'], 403);
-        }
         $validated = $request->validate([
             'reason' => ['required', 'string', 'max:1000'],
         ]);
+
+        if ($user instanceof User) {
+            $decision = $this->authorization->evaluate($user, 'endpoint.update.reject', [
+                'client_id' => (string) $job->client_id,
+                'requested_by' => $job->requested_by,
+            ]);
+            if (! $decision['allowed']) {
+                $this->authorization->logDenial($user, 'endpoint.update.reject', $decision['reason'] ?? 'denied');
+
+                return response()->json(['message' => 'Forbidden.'], 403);
+            }
+        }
         if ($job->status !== EndpointUpdateJob::STATUS_PENDING_APPROVAL) {
             return response()->json(['message' => 'Only a pending update job can be rejected.'], 409);
         }
 
         $job->forceFill([
             'status' => EndpointUpdateJob::STATUS_REJECTED,
-            'decided_by' => $user->getKey(),
+            'decided_by' => $user?->getKey(),
             'decided_at' => now(),
             'decision_note' => $validated['reason'],
         ])->save();

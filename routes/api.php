@@ -13,6 +13,9 @@ use App\Http\Controllers\API\ControlController;
 use App\Http\Controllers\API\DataRequestController;
 use App\Http\Controllers\API\DataRequestResponseController;
 use App\Http\Controllers\API\EndpointAgentController;
+use App\Http\Controllers\API\EndpointAgentEnrollmentController;
+use App\Http\Controllers\API\EndpointCredentialController;
+use App\Http\Controllers\API\EndpointDeviceController;
 use App\Http\Controllers\API\EndpointUpdateJobController;
 use App\Http\Controllers\API\EvidenceIngestionController;
 use App\Http\Controllers\API\EvidenceStreamController;
@@ -28,6 +31,7 @@ use App\Http\Controllers\API\UserController;
 use App\Http\Controllers\API\VendorController;
 use App\Http\Middleware\EnsureAccessDecisionScope;
 use App\Http\Middleware\EnsureAssetPostureScope;
+use App\Http\Middleware\EnsureEndpointAgentCredential;
 use App\Http\Middleware\EnsureEvidenceWriteScope;
 use App\Http\Middleware\EnsureOpenBaoAuditScope;
 use Illuminate\Http\Request;
@@ -51,6 +55,43 @@ Route::get('/health', fn () => response()->json([
 
 Route::middleware(['auth:sanctum', 'access.rules'])->get('/user', function (Request $request) {
     return $request->user();
+});
+
+// First-party endpoint agent: enrollment uses a one-time token, then every
+// route authenticates a device-bound, expiring, revocable credential with
+// proof-of-possession renewal (ADR 0077). Browser sessions are not accepted.
+Route::post('/v1/agent/enroll', [EndpointAgentEnrollmentController::class, 'enroll'])
+    ->middleware('throttle:10,1')
+    ->name('agent.enroll');
+
+Route::middleware(EnsureEndpointAgentCredential::class.':agent.credentials.renew')->group(function (): void {
+    Route::post('/v1/agent/credentials/challenge', [EndpointCredentialController::class, 'challenge'])
+        ->name('agent.credentials.challenge');
+    Route::post('/v1/agent/credentials/renew', [EndpointCredentialController::class, 'renew'])
+        ->name('agent.credentials.renew');
+});
+
+Route::middleware(EnsureEndpointAgentCredential::class.':evidence.write')->group(function (): void {
+    Route::post('/v1/agent/evidence', [EvidenceIngestionController::class, 'store'])
+        ->name('agent.evidence.store');
+});
+
+Route::middleware(EnsureEndpointAgentCredential::class.':agent.policy.read')->group(function (): void {
+    Route::get('/v1/agent/policy', [EndpointAgentController::class, 'policy'])
+        ->name('agent.policy.show');
+});
+
+Route::middleware(EnsureEndpointAgentCredential::class.':agent.update.read')->group(function (): void {
+    Route::get('/v1/agent/update-jobs', [AgentUpdateJobController::class, 'index'])
+        ->name('agent.update-jobs.index');
+});
+Route::middleware(EnsureEndpointAgentCredential::class.':agent.update.execute')->group(function (): void {
+    Route::post('/v1/agent/update-jobs/{job}/claim', [AgentUpdateJobController::class, 'claim'])
+        ->name('agent.update-jobs.claim');
+});
+Route::middleware(EnsureEndpointAgentCredential::class.':agent.update.result')->group(function (): void {
+    Route::post('/v1/agent/update-jobs/{job}/result', [AgentUpdateJobController::class, 'result'])
+        ->name('agent.update-jobs.result');
 });
 
 Route::middleware(['auth:sanctum', 'access.rules'])->group(function () {
@@ -78,12 +119,16 @@ Route::middleware(['auth:sanctum', 'access.rules'])->group(function () {
     Route::post('/v1/evidence', [EvidenceIngestionController::class, 'store'])
         ->middleware(EnsureEvidenceWriteScope::class);
 
-    // Latest signed endpoint management policy bundle for agent polling.
-    Route::get('/v1/agent/policy', [EndpointAgentController::class, 'policy'])
-        ->middleware(EnsureEvidenceWriteScope::class)
-        ->name('agent.policy.show');
+    // Operator endpoints for device enrollment tokens, inventory and device
+    // revocation (ADR 0077). Agent-facing routes use device credentials below.
+    Route::get('/v1/endpoint-devices', [EndpointDeviceController::class, 'index'])
+        ->name('endpoint-devices.index');
+    Route::post('/v1/endpoint-devices/enrollment-tokens', [EndpointDeviceController::class, 'storeEnrollmentToken'])
+        ->name('endpoint-devices.enrollment-tokens.store');
+    Route::post('/v1/endpoint-devices/{device}/revoke', [EndpointDeviceController::class, 'revoke'])
+        ->name('endpoint-devices.revoke');
 
-    // Structured endpoint update jobs: operators request, a different admin
+    // Structured endpoint update jobs: operators request, a different approver
     // approves; agents claim approved in-window jobs and report metadata only.
     Route::get('/v1/endpoint-update-jobs', [EndpointUpdateJobController::class, 'index'])
         ->name('endpoint-update-jobs.index');
@@ -93,14 +138,6 @@ Route::middleware(['auth:sanctum', 'access.rules'])->group(function () {
         ->name('endpoint-update-jobs.approve');
     Route::post('/v1/endpoint-update-jobs/{job}/reject', [EndpointUpdateJobController::class, 'reject'])
         ->name('endpoint-update-jobs.reject');
-    Route::middleware(EnsureEvidenceWriteScope::class)->group(function (): void {
-        Route::get('/v1/agent/update-jobs', [AgentUpdateJobController::class, 'index'])
-            ->name('agent.update-jobs.index');
-        Route::post('/v1/agent/update-jobs/{job}/claim', [AgentUpdateJobController::class, 'claim'])
-            ->name('agent.update-jobs.claim');
-        Route::post('/v1/agent/update-jobs/{job}/result', [AgentUpdateJobController::class, 'result'])
-            ->name('agent.update-jobs.result');
-    });
 
     // Time-sensitive evidence pushed by a signed producer (ADR 0054). Off by
     // default; enabling it is a deliberate configuration change.

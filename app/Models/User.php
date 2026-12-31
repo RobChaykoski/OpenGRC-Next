@@ -75,6 +75,8 @@ class User extends Authenticatable implements Commenter, FilamentUser
         'last_activity' => 'datetime',
         'password' => 'hashed',
         'role' => UserRole::class,
+        'job_functions' => 'array',
+        'client_scope' => 'array',
     ];
 
     protected static function booted(): void

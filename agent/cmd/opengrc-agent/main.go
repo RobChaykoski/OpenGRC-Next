@@ -30,6 +30,8 @@ func main() {
 		runLocal(args, "inventory")
 	case "check":
 		runLocal(args, "check")
+	case "enroll":
+		runEnroll(args)
 	case "once":
 		runOnce(args, false)
 	case "run":
@@ -41,7 +43,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: opengrc-agent <inventory|check|once|run|version> [--config path]")
+	fmt.Fprintln(os.Stderr, "usage: opengrc-agent <inventory|check|enroll|once|run|version> [--config path]")
 }
 
 func defaultConfig() string {
@@ -87,6 +89,21 @@ func runLocal(args []string, mode string) {
 	fmt.Println(string(output))
 }
 
+func runEnroll(args []string) {
+	path, _ := parseConfig(args)
+	cfg, err := agent.LoadConfig(path)
+	if err != nil {
+		fatal(err)
+	}
+	ctx := context.Background()
+	creds, credPath, err := agent.Enroll(ctx, cfg)
+	if err != nil {
+		fatal(err)
+	}
+	fmt.Printf("enrolled device_id=%d client_id=%s asset=%s alg=%s expires_at=%s credentials=%s\n",
+		creds.DeviceID, creds.ClientID, creds.AssetIdentifier, creds.Alg, creds.ExpiresAt, credPath)
+}
+
 func runOnce(args []string, loop bool) {
 	path, _ := parseConfig(args)
 	cfg, err := agent.LoadConfig(path)
@@ -97,6 +114,9 @@ func runOnce(args []string, loop bool) {
 		fatal(err)
 	}
 	ctx := context.Background()
+	if err := agent.EnsureCredentialFresh(ctx, &cfg); err != nil {
+		fatal(err)
+	}
 	result, err := agent.RunOnce(ctx, cfg, agent.RunOptions{Push: true, Policy: true, Updates: true})
 	if err != nil {
 		fatal(err)
@@ -120,6 +140,9 @@ func runLoop(args []string) {
 	defer ticker.Stop()
 
 	for {
+		if err := agent.EnsureCredentialFresh(ctx, &cfg); err != nil {
+			fmt.Fprintf(os.Stderr, "credential renewal error: %v\n", err)
+		}
 		result, err := agent.RunOnce(ctx, cfg, agent.RunOptions{Push: true, Policy: true, Updates: true})
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "run error: %v\n", err)

@@ -1,3 +1,11 @@
+# Build the stdlib-only ML-DSA-65 verifier used when the runtime OpenSSL is
+# older than 3.5 (Ubuntu 24.04 ships OpenSSL 3.0).
+FROM golang:1.27 AS pqverify
+WORKDIR /src/agent
+COPY agent/go.mod ./
+COPY agent/cmd/opengrc-pqverify ./cmd/opengrc-pqverify
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/opengrc-pqverify ./cmd/opengrc-pqverify
+
 FROM ubuntu:24.04
 
 # Prevent interactive prompts during package installation
@@ -235,6 +243,7 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=5 \
 # Copy and set up entrypoint script
 COPY docker/healthcheck.sh /usr/local/bin/opengrc-healthcheck
 COPY docker-entrypoint.sh /var/www/html/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/opengrc-healthcheck /var/www/html/docker-entrypoint.sh
+COPY --from=pqverify /out/opengrc-pqverify /usr/local/bin/opengrc-pqverify
+RUN chmod +x /usr/local/bin/opengrc-healthcheck /var/www/html/docker-entrypoint.sh /usr/local/bin/opengrc-pqverify
 
 ENTRYPOINT ["/var/www/html/docker-entrypoint.sh"]

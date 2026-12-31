@@ -7,6 +7,7 @@ use App\Models\EndpointUpdateJob;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Agent-facing structured update job delivery and result reporting.
@@ -23,6 +24,14 @@ class AgentUpdateJobController extends Controller
         ]);
         $clientId = $this->clientId($request);
         $asset = strtolower(trim($validated['asset_identifier']));
+        if ($clientId === '' || $asset !== $this->agentAsset($request)) {
+            Log::warning('Endpoint update job access denied', [
+                'device_id' => $this->agentContext($request)['device_id'] ?? null,
+                'operation' => 'index',
+            ]);
+
+            return response()->json(['message' => 'Update job was not found for this agent.'], 404);
+        }
         $now = Carbon::now();
 
         $jobs = EndpointUpdateJob::query()
@@ -114,13 +123,32 @@ class AgentUpdateJobController extends Controller
 
     private function clientId(Request $request): string
     {
-        return (string) $request->user()?->currentAccessToken()?->client_id;
+        return trim((string) ($this->agentContext($request)['client_id'] ?? ''));
+    }
+
+    private function agentAsset(Request $request): string
+    {
+        return strtolower(trim((string) ($this->agentContext($request)['asset_identifier'] ?? '')));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function agentContext(Request $request): array
+    {
+        $context = $request->attributes->get('endpoint_agent');
+
+        return is_array($context) ? $context : [];
     }
 
     private function matches(Request $request, EndpointUpdateJob $job, string $assetIdentifier): bool
     {
-        return $job->client_id === $this->clientId($request)
-            && $job->asset_identifier === strtolower(trim($assetIdentifier));
+        $asset = strtolower(trim($assetIdentifier));
+
+        return $this->clientId($request) !== ''
+            && $this->clientId($request) === $job->client_id
+            && $asset === $this->agentAsset($request)
+            && $job->asset_identifier === $asset;
     }
 
     /**

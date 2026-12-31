@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Endpoint\EndpointAuthorization;
 use Auth;
 use Illuminate\Support\Facades\Log;
+use Laravel\Socialite\AbstractUser;
 use Laravel\Socialite\Facades\Socialite;
 use Str;
 
@@ -43,6 +45,21 @@ class AuthController extends Controller
                 'password_reset_required' => false,
                 'role' => UserRole::fromLegacy(setting("auth.{$provider}.role")),
             ]);
+        }
+
+        // Authentik groups map only through the endpoint allowlist; unknown
+        // groups are ignored and never become capabilities directly.
+        if ($provider === 'authentik' && $socialiteUser instanceof AbstractUser) {
+            $raw = $socialiteUser->getRaw();
+            if (is_array($raw) && array_key_exists('groups', $raw)) {
+                $groups = is_array($raw['groups'])
+                    ? $raw['groups']
+                    : (is_string($raw['groups']) ? explode(',', $raw['groups']) : []);
+                $mapped = app(EndpointAuthorization::class)->mapGroups($groups);
+                if ($user->job_functions !== $mapped) {
+                    $user->forceFill(['job_functions' => $mapped])->save();
+                }
+            }
         }
 
         // Log the user in

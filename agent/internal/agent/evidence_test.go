@@ -40,7 +40,7 @@ func TestEvidenceClientPush(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Push error: %v", err)
 	}
-	if status != http.StatusCreated || gotAuth != "Bearer test-token" || gotPath != "/api/v1/evidence" {
+	if status != http.StatusCreated || gotAuth != "Bearer test-token" || gotPath != "/api/v1/agent/evidence" {
 		t.Fatalf("unexpected request status=%d auth=%q path=%q", status, gotAuth, gotPath)
 	}
 	_, wantDigest, _ := Digest(payload)

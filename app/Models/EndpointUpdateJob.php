@@ -50,6 +50,8 @@ class EndpointUpdateJob extends Model
 
     public const STATUS_FAILED = 'failed';
 
+    public const STATUS_CANCELLED = 'cancelled';
+
     public const STRINGABLE_KINDS = ['windows_update', 'winget'];
 
     protected $fillable = [

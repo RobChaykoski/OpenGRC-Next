@@ -8,11 +8,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\EnrollsEndpointDevice;
 use Tests\TestCase;
 
 class EndpointUpdateJobTest extends TestCase
 {
-    use RefreshDatabase;
+    use EnrollsEndpointDevice, RefreshDatabase;
 
     #[Test]
     public function an_editor_can_request_an_update_job_and_a_different_admin_can_approve_it(): void
@@ -178,14 +179,19 @@ class EndpointUpdateJobTest extends TestCase
     }
 
     #[Test]
-    public function agent_jobs_require_a_scoped_client_token(): void
+    public function agent_jobs_require_a_device_credential_and_scope(): void
     {
         $this->getJson('/api/v1/agent/update-jobs?asset_identifier=test-laptop')->assertUnauthorized();
 
-        $unscoped = User::factory()->create()->createToken('agent', []);
-        $unscoped->accessToken->forceFill(['client_id' => 'endpoint-test'])->save();
+        $legacy = User::factory()->create()->createToken('agent', ['evidence.write']);
+        $legacy->accessToken->forceFill(['client_id' => 'endpoint-test'])->save();
 
-        $this->withToken($unscoped->plainTextToken)
+        $this->withToken($legacy->plainTextToken)
+            ->getJson('/api/v1/agent/update-jobs?asset_identifier=test-laptop')
+            ->assertUnauthorized();
+
+        $withoutScope = $this->enrollTestDevice('endpoint-test', 'test-laptop', abilities: ['evidence.write'])['token'];
+        $this->withToken($withoutScope)
             ->getJson('/api/v1/agent/update-jobs?asset_identifier=test-laptop')
             ->assertForbidden();
     }
@@ -225,9 +231,6 @@ class EndpointUpdateJobTest extends TestCase
 
     private function agentToken(): string
     {
-        $new = User::factory()->create()->createToken('endpoint-agent', ['evidence.write']);
-        $new->accessToken->forceFill(['client_id' => 'endpoint-test'])->save();
-
-        return $new->plainTextToken;
+        return $this->enrollTestDevice('endpoint-test', 'test-laptop')['token'];
     }
 }

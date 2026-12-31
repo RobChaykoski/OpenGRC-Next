@@ -54,7 +54,7 @@ func (c *EvidenceClient) Push(ctx context.Context, evidenceType, id, assetIdenti
 		return 0, err
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+"/api/v1/evidence", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+"/api/v1/agent/evidence", bytes.NewReader(body))
 	if err != nil {
 		return 0, err
 	}

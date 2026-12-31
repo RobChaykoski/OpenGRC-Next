@@ -844,6 +844,14 @@
         {
             "name": "2026_12_30_120000_create_endpoint_update_jobs_table",
             "sha256": "70387495ce6cb19d2ff168da27fc2d4e7e7ad23053eb52ae0d6f071310c710dc"
+        },
+        {
+            "name": "2026_12_31_000000_add_endpoint_job_functions_to_users",
+            "sha256": "374ea6749aa4c85af882495cad5266f2351c180350b0873007e19f23a2094801"
+        },
+        {
+            "name": "2026_12_31_010000_create_endpoint_device_credential_tables",
+            "sha256": "43e289784430a4857ae69ffc006d1f61fad53cb9f3ebbbbab1402ae637fe1496"
         }
     ]
 }

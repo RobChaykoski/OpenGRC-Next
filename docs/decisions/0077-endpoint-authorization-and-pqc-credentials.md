@@ -1,6 +1,6 @@
 # 0077 - Endpoint authorization model and post-quantum credential lifecycle
 
-Status: proposed
+Status: accepted (implemented 31 December 2026)
 Date: 2026-12-31
 
 ## Context
@@ -213,3 +213,22 @@ Theft/compromise:
 - Canadian Centre for Cyber Security, ITSP.10.033 (31 March 2026)
 - `docs/grc/access-governance.md`, ADR 0049 (access governance), ADR 0005
   (security defaults), ADR 0076 (endpoint management agent)
+
+## Implementation notes (31 December 2026)
+
+- Schema: `endpoint_devices`, `endpoint_enrollment_tokens`,
+  `endpoint_agent_credentials`, `endpoint_agent_nonces`, plus
+  `users.job_functions` and `users.client_scope`.
+- Agent routes require device credentials; shared Sanctum agent tokens are
+  rejected. Enrollment/renewal/revoke and device listing endpoints implement
+  the lifecycle above (24 h access TTL, 15 min single-use enrollment token,
+  5 min single-use renewal nonce, atomic rotation and job cancellation).
+- Hybrid signatures are Ed25519 + ML-DSA-65. PHP OpenSSL 3.5+ verifies
+  natively; the container image builds `agent/cmd/opengrc-pqverify` from Go
+  1.27 stdlib for OpenSSL 3.0, and verification fails closed if neither path
+  is available.
+- Group allowlist, capability bundles, client scope and separation of duties
+  live in `config/endpoint_agent.php` and `EndpointAuthorization`.
+- Remaining production hardening: hardware-backed device keystores
+  (TPM/Secure Enclave), fresh-MFA assertion for privileged approvals,
+  code-signing certificates, and hybrid TLS verification at the ingress.

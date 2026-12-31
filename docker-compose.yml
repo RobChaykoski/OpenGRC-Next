@@ -109,6 +109,17 @@ services:
       HOMEPAGE_PORTAL_URL: ${HOMEPAGE_PORTAL_URL:-https://homepage.swocts.com}
       HOMEPAGE_API_TOKEN: ${HOMEPAGE_API_TOKEN:-}
 
+      # On-prem AI is the default; external providers stay disabled unless
+      # explicitly enabled after policy/privacy review (ADR 0078).
+      AI_PROVIDER: ${AI_PROVIDER:-ollama}
+      AI_ALLOW_EXTERNAL: ${AI_ALLOW_EXTERNAL:-false}
+      AI_MODEL: ${AI_MODEL:-}
+      OLLAMA_URL: ${OLLAMA_URL:-http://localhost:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5-coder:7b}
+
+      # Endpoint agent credential pepper; leave blank to derive from APP_KEY.
+      ENDPOINT_AGENT_TOKEN_PEPPER: ${ENDPOINT_AGENT_TOKEN_PEPPER:-}
+
       CACHE_DRIVER: file
       SESSION_DRIVER: file
       SESSION_ENCRYPT: "true"
@@ -188,6 +199,17 @@ services:
       HOMEPAGE_API_URL: ${HOMEPAGE_API_URL:-}
       HOMEPAGE_PORTAL_URL: ${HOMEPAGE_PORTAL_URL:-https://homepage.swocts.com}
       HOMEPAGE_API_TOKEN: ${HOMEPAGE_API_TOKEN:-}
+
+      # On-prem AI is the default; external providers stay disabled unless
+      # explicitly enabled after policy/privacy review (ADR 0078).
+      AI_PROVIDER: ${AI_PROVIDER:-ollama}
+      AI_ALLOW_EXTERNAL: ${AI_ALLOW_EXTERNAL:-false}
+      AI_MODEL: ${AI_MODEL:-}
+      OLLAMA_URL: ${OLLAMA_URL:-http://localhost:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5-coder:7b}
+
+      # Endpoint agent credential pepper; leave blank to derive from APP_KEY.
+      ENDPOINT_AGENT_TOKEN_PEPPER: ${ENDPOINT_AGENT_TOKEN_PEPPER:-}
 
       CACHE_DRIVER: file
       SESSION_DRIVER: file

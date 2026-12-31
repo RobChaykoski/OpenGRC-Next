@@ -4832,6 +4832,234 @@
             "nullable": false
         }
     ],
+    "endpoint_agent_credentials": [
+        {
+            "name": "abilities",
+            "type": "text",
+            "nullable": false
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "endpoint_device_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "expires_at",
+            "type": "datetime",
+            "nullable": false
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "last_used_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "revoked_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "rotated_from_id",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "token_hash",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
+    "endpoint_agent_nonces": [
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "endpoint_agent_credential_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "endpoint_device_id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "expires_at",
+            "type": "datetime",
+            "nullable": false
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "nonce_hash",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "used_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
+    "endpoint_devices": [
+        {
+            "name": "alg",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "arch",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "asset_identifier",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "client_id",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "ed25519_public_key",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "enrolled_at",
+            "type": "datetime",
+            "nullable": false
+        },
+        {
+            "name": "hostname",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "last_seen_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "mldsa65_public_key",
+            "type": "text",
+            "nullable": false
+        },
+        {
+            "name": "os",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "os_version",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "revoke_reason",
+            "type": "varchar",
+            "nullable": true
+        },
+        {
+            "name": "revoked_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "status",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
+    "endpoint_enrollment_tokens": [
+        {
+            "name": "asset_identifier",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "client_id",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "created_by",
+            "type": "integer",
+            "nullable": true
+        },
+        {
+            "name": "expires_at",
+            "type": "datetime",
+            "nullable": false
+        },
+        {
+            "name": "id",
+            "type": "integer",
+            "nullable": false
+        },
+        {
+            "name": "token_hash",
+            "type": "varchar",
+            "nullable": false
+        },
+        {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
+            "name": "used_at",
+            "type": "datetime",
+            "nullable": true
+        }
+    ],
     "endpoint_policy_bundles": [
         {
             "name": "created_at",
@@ -10305,6 +10533,11 @@
     ],
     "users": [
         {
+            "name": "client_scope",
+            "type": "text",
+            "nullable": true
+        },
+        {
             "name": "created_at",
             "type": "datetime",
             "nullable": true
@@ -10328,6 +10561,11 @@
             "name": "id",
             "type": "integer",
             "nullable": false
+        },
+        {
+            "name": "job_functions",
+            "type": "text",
+            "nullable": true
         },
         {
             "name": "last_activity",

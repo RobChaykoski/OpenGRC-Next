@@ -11,13 +11,17 @@ import (
 )
 
 type Config struct {
-	ServerURL           string `json:"server_url"`
-	Token               string `json:"token,omitempty"`
-	PolicyFile          string `json:"policy_file,omitempty"`
-	PolicyPublicKey     string `json:"policy_public_key,omitempty"`
-	AllowUnsignedPolicy bool   `json:"allow_unsigned_policy,omitempty"`
-	IntervalSeconds     int    `json:"interval_seconds,omitempty"`
-	AssetIdentifier     string `json:"asset_identifier,omitempty"`
+	ServerURL             string             `json:"server_url"`
+	Token                 string             `json:"token,omitempty"`
+	DeviceCredentialsFile string             `json:"device_credentials_file,omitempty"`
+	EnrollmentToken       string             `json:"enrollment_token,omitempty"`
+	PolicyFile            string             `json:"policy_file,omitempty"`
+	PolicyPublicKey       string             `json:"policy_public_key,omitempty"`
+	AllowUnsignedPolicy   bool               `json:"allow_unsigned_policy,omitempty"`
+	IntervalSeconds       int                `json:"interval_seconds,omitempty"`
+	AssetIdentifier       string             `json:"asset_identifier,omitempty"`
+	SourcePath            string             `json:"-"`
+	DeviceCredentials     *DeviceCredentials `json:"-"`
 }
 
 func LoadConfig(path string) (Config, error) {
@@ -43,14 +47,34 @@ func LoadConfig(path string) (Config, error) {
 	if envToken := strings.TrimSpace(os.Getenv("OPENGRC_AGENT_TOKEN")); envToken != "" {
 		cfg.Token = envToken
 	}
+	if envEnrollment := strings.TrimSpace(os.Getenv("OPENGRC_ENROLLMENT_TOKEN")); envEnrollment != "" {
+		cfg.EnrollmentToken = envEnrollment
+	}
+	if envCredentials := strings.TrimSpace(os.Getenv("OPENGRC_AGENT_CREDENTIALS")); envCredentials != "" {
+		cfg.DeviceCredentialsFile = envCredentials
+	}
+	cfg.SourcePath = path
 	cfg.ServerURL = strings.TrimRight(strings.TrimSpace(cfg.ServerURL), "/")
 	cfg.Token = strings.TrimSpace(cfg.Token)
+	cfg.EnrollmentToken = strings.TrimSpace(cfg.EnrollmentToken)
 	if cfg.IntervalSeconds <= 0 {
 		cfg.IntervalSeconds = 3600
 	}
 	if cfg.AssetIdentifier == "" {
 		hostname, _ := os.Hostname()
 		cfg.AssetIdentifier = hostname
+	}
+	credentialPath := cfg.CredentialsPath()
+	if info, err := os.Stat(credentialPath); err == nil && !info.IsDir() {
+		creds, err := LoadDeviceCredentials(credentialPath)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.DeviceCredentials = &creds
+		cfg.Token = creds.Token
+		if creds.AssetIdentifier != "" {
+			cfg.AssetIdentifier = creds.AssetIdentifier
+		}
 	}
 	return cfg, nil
 }

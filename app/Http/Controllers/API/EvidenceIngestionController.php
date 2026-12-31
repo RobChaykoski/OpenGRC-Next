@@ -63,9 +63,23 @@ class EvidenceIngestionController extends Controller
         'detection-event',
     ];
 
+    public const AGENT_EVIDENCE_TYPES = [
+        'software-inventory',
+        'endpoint-compliance',
+        'endpoint-patch-status',
+    ];
+
     public function store(Request $request, EvidenceIngestor $ingestor): JsonResponse
     {
-        $clientId = (string) $request->user()->currentAccessToken()->client_id;
+        $agent = $request->attributes->get('endpoint_agent');
+        $isAgent = is_array($agent);
+        $clientId = $isAgent
+            ? trim((string) ($agent['client_id'] ?? ''))
+            : (string) $request->user()?->currentAccessToken()?->client_id;
+
+        if ($clientId === '') {
+            return response()->json(['message' => 'The token is not bound to a client.'], 403);
+        }
 
         $validated = $request->validate([
             'id' => ['required', 'string', 'max:191'],
@@ -78,6 +92,18 @@ class EvidenceIngestionController extends Controller
         ]);
 
         $evidenceType = $validated['evidenceType'] ?? 'data-discovery';
+
+        if ($isAgent) {
+            $agentAsset = strtolower(trim((string) ($agent['asset_identifier'] ?? '')));
+            $providedAsset = strtolower(trim((string) ($validated['assetIdentifier'] ?? '')));
+            if ($agentAsset === '' || ($providedAsset !== '' && $providedAsset !== $agentAsset)) {
+                return response()->json(['message' => 'The evidence asset is outside the device binding.'], 403);
+            }
+            if (! in_array($evidenceType, self::AGENT_EVIDENCE_TYPES, true)) {
+                return response()->json(['message' => 'This evidence type is not allowed for endpoint agents.'], 403);
+            }
+            $validated['assetIdentifier'] = $agentAsset;
+        }
 
         $canonical = $this->canonical($validated['evidence']);
         $digest = hash('sha256', $canonical);
