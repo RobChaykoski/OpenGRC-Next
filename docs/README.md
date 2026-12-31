@@ -22,6 +22,7 @@ architecture, integrations, and the decisions behind them.
 | [operations/command-centre.md](operations/command-centre.md) | Command centre dashboard, service health probes, zero-trust assurance, DLP signals, RBAC/ABAC/PBAC separation of duties and OpenMetadata consolidation |
 | [operations/octelium-ztna.md](operations/octelium-ztna.md) | Octelium ZTNA verification: cluster, OIDC, services, policies and gaps |
 | [operations/dns-review.md](operations/dns-review.md) | Internal/external DNS review: split horizon, active records and cleanup candidates |
+| [operations/candidate-tools-review.md](operations/candidate-tools-review.md) | Licence and fit review of proposed open-source tools (OpenDRP, Beacon, OpenObserve, CISO Assistant, Evidence, OpenLLMetry, Kestra) |
 | [../DEVELOPMENT.md](../DEVELOPMENT.md) | Local development setup, including Windows |
 
 ## Architecture and decisions

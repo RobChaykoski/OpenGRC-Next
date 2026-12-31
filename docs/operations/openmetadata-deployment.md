@@ -241,8 +241,8 @@ needed.
 
 OpenCyberRange exports a publication-safe bundle for OpenMetadata at
 `OpenCyberRange/opencyberrange-next/docs/_project_overview/openmetadata/`
-(release 5.65.102, 312 labs, 20 tracks, 768 glossary terms, 128 data-dictionary
-tables / 587 columns). The loader and runbook are in
+(release 5.65.103, 312 labs, 20 tracks, 768 source glossary terms, 128
+data-dictionary tables / 587 columns). The loader and runbook are in
 [openmetadata-ocr-metadata/](openmetadata-ocr-metadata/README.md).
 
 When loaded, OpenMetadata has service `OpenCyberRange` (CustomDatabase),
