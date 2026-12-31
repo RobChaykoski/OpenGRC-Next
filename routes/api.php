@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\API\AccessDecisionController;
+use App\Http\Controllers\API\AgentUpdateJobController;
 use App\Http\Controllers\API\ApplicationController;
 use App\Http\Controllers\API\AssetController;
 use App\Http\Controllers\API\AssetPostureController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\API\ControlController;
 use App\Http\Controllers\API\DataRequestController;
 use App\Http\Controllers\API\DataRequestResponseController;
 use App\Http\Controllers\API\EndpointAgentController;
+use App\Http\Controllers\API\EndpointUpdateJobController;
 use App\Http\Controllers\API\EvidenceIngestionController;
 use App\Http\Controllers\API\EvidenceStreamController;
 use App\Http\Controllers\API\FileAttachmentController;
@@ -80,6 +82,25 @@ Route::middleware(['auth:sanctum', 'access.rules'])->group(function () {
     Route::get('/v1/agent/policy', [EndpointAgentController::class, 'policy'])
         ->middleware(EnsureEvidenceWriteScope::class)
         ->name('agent.policy.show');
+
+    // Structured endpoint update jobs: operators request, a different admin
+    // approves; agents claim approved in-window jobs and report metadata only.
+    Route::get('/v1/endpoint-update-jobs', [EndpointUpdateJobController::class, 'index'])
+        ->name('endpoint-update-jobs.index');
+    Route::post('/v1/endpoint-update-jobs', [EndpointUpdateJobController::class, 'store'])
+        ->name('endpoint-update-jobs.store');
+    Route::post('/v1/endpoint-update-jobs/{job}/approve', [EndpointUpdateJobController::class, 'approve'])
+        ->name('endpoint-update-jobs.approve');
+    Route::post('/v1/endpoint-update-jobs/{job}/reject', [EndpointUpdateJobController::class, 'reject'])
+        ->name('endpoint-update-jobs.reject');
+    Route::middleware(EnsureEvidenceWriteScope::class)->group(function (): void {
+        Route::get('/v1/agent/update-jobs', [AgentUpdateJobController::class, 'index'])
+            ->name('agent.update-jobs.index');
+        Route::post('/v1/agent/update-jobs/{job}/claim', [AgentUpdateJobController::class, 'claim'])
+            ->name('agent.update-jobs.claim');
+        Route::post('/v1/agent/update-jobs/{job}/result', [AgentUpdateJobController::class, 'result'])
+            ->name('agent.update-jobs.result');
+    });
 
     // Time-sensitive evidence pushed by a signed producer (ADR 0054). Off by
     // default; enabling it is a deliberate configuration change.

@@ -32,15 +32,15 @@ class AiService
     {
         $settingProvider = setting('ai.provider');
         if ($settingProvider) {
-            return AiProvider::tryFrom($settingProvider) ?? AiProvider::OpenAI;
+            return AiProvider::tryFrom($settingProvider) ?? AiProvider::Ollama;
         }
 
         $configProvider = config('ai.provider');
         if ($configProvider) {
-            return AiProvider::tryFrom($configProvider) ?? AiProvider::OpenAI;
+            return AiProvider::tryFrom($configProvider) ?? AiProvider::Ollama;
         }
 
-        return AiProvider::OpenAI;
+        return AiProvider::Ollama;
     }
 
     protected function resolveModel(): string
@@ -136,6 +136,10 @@ class AiService
             throw new RuntimeException('AI provider is not configured. Please set an API key.');
         }
 
+        if ($this->provider !== AiProvider::Ollama && ! (bool) config('ai.allow_external', false)) {
+            throw new RuntimeException('External AI providers are disabled. Use the local Ollama provider or enable AI_ALLOW_EXTERNAL after approval.');
+        }
+
         // Hard boundary: HR, special-category, and credential content must never
         // leave the application through an AI provider.
         app(DlpService::class)->assertSafeForAi($systemPrompt."\n".$userPrompt);
@@ -155,7 +159,7 @@ class AiService
         ];
 
         if ($this->provider === AiProvider::OpenAI) {
-            $payload['store'] = true;
+            $payload['store'] = false;
         }
 
         $headers = ['Content-Type' => 'application/json'];
