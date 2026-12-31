@@ -856,6 +856,10 @@
         {
             "name": "2026_12_31_020000_add_mfa_verified_at_to_users",
             "sha256": "c9710104b17cc9ca630ee2c330848d4988cc6579ce6753c157a526e04a062b6d"
+        },
+        {
+            "name": "2026_12_31_030000_add_ransomware_posture_validation_rule",
+            "sha256": "2e0b82dd6b0348c9aea635fcd68d8dd9b25e52a0a870d60b98dc737fe570a317"
         }
     ]
 }

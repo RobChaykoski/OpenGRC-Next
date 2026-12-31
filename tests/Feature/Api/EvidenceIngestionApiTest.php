@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\Control;
 use App\Models\EvidenceRecord;
 use App\Models\User;
+use App\Services\Evidence\ValidationRuleEvaluator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -66,6 +67,99 @@ class EvidenceIngestionApiTest extends TestCase
             'status' => 'unknown',
         ]);
         $this->assertDatabaseHas('evidence_sources', ['name' => 'Detection: acme']);
+    }
+
+    #[Test]
+    public function it_accepts_ransomware_posture_evidence_and_evaluates_its_rule(): void
+    {
+        $control = Control::factory()->create(['code' => 'SI-4']);
+        $evidence = [
+            'schema' => 'opengrc.ransomware-posture/v1',
+            'canary' => [
+                'filesConfigured' => 3,
+                'filesIntact' => 3,
+                'filesMissing' => 0,
+                'filesModified' => 0,
+                'fimRealtime' => true,
+                'lastTriggeredAt' => null,
+            ],
+            'sensors' => [
+                'agentsTotal' => 12,
+                'agentsActive' => 11,
+                'agentsDisconnected' => 1,
+                'activeCoveragePercent' => 91.7,
+            ],
+            'opnsense' => [
+                'agentActive' => true,
+                'lastSeenAt' => '2026-12-31T19:55:00Z',
+            ],
+            'capturedAt' => '2026-12-31T20:00:00Z',
+        ];
+
+        $this->withToken($this->token())
+            ->postJson('/api/v1/evidence', [
+                'id' => 'ransomware-posture:wazuh',
+                'sha256' => $this->digest($evidence),
+                'evidenceType' => 'ransomware-posture',
+                'capturedAt' => '2026-12-31T20:00:00Z',
+                'controlIdentifier' => 'SI-4',
+                'evidence' => $evidence,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('status', 'accepted');
+
+        $this->assertDatabaseHas('evidence_records', [
+            'client_id' => 'acme',
+            'external_id' => 'ransomware-posture:wazuh',
+            'evidence_type' => 'ransomware-posture',
+            'control_id' => $control->getKey(),
+            'status' => 'unknown',
+        ]);
+        $this->assertDatabaseHas('evidence_sources', ['name' => 'Ransomware posture: acme']);
+
+        $definition = [
+            'match' => ['evidence_type' => 'ransomware-posture'],
+            'assert' => [
+                ['op' => 'gt', 'path' => 'canary.filesConfigured', 'value' => 0],
+                ['op' => 'eq', 'path' => 'canary.filesMissing', 'value' => 0],
+                ['op' => 'eq', 'path' => 'canary.filesModified', 'value' => 0],
+                ['op' => 'eq', 'path' => 'canary.fimRealtime', 'value' => true],
+                ['op' => 'gte', 'path' => 'sensors.activeCoveragePercent', 'value' => 80],
+                ['op' => 'eq', 'path' => 'opnsense.agentActive', 'value' => true],
+                ['op' => 'lte', 'path' => 'evidenceAgeDays', 'value' => 2],
+            ],
+        ];
+
+        $result = app(ValidationRuleEvaluator::class)->evaluate($definition, $evidence + ['evidenceAgeDays' => 0]);
+        $this->assertSame('effective', $result['status']->value);
+
+        $failed = app(ValidationRuleEvaluator::class)->evaluate($definition, array_replace_recursive($evidence, [
+            'canary' => ['filesMissing' => 1],
+        ]) + ['evidenceAgeDays' => 0]);
+        $this->assertSame('failed', $failed['status']->value);
+    }
+
+    #[Test]
+    public function it_accepts_endpoint_detection_posture_evidence(): void
+    {
+        $evidence = [
+            'schema' => 'opengrc.endpoint-detection-posture/v1',
+            'platform' => 'wazuh',
+            'coverage' => ['assetsTotal' => 12, 'assetsWithSensor' => 12],
+            'capturedAt' => '2026-12-31T20:00:00Z',
+        ];
+
+        $this->withToken($this->token())
+            ->postJson('/api/v1/evidence', [
+                'id' => 'endpoint-detection-posture:wazuh',
+                'sha256' => $this->digest($evidence),
+                'evidenceType' => 'endpoint-detection-posture',
+                'capturedAt' => '2026-12-31T20:00:00Z',
+                'evidence' => $evidence,
+            ])
+            ->assertCreated();
+
+        $this->assertDatabaseHas('evidence_sources', ['name' => 'Endpoint detection posture: acme']);
     }
 
     #[Test]

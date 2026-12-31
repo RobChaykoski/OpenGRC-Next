@@ -61,6 +61,8 @@ class EvidenceIngestionController extends Controller
         'endpoint-patch-status',
         'awareness-training',
         'detection-event',
+        'ransomware-posture',
+        'endpoint-detection-posture',
     ];
 
     public const AGENT_EVIDENCE_TYPES = [
@@ -219,6 +221,8 @@ class EvidenceIngestionController extends Controller
             'software-inventory' => "Endpoint software inventory: {$clientId}",
             'endpoint-compliance' => "Endpoint compliance: {$clientId}",
             'endpoint-patch-status' => "Endpoint patch status: {$clientId}",
+            'ransomware-posture' => "Ransomware posture: {$clientId}",
+            'endpoint-detection-posture' => "Endpoint detection posture: {$clientId}",
             default => "External: {$clientId}",
         };
     }

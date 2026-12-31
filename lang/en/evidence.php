@@ -22,6 +22,8 @@ return [
         'catalog_inventory' => 'Catalog inventory',
         'catalog_database' => 'Catalog database metadata',
         'training_control_map' => 'Training-to-control map',
+        'ransomware_posture' => 'Ransomware posture',
+        'endpoint_detection_posture' => 'Endpoint detection posture',
         'opnsense_firmware' => 'OPNsense firmware status',
         'phishing_campaign' => 'Phishing campaign',
         'stig' => 'STIG validation',
