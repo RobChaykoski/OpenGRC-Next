@@ -25,6 +25,7 @@ use App\Models\CanonicalControl;
 use App\Models\Control;
 use App\Models\Standard;
 use App\Models\User;
+use App\Services\Training\TrainingMap;
 use Exception;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -40,6 +41,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -380,6 +382,17 @@ class ControlResource extends Resource
                             ->hidden(fn (Control $record) => ! $record->test)
                             ->html(),
                     ])->columns(4),
+
+                Section::make(__('training.sections.control'))
+                    ->columnSpanFull()
+                    ->visible(fn (Control $record): bool => app(TrainingMap::class)->forControl($record) !== null)
+                    ->schema([
+                        View::make('filament.components.training-map')
+                            ->viewData(fn (Control $record): array => [
+                                'map' => app(TrainingMap::class)->forControl($record),
+                                'showEvidenceLink' => true,
+                            ]),
+                    ]),
 
                 Section::make('Crosswalks')
                     ->columnSpanFull()

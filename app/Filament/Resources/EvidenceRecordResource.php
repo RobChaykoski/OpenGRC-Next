@@ -8,11 +8,13 @@ use App\Filament\Resources\EvidenceRecordResource\Pages\ViewEvidenceRecord;
 use App\Filament\Resources\EvidenceRecordResource\RelationManagers\ValidationsRelationManager;
 use App\Models\EvidenceRecord;
 use App\Services\Evidence\EvidenceHasher;
+use App\Services\Training\TrainingMap;
 use App\Support\Evidence\EvidenceTypeLabel;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontFamily;
 use Filament\Tables\Columns\TextColumn;
@@ -278,6 +280,17 @@ class EvidenceRecordResource extends Resource
                             ->badge()
                             ->placeholder(__('evidence.entries.canonical_outcomes_none'))
                             ->columnSpanFull(),
+                    ]),
+
+                Section::make(__('training.sections.evidence'))
+                    ->columnSpanFull()
+                    ->visible(fn (EvidenceRecord $record): bool => $record->evidence_type === TrainingMap::EVIDENCE_TYPE)
+                    ->schema([
+                        View::make('filament.components.training-map')
+                            ->viewData(fn (EvidenceRecord $record): array => [
+                                'map' => app(TrainingMap::class)->fromEvidence($record),
+                                'showEvidenceLink' => false,
+                            ]),
                     ]),
 
                 Section::make(__('evidence.sections.integrity'))

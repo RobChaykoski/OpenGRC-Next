@@ -98,6 +98,19 @@ The evidence type is `training-control-map` and the source type is
 not a scheduled connector). The proposal status is preserved in the evidence
 payload: coverage is not a compliance judgement.
 
+### Reading the map in OpenGRC
+
+When a control has a `training-control-map` evidence record, its view page shows
+a **Training map** section with the latest snapshot: mapped labs grouped by
+difficulty, content gaps, hash-verification state and a link to the evidence
+snapshot. Each lab has a **Learn why this matters** link to the OpenCyberRange
+exercise track (`OPENCYBER_RANGE_URL`, default `https://ocr.swocts.com`), built
+only from the configured base URL plus a validated `/exercises/<track>` path.
+The evidence record's own view page shows the same map without the snapshot
+link. Non-training evidence pages do not render the section. Titles and slugs
+are escaped by Blade; malformed or non-HTTP deep links are never presented as
+clickable links.
+
 Example against the current export:
 
 ```bash

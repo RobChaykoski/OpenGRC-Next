@@ -667,6 +667,81 @@ def upsert_tables(
     return written
 
 
+def list_tables(client: OpenMetadataClient, service: str, *, page_size: int = 500) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    after: str | None = None
+    while True:
+        query = f"service={quote(service)}&limit={page_size}"
+        if after:
+            query += f"&after={quote(after)}"
+        response = client.get(f"/v1/tables?{query}", allow_404=False)
+        if not isinstance(response, dict):
+            raise LoaderError("OpenMetadata returned a non-object table list")
+        rows.extend(item for item in response.get("data") or [] if isinstance(item, dict))
+        paging = response.get("paging") or {}
+        after = paging.get("after") if isinstance(paging.get("after"), str) and paging.get("after") else None
+        if not after:
+            break
+    return rows
+
+
+def load_prerequisite_lineage(
+    client: OpenMetadataClient,
+    relations_document: dict[str, Any],
+) -> dict[str, int]:
+    """Load lab-to-lab prerequisite edges; non-table assets are not created."""
+    tables = list_tables(client, SERVICE)
+    lab_ids: dict[str, str] = {}
+    for table in tables:
+        fqn = str(table.get("fullyQualifiedName") or "")
+        parts = fqn.split(".")
+        if len(parts) != 4 or parts[0] != SERVICE or parts[1] != CURRICULUM_DATABASE:
+            continue
+        if isinstance(table.get("id"), str) and table.get("name"):
+            lab_ids[str(table["name"])] = str(table["id"])
+
+    relations = [
+        item for item in (relations_document.get("relations") or [])
+        if isinstance(item, dict) and item.get("type") == "HAS_PREREQUISITE"
+    ]
+    total = 0
+    written = 0
+    skipped = 0
+    for relation in relations:
+        source = str(relation.get("from") or "")
+        target = str(relation.get("to") or "")
+        if not source.startswith("lab:") or not target.startswith("lab:"):
+            skipped += 1
+            continue
+        source_slug = source[4:]
+        target_slug = target[4:]
+        if source_slug == target_slug:
+            skipped += 1
+            continue
+        source_id = lab_ids.get(source_slug)
+        target_id = lab_ids.get(target_slug)
+        if not source_id or not target_id:
+            skipped += 1
+            continue
+        total += 1
+        # Lineage flows from the prerequisite lesson to the next lesson.
+        client.put(
+            "/v1/lineage",
+            {
+                "edge": {
+                    "fromEntity": {"id": target_id, "type": "table"},
+                    "toEntity": {"id": source_id, "type": "table"},
+                    "description": f"OpenCyberRange prerequisite: {target_slug} before {source_slug}",
+                    "lineageDetails": {"source": "Manual"},
+                }
+            },
+        )
+        written += 1
+        if written % 50 == 0:
+            print(f"  prerequisite lineage: {written}/{total}", flush=True)
+    return {"relations": len(relations), "written": written, "skipped": skipped}
+
+
 def ensure_glossary(
     client: OpenMetadataClient,
     glossary: dict[str, Any],
@@ -869,6 +944,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="Verify the bundle and print the plan; no API calls")
     parser.add_argument("--skip-data-dictionary", action="store_true", help="Do not load data-dictionary tables")
     parser.add_argument("--skip-glossary", action="store_true", help="Do not load glossary terms")
+    parser.add_argument(
+        "--include-lineage",
+        action="store_true",
+        help="Load lab-to-lab prerequisite lineage from relations.json (no non-table assets)",
+    )
     parser.add_argument("--verify", action="store_true", help="Query counts after loading")
     args = parser.parse_args(argv)
 
@@ -1005,6 +1085,11 @@ def main(argv: list[str] | None = None) -> int:
             ensure_glossary(client, glossary, owner)
             glossary_summary = import_glossary_terms(client, glossary)
 
+        lineage_summary: dict[str, int] = {"relations": 0, "written": 0, "skipped": 0}
+        if args.include_lineage:
+            print("prerequisite lineage", flush=True)
+            lineage_summary = load_prerequisite_lineage(client, payloads["relations.json"])
+
         result = {
             "service": SERVICE,
             "release": (manifest.get("product") or {}).get("release"),
@@ -1016,6 +1101,7 @@ def main(argv: list[str] | None = None) -> int:
             "classified": cls_summary,
             "custom_properties": prop_summary,
             "glossary": glossary_summary,
+            "lineage": lineage_summary,
         }
         if args.verify:
             result["verify"] = verify_counts(client)
