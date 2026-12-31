@@ -14,7 +14,7 @@ different jobs.
 | **OpenDetectionEngine / OpenDLP** | Data discovery, classification, and protection | Data sources, classifiers, DLP policy, scan execution, finding detail (headless; console in OpenGRC) |
 | **OpenEMR / DRButler** | Clinical operations | PHI protection, identity, endpoint compliance, vendor risk, HIPAA evidence, clinician workflow |
 | **Ralph** | Asset inventory | Asset ownership, lifecycle, network/device inventory |
-| **Fleet** | Endpoint management | Device posture, OS/package state, endpoint compliance evidence |
+| **OpenGRC endpoint agent** | Endpoint management | Device posture, software/patch inventory, policy compliance and approval-gated updates (with Wazuh) |
 
 ## Tool map
 
@@ -36,7 +36,7 @@ different jobs.
 | Web/VM scanning | OpenVAS, Nessus, Nikto, OWASP ZAP, OWASP WSTG, ASVS | VM02/VM03/VM05 labs | Vulnerability-management and application-security control evidence | Web service exposure evidence | Clinical web app vulnerability evidence |
 | Adversary emulation | Apache Caldera, Atomic Red Team | SOC/VM purple-team labs | Control-testing evidence from completed range operations | Detection-validation lab engine | Clinical control-testing evidence |
 | Asset ownership | Ralph, NetBox | Asset ownership report | Asset/control scope | Data-source ownership | Clinical asset ownership |
-| Endpoint compliance | Fleet | Endpoint compliance report | Control evidence | Collector posture | Clinical device posture |
+| Endpoint compliance | OpenGRC endpoint agent, Wazuh | Endpoint compliance report | Control evidence | Collector posture | Clinical device posture |
 | Containers/Kubernetes | Docker, Kubernetes, Cilium, Calico, Istio | PLAT01/PLAT02/PLAT06/PLAT07/PLAT08 labs | SDLC and platform control evidence | Collector deployment | Clinical service platform evidence |
 | CI/CD and code quality | GitHub Actions, GitLab CI, SonarQube, OWASP Dependency-Check, ScanCode | PLAT03 lab | Build/release control evidence | Build pipeline evidence | Build pipeline and vendor evidence |
 | Data classification/DLP | OpenDLP, OpenMetadata | Privacy labels, export classification and catalog ownership/classification coverage | Privacy/control evidence, the discovery console and catalog governance | Core classification and DLP | PHI classification and DLP evidence |
@@ -114,4 +114,4 @@ audit events.
    administrator.
 4. Shared CI gates: SonarQube, Dependency-Check, ScanCode, signed artifacts.
 5. Shared network/asset context: NetBox to Ralph, LibreNMS/Oxidized/NAPALM for
-   operational evidence, Fleet for endpoint posture.
+   operational evidence, OpenGRC endpoint agent and Wazuh for endpoint posture.

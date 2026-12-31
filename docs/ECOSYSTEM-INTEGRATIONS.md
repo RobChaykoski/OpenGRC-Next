@@ -14,7 +14,7 @@ operational data.
 | OpenMetadata | Data catalog: dataset inventory, owners, classification tags, lineage context | Read-only catalog API; metadata only, no sample data |
 | OpenEMR | PHI access, retention, and clinical control evidence | Aggregate control evidence with hashes |
 | Ralph | Asset inventory and ownership | Asset IDs, owner, criticality, lifecycle state |
-| Fleet | Endpoint posture and compliance | Device counts, OS/package state, policy status |
+| OpenGRC endpoint agent / Wazuh | Endpoint posture, software compliance and patch state | Device counts, structured inventory metadata, policy compliance and update results |
 | OpenVAS / Nessus / Nikto / ZAP | Vulnerability and remediation evidence | Finding counts, severities, exception state, patch evidence |
 | Wazuh / Suricata / Zeek / Sysmon / Security Onion | Detection and monitoring evidence | Control-linked alert and coverage summaries |
 | Arkime | Full-packet capture: session counts, retention and sensor health | Read-only aggregate API; no PCAP, payload or raw session export |

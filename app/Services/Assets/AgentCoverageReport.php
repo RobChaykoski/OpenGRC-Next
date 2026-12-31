@@ -15,9 +15,9 @@ use Illuminate\Support\Collection;
  * Asset coverage and missed-asset report.
  *
  * The report deliberately reads only what OpenGRC already holds: the asset
- * register, Wazuh and PatchMon evidence, and the discovery mirror. NetBox,
- * Ralph and Fleet are reported as not integrated until their connectors exist;
- * they are not silently treated as coverage.
+ * register, Wazuh and PatchMon evidence, and the discovery mirror. NetBox and
+ * Ralph are reported as not integrated until their connectors exist; they are
+ * not silently treated as coverage.
  */
 class AgentCoverageReport
 {

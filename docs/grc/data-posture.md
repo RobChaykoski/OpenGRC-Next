@@ -78,7 +78,7 @@ shows raw content.
 ## What it does not do
 
 - It does not scan, classify, or remediate.
-- It does not replace NetBox, Ralph, or Fleet asset data.
+- It does not replace NetBox or Ralph asset data.
 - It does not prove a clean estate; it shows where the evidence is thin.
 - It does not make a compliance decision; it points to the control evidence that
   does.

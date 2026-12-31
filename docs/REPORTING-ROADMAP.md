@@ -59,7 +59,7 @@ evidence with stable identifiers and hashes, not duplicate the GRC database.
 | Report | Primary roles | Source | Status |
 |---|---|---|---|
 | Asset Ownership Report | Administrator, asset owner, auditor | Ralph asset inventory | Planned |
-| Endpoint Compliance Report | Administrator, endpoint owner, auditor | Fleet device posture | Planned |
+| Endpoint Compliance Report | Administrator, endpoint owner, auditor | OpenGRC endpoint agent and Wazuh endpoint evidence | Planned |
 | Identity Access Review Report | Privacy office, auditor, IAM analyst | OpenIAM / Authentik roles, groups, app access | Planned |
 | Data Classification Report | Privacy office, data owner, auditor | OpenDLP classification results | Planned |
 
