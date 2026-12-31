@@ -80,7 +80,8 @@ a claim that every control is complete; gaps are listed explicitly.
   disabled). The `parallax` asset record (id 59, CT 113, `10.16.60.20`) was
   created and mapped; the backup-verification rerun (evidence 2575) posted all
   **25** devices with zero unmapped.
-- **Scheduled restore drills**:
+- **Scheduled restore drills** (reference copies in
+  `docs/operations/restore-drills/`):
   - OpenGRC: `/home/rchaykoski/opengrc-restore-drill.sh` on VM 1088 runs weekly
     Sunday 04:15 UTC (cron log `~/restore-drill.log`). It fetches the backup
     private key from OpenBao at run time using a root-only, path-scoped
