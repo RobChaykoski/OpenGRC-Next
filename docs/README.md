@@ -19,6 +19,7 @@ architecture, integrations, and the decisions behind them.
 | [operations/openbao-deployment.md](operations/openbao-deployment.md) | Single-node OpenBao VM on pve3: TLS, Raft, scoped metadata token, keys, backups and OpenGRC wiring |
 | [operations/api-connectivity.md](operations/api-connectivity.md) | Internal app-to-app API matrix, metadata-only API conversation log and Grafana API connectivity probes |
 | [operations/command-centre.md](operations/command-centre.md) | Command centre dashboard, service health probes, zero-trust assurance, DLP signals, RBAC/ABAC/PBAC separation of duties and OpenMetadata consolidation |
+| [operations/octelium-ztna.md](operations/octelium-ztna.md) | Octelium ZTNA verification: cluster, OIDC, services, policies and gaps |
 | [../DEVELOPMENT.md](../DEVELOPMENT.md) | Local development setup, including Windows |
 
 ## Architecture and decisions
