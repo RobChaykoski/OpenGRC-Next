@@ -353,8 +353,24 @@ def canary_endpoint_agents(config: dict[str, Any], agents: list[dict[str, Any]])
     )
 
 
+def canonical_numbers(value: Any) -> Any:
+    """Match PHP json_encode: whole-number floats serialize without .0."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, list):
+        return [canonical_numbers(item) for item in value]
+    if isinstance(value, dict):
+        return {key: canonical_numbers(item) for key, item in value.items()}
+    return value
+
+
 def canonical(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return json.dumps(
+        canonical_numbers(value),
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
 
 
 def build_payload(config: dict[str, Any], *, insecure_tls: bool = False) -> tuple[dict[str, Any], datetime]:
@@ -430,6 +446,7 @@ def main(argv: list[str] | None = None) -> int:
                 "canary": payload["canary"],
                 "sensors": payload["sensors"],
                 "opnsense": payload["opnsense"],
+                "backup": payload["backup"],
             }
             print(json.dumps(summary, indent=2))
             return 0
@@ -440,6 +457,7 @@ def main(argv: list[str] | None = None) -> int:
             "canary": payload["canary"],
             "sensors": payload["sensors"],
             "opnsense": payload["opnsense"],
+            "backup": payload["backup"],
             "httpStatus": status,
             "evidenceId": response.get("evidenceId"),
         }

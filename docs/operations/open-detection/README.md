@@ -123,9 +123,11 @@ acceptance are measured.
   all seven assertions passing (3/3 canary intact, FIM realtime, 91.7% active
   coverage, OPNsense agent active, fresh evidence). Raw alerts and paths stay
   in Wazuh; OpenGRC stores only counts, booleans and timestamps.
-- Extended snapshot fields (endpoint canary group, OPNsense filterlog telemetry
-  and Proxmox backup posture) and rule version 2 were added later the same
-  day; see `docs/handoff/2026-12-31.md` for the live evidence/validation IDs
-  after deployment.
+- Extended snapshot **2736** posted at `2026-12-31T20:50:20Z`: 3/3 manager
+  canary intact, 1 endpoint agent in `canary-pilot`, 2/2 OPNsense agents
+  active with 31 recent filterlog events, Proxmox backups 26/26 available and
+  healthy (100% coverage, 14-day retention, not stale). Validation rule **45**
+  version 2 (16 assertions) evaluated **Effective** on validation **9596**,
+  assessment run **134**.
 - Cron installed hourly at :25 UTC; log file `/var/log/swocts-ransomware-posture.log`
   is root-only mode 600.
