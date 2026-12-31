@@ -68,9 +68,7 @@ class EndpointUpdateJobController extends Controller
                 'client_id' => trim((string) $validated['client_id']),
             ]);
             if (! $decision['allowed']) {
-                $this->authorization->logDenial($user, 'endpoint.update.request', $decision['reason'] ?? 'denied');
-
-                return response()->json(['message' => 'Forbidden.'], 403);
+                return $this->forbidden($user, 'endpoint.update.request', $decision['reason']);
             }
         }
 
@@ -108,9 +106,7 @@ class EndpointUpdateJobController extends Controller
                 'requested_by' => $job->requested_by,
             ]);
             if (! $decision['allowed']) {
-                $this->authorization->logDenial($user, 'endpoint.update.approve', $decision['reason'] ?? 'denied');
-
-                return response()->json(['message' => 'Forbidden.'], 403);
+                return $this->forbidden($user, 'endpoint.update.approve', $decision['reason']);
             }
         }
         if ($job->status !== EndpointUpdateJob::STATUS_PENDING_APPROVAL) {
@@ -141,9 +137,7 @@ class EndpointUpdateJobController extends Controller
                 'requested_by' => $job->requested_by,
             ]);
             if (! $decision['allowed']) {
-                $this->authorization->logDenial($user, 'endpoint.update.reject', $decision['reason'] ?? 'denied');
-
-                return response()->json(['message' => 'Forbidden.'], 403);
+                return $this->forbidden($user, 'endpoint.update.reject', $decision['reason']);
             }
         }
         if ($job->status !== EndpointUpdateJob::STATUS_PENDING_APPROVAL) {
@@ -158,6 +152,16 @@ class EndpointUpdateJobController extends Controller
         ])->save();
 
         return response()->json(['message' => 'Update job rejected.', 'data' => $job]);
+    }
+
+    private function forbidden(User $user, string $ability, ?string $reason): JsonResponse
+    {
+        $this->authorization->logDenial($user, $ability, $reason ?? 'denied');
+
+        return response()->json([
+            'message' => $this->authorization->denialMessage($ability, $reason),
+            'ability' => $ability,
+        ], 403);
     }
 
     private function normalizeAsset(string $asset): string

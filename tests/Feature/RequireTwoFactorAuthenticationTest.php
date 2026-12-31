@@ -47,6 +47,21 @@ class RequireTwoFactorAuthenticationTest extends TestCase
     }
 
     #[Test]
+    public function an_admin_without_two_factor_sees_a_clear_enrolment_notice_on_the_profile(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('app'));
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)
+            ->get('/app/me')
+            ->assertOk()
+            ->assertSee(__('auth.two_factor.required_title'))
+            ->assertSee(__('auth.two_factor.required_body'));
+
+        Filament::setCurrentPanel(null);
+    }
+
+    #[Test]
     public function an_admin_with_confirmed_two_factor_passes(): void
     {
         $user = User::factory()->create(['role' => UserRole::Admin]);

@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     @include('partials.brand-font')
 
-    <title>OpenGRC - Error 401 (Access Denied)</title>
+    <title>OpenGRC - {{ __('errors.401.title') }} (401)</title>
 
     <style>
         [x-cloak] {
@@ -31,10 +31,14 @@
             style="font-family: 'Bruno Ace SC', sans-serif;">OpenGRC</h1>
         <p class="mt-2 text-center text-sm text-gray-600 dark:text-gray-300">{{ __('story.tagline') }}</p>
 
-        {{-- Fixed in response to Pentest Finding --}}
+        @php($message = \App\Support\UserFacingError::message($exception ?? null, __('errors.401.fallback')))
         <div class="text-center mt-12">
-            <p class="bg-grcblue-400 text-white p-3 rounded ">
-                {{ config('app.debug') ? $exception->getMessage() : 'Access denied. Please log in to continue.' }}
+            <p class="bg-grcblue-400 text-white p-3 rounded" role="alert">{{ $message }}</p>
+            <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">{{ __('errors.401.help') }}</p>
+            <p class="mt-4">
+                <a href="{{ url('/app/login') }}" class="inline-block bg-grcblue-400 text-white p-3 rounded">
+                    {{ __('errors.401.action') }}
+                </a>
             </p>
         </div>
 
@@ -47,12 +51,3 @@
 @vite('resources/js/app.js')
 </body>
 </html>
-
-
-
-
-
-
-
-
-

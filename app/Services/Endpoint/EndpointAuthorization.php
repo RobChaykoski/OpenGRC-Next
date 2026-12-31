@@ -157,6 +157,25 @@ class EndpointAuthorization
     }
 
     /**
+     * Clear, actionable message for an authenticated caller. Internal reason
+     * codes stay in the log; the response explains what is missing and what to
+     * ask for without exposing hidden rules or token data.
+     */
+    public function denialMessage(string $ability, ?string $reason): string
+    {
+        return match ($reason) {
+            'missing capability' => 'Your account does not have the required capability ('.$ability.'). Ask an administrator to grant it or the matching job-function group.',
+            'role cannot write' => 'Your role is read-only and cannot perform '.$ability.'. Ask an administrator for an editor or admin role.',
+            'fresh multi-factor authentication is required' => 'A fresh multi-factor verification is required before this action. Verify MFA again and retry.',
+            'requester cannot approve their own change' => 'You cannot approve or reject your own request. A different authorized approver must decide it.',
+            'client scope is required' => 'Your account needs an assigned client scope before this action is allowed. Ask an administrator to set your client scope.',
+            'client is outside the assigned scope' => 'This client is outside your assigned client scope.',
+            'account is inactive' => 'This account is inactive. Contact an administrator.',
+            default => 'You do not have permission to perform '.$ability.'. Ask an administrator to check your role or job-function groups.',
+        };
+    }
+
+    /**
      * @return array<int, string>
      */
     private function jobFunctions(User $user): array

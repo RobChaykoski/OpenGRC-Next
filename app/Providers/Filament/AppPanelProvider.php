@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\Login;
+use App\Filament\Pages\Auth\MyProfile;
 use App\Http\Middleware\EnforceAccessRules;
 use App\Http\Middleware\RequireTwoFactorAuthentication;
 use App\Models\User;
@@ -143,6 +144,7 @@ class AppPanelProvider extends PanelProvider
                         slug: 'me',
                         navigationGroup: 'Settings',
                     )
+                    ->customMyProfilePage(MyProfile::class)
                     ->enableTwoFactorAuthentication(
                         force: false,
                         scopeToPanel: false,

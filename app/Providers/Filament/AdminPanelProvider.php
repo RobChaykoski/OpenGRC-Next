@@ -11,6 +11,7 @@ use App\Filament\Admin\Pages\Settings\Settings;
 use App\Filament\Admin\Pages\Settings\StorageSettings;
 use App\Filament\Admin\Pages\Settings\TrustCenterSettings;
 use App\Filament\Admin\Pages\Settings\VendorPortalSettings;
+use App\Filament\Pages\Auth\MyProfile;
 use App\Http\Middleware\AuthenticateAdminPanel;
 use App\Http\Middleware\EnforceAccessRules;
 use App\Http\Middleware\RequireTwoFactorAuthentication;
@@ -116,6 +117,7 @@ class AdminPanelProvider extends PanelProvider
                         slug: 'me',
                         navigationGroup: 'Settings',
                     )
+                    ->customMyProfilePage(MyProfile::class)
                     ->enableTwoFactorAuthentication(
                         force: false,
                         scopeToPanel: false,

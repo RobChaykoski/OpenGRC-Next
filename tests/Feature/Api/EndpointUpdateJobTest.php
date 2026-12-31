@@ -59,7 +59,9 @@ class EndpointUpdateJobTest extends TestCase
 
         $this->actingAs($admin)
             ->postJson('/api/v1/endpoint-update-jobs/'.$response->json('data.id').'/approve')
-            ->assertForbidden();
+            ->assertForbidden()
+            ->assertJsonPath('ability', 'endpoint.update.approve')
+            ->assertJsonPath('message', 'You cannot approve or reject your own request. A different authorized approver must decide it.');
     }
 
     #[Test]

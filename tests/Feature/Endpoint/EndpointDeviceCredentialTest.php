@@ -73,6 +73,20 @@ class EndpointDeviceCredentialTest extends TestCase
     }
 
     #[Test]
+    public function endpoint_device_denial_explains_the_missing_capability(): void
+    {
+        $viewer = User::factory()->create(['role' => UserRole::Viewer]);
+
+        $this->actingAs($viewer)->postJson('/api/v1/endpoint-devices/enrollment-tokens', [
+            'client_id' => 'endpoint-test',
+            'asset_identifier' => 'test-laptop',
+        ])
+            ->assertForbidden()
+            ->assertJsonPath('ability', 'endpoint.device.enroll')
+            ->assertJsonPath('message', 'Your account does not have the required capability (endpoint.device.enroll). Ask an administrator to grant it or the matching job-function group.');
+    }
+
+    #[Test]
     public function enrollment_fails_closed_for_expired_wrong_bound_or_invalid_key_requests(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);

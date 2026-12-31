@@ -75,6 +75,37 @@ class EndpointAuthorizationTest extends TestCase
     }
 
     #[Test]
+    public function denial_messages_explain_the_missing_requirement(): void
+    {
+        $auth = app(EndpointAuthorization::class);
+
+        $this->assertStringContainsString(
+            'capability (endpoint.update.request)',
+            $auth->denialMessage('endpoint.update.request', 'missing capability')
+        );
+        $this->assertStringContainsString(
+            'role is read-only',
+            $auth->denialMessage('endpoint.update.request', 'role cannot write')
+        );
+        $this->assertStringContainsString(
+            'fresh multi-factor verification',
+            $auth->denialMessage('endpoint.update.approve', 'fresh multi-factor authentication is required')
+        );
+        $this->assertStringContainsString(
+            'cannot approve or reject your own request',
+            $auth->denialMessage('endpoint.update.approve', 'requester cannot approve their own change')
+        );
+        $this->assertStringContainsString(
+            'outside your assigned client scope',
+            $auth->denialMessage('endpoint.update.request', 'client is outside the assigned scope')
+        );
+        $this->assertStringContainsString(
+            'do not have permission',
+            strtolower($auth->denialMessage('something.unknown', 'unexpected'))
+        );
+    }
+
+    #[Test]
     public function approval_requires_an_allowed_non_requester_and_is_audited_in_the_job_log(): void
     {
         $requester = User::factory()->create(['role' => UserRole::Editor]);

@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     @include('partials.brand-font')
 
-    <title>OpenGRC - Error 403 (Forbidden)</title>
+    <title>OpenGRC - {{ __('errors.403.title') }} (403)</title>
 
     <style>
         [x-cloak] {
@@ -31,11 +31,10 @@
             style="font-family: 'Bruno Ace SC', sans-serif;">OpenGRC</h1>
         <p class="mt-2 text-center text-sm text-gray-600 dark:text-gray-300">{{ __('story.tagline') }}</p>
 
-        {{-- Fixed in response to Pentest Finding --}}
+        @php($message = \App\Support\UserFacingError::message($exception ?? null, __('errors.403.fallback')))
         <div class="text-center mt-12">
-            <p class="bg-grcblue-400 text-white p-3 rounded ">
-                {{ config('app.debug') ? $exception->getMessage() : __('Forbidden') }}
-            </p>
+            <p class="bg-grcblue-400 text-white p-3 rounded" role="alert">{{ $message }}</p>
+            <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">{{ __('errors.403.help') }}</p>
         </div>
 
     </div>

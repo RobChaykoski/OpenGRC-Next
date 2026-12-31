@@ -17,4 +17,9 @@ return [
     'password' => 'The provided password is incorrect.',
     'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
 
+    'two_factor' => [
+        'required_title' => 'Two-factor authentication is required for administrators',
+        'required_body' => 'Your administrator account must enrol two-factor authentication before you can use OpenGRC. Enrol below, then reload the page.',
+    ],
+
 ];

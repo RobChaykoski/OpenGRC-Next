@@ -129,7 +129,10 @@ class EndpointDeviceController extends Controller
     {
         $this->authorization->logDenial($user, $ability, $reason ?? 'denied');
 
-        return response()->json(['message' => 'Forbidden.'], 403);
+        return response()->json([
+            'message' => $this->authorization->denialMessage($ability, $reason),
+            'ability' => $ability,
+        ], 403);
     }
 
     /**
