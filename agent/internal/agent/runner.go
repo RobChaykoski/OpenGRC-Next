@@ -2,9 +2,15 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 )
+
+type RunOptions struct {
+	Push   bool
+	Policy bool
+}
 
 type RunResult struct {
 	Inventory  SoftwareInventory
@@ -13,7 +19,7 @@ type RunResult struct {
 	Pushed     []string
 }
 
-func RunOnce(ctx context.Context, cfg Config, push bool) (RunResult, error) {
+func RunOnce(ctx context.Context, cfg Config, opts RunOptions) (RunResult, error) {
 	result := RunResult{}
 	result.Inventory = CollectSoftwareInventory(ctx)
 	result.Patch = CollectPatchStatus(ctx)
@@ -21,8 +27,21 @@ func RunOnce(ctx context.Context, cfg Config, push bool) (RunResult, error) {
 	inventoryErrors := append([]string{}, result.Inventory.Errors...)
 	inventoryErrors = append(inventoryErrors, result.Patch.Errors...)
 
-	if cfg.PolicyFile != "" {
-		policy, sha, err := LoadPolicyBundle(cfg.PolicyFile, cfg.PolicyPublicKey, cfg.AllowUnsignedPolicy)
+	if opts.Policy {
+		var policy Policy
+		var sha string
+		var err error
+		if cfg.PolicyFile != "" {
+			policy, sha, err = LoadPolicyBundle(cfg.PolicyFile, cfg.PolicyPublicKey, cfg.AllowUnsignedPolicy)
+		} else if cfg.ServerURL != "" && cfg.Token != "" {
+			var raw []byte
+			raw, err = FetchPolicyBundle(ctx, cfg.ServerURL, cfg.Token, nil)
+			if err == nil {
+				policy, sha, err = ParsePolicyBundle(raw, cfg.PolicyPublicKey, cfg.AllowUnsignedPolicy)
+			}
+		} else {
+			err = errors.New("policy_file or server_url/token is required for compliance checks")
+		}
 		if err != nil {
 			return result, err
 		}
@@ -30,7 +49,7 @@ func RunOnce(ctx context.Context, cfg Config, push bool) (RunResult, error) {
 		result.Compliance = &report
 	}
 
-	if !push {
+	if !opts.Push {
 		return result, nil
 	}
 

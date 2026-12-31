@@ -12,7 +12,9 @@ separate. See ADR 0076.
   - `server_url` (HTTPS; loopback HTTP allowed for tests)
   - `token` (scoped OpenGRC API token, `evidence.write`; or env `OPENGRC_AGENT_TOKEN`)
   - `policy_file` and `policy_public_key` (base64 Ed25519; unsigned policy is
-    refused unless `allow_unsigned_policy` is explicitly true in a lab)
+    refused unless `allow_unsigned_policy` is explicitly true in a lab). If
+    `policy_file` is omitted, the agent fetches the latest signed bundle from
+    `GET /api/v1/agent/policy` with its token.
   - `interval_seconds` (default 3600)
   - `asset_identifier` (defaults to hostname)
 - Commands: `inventory`, `check`, `once`, `run`, `version`.
@@ -86,6 +88,28 @@ separate. See ADR 0076.
 ```
 
 The decoded payload is `{ "version": "...", "issued_at": "...", "checks": [...] }`.
+## Publishing policy bundles
+
+Generate an Ed25519 signing key (private seed stays in a protected file; only
+the public key goes to agents):
+
+```bash
+php artisan opengrc:agent:policy:keygen --out=/root/.secrets/endpoint-policy.key
+```
+
+Write the policy payload JSON with `version`, `issued_at`, and `checks`, then
+sign and publish it (use `--policy-version` to override the payload version):
+
+```bash
+php artisan opengrc:agent:policy:publish /path/to/policy.json \
+  --private-key=/root/.secrets/endpoint-policy.key
+```
+
+`GET /api/v1/agent/policy` returns the latest envelope with an `ETag` and
+`X-OpenGRC-Policy-Version`, using the same scoped `evidence.write` token as
+evidence ingestion. Publish a new version to update agents; agents verify the
+signature with `policy_public_key` before applying it.
+
 Supported check types in the scaffold: `software_required`, `software_forbidden`,
 `os_version_min`. Checks use `id`, `type`, optional `name`, `min_version`,
 `max_version`, `value`, `severity`, `description`. Unknown check types fail the

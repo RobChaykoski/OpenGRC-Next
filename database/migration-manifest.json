@@ -836,6 +836,10 @@
         {
             "name": "2026_12_30_100000_add_endpoint_agent_validation_rules",
             "sha256": "823dc2bbd91f4da8f7a2a122d8e47aefbb133c0ab9fb0e3a32ead8d2faaab231"
+        },
+        {
+            "name": "2026_12_30_110000_create_endpoint_policy_bundles_table",
+            "sha256": "caa13b82665e8702cbf755e05945d5f9988559a0df547dbdf823ac818a5ead5b"
         }
     ]
 }

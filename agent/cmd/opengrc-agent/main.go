@@ -65,7 +65,7 @@ func runLocal(args []string, mode string) {
 		fatal(err)
 	}
 	ctx := context.Background()
-	result, err := agent.RunOnce(ctx, cfg, false)
+	result, err := agent.RunOnce(ctx, cfg, agent.RunOptions{Push: false, Policy: mode == "check"})
 	if err != nil {
 		fatal(err)
 	}
@@ -97,7 +97,7 @@ func runOnce(args []string, loop bool) {
 		fatal(err)
 	}
 	ctx := context.Background()
-	result, err := agent.RunOnce(ctx, cfg, true)
+	result, err := agent.RunOnce(ctx, cfg, agent.RunOptions{Push: true, Policy: true})
 	if err != nil {
 		fatal(err)
 	}
@@ -120,7 +120,7 @@ func runLoop(args []string) {
 	defer ticker.Stop()
 
 	for {
-		result, err := agent.RunOnce(ctx, cfg, true)
+		result, err := agent.RunOnce(ctx, cfg, agent.RunOptions{Push: true, Policy: true})
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "run error: %v\n", err)
 		} else {

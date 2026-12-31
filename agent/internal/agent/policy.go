@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
@@ -8,8 +9,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"strings"
+	"time"
 )
 
 type PolicyBundleEnvelope struct {
@@ -23,6 +27,10 @@ func LoadPolicyBundle(path, publicKeyBase64 string, allowUnsigned bool) (Policy,
 	if err != nil {
 		return Policy{}, "", fmt.Errorf("read policy bundle: %w", err)
 	}
+	return ParsePolicyBundle(raw, publicKeyBase64, allowUnsigned)
+}
+
+func ParsePolicyBundle(raw []byte, publicKeyBase64 string, allowUnsigned bool) (Policy, string, error) {
 	var env PolicyBundleEnvelope
 	if err := json.Unmarshal(raw, &env); err != nil {
 		return Policy{}, "", fmt.Errorf("parse policy bundle: %w", err)
@@ -94,4 +102,34 @@ func LoadPolicyBundle(path, publicKeyBase64 string, allowUnsigned bool) (Policy,
 
 	sum := sha256.Sum256(payload)
 	return policy, hex.EncodeToString(sum[:]), nil
+}
+
+// FetchPolicyBundle reads the latest signed policy bundle from OpenGRC.
+func FetchPolicyBundle(ctx context.Context, serverURL, token string, client *http.Client) ([]byte, error) {
+	url := strings.TrimRight(serverURL, "/") + "/api/v1/agent/policy"
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Accept", "application/json")
+	if client == nil {
+		client = &http.Client{Timeout: 30 * time.Second}
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("fetch policy: %w", err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
+		return nil, fmt.Errorf("read policy response: %w", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		if len(body) > 300 {
+			body = body[:300]
+		}
+		return nil, fmt.Errorf("fetch policy failed (HTTP %d): %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+	return body, nil
 }

@@ -11,6 +11,7 @@ use App\Http\Controllers\API\ChecklistTemplateController;
 use App\Http\Controllers\API\ControlController;
 use App\Http\Controllers\API\DataRequestController;
 use App\Http\Controllers\API\DataRequestResponseController;
+use App\Http\Controllers\API\EndpointAgentController;
 use App\Http\Controllers\API\EvidenceIngestionController;
 use App\Http\Controllers\API\EvidenceStreamController;
 use App\Http\Controllers\API\FileAttachmentController;
@@ -74,6 +75,11 @@ Route::middleware(['auth:sanctum', 'access.rules'])->group(function () {
     // Discovery evidence from OpenDLP-NG (hash verified, append-only)
     Route::post('/v1/evidence', [EvidenceIngestionController::class, 'store'])
         ->middleware(EnsureEvidenceWriteScope::class);
+
+    // Latest signed endpoint management policy bundle for agent polling.
+    Route::get('/v1/agent/policy', [EndpointAgentController::class, 'policy'])
+        ->middleware(EnsureEvidenceWriteScope::class)
+        ->name('agent.policy.show');
 
     // Time-sensitive evidence pushed by a signed producer (ADR 0054). Off by
     // default; enabling it is a deliberate configuration change.
