@@ -11,7 +11,7 @@ sensitive values out of places where they do not belong.
 | Application secrets | Laravel `encrypted` casts / `APP_KEY` for `assets.license_key`, `evidence_sources.configuration`, `secret_checkouts.openbao_accessor`; OpenBao KV v2 for connector credentials | Secrets at rest in the OpenGRC database; connector tokens fetched at runtime by `OPENBAO_SECRETS_TOKEN` |
 | OpenBao | Raft storage barrier encryption; file audit device with HMAC-hashed secret values; root token offline; checkout broker mints one-use path-scoped read tokens | Machine secrets and checkout audit |
 | Vaultwarden | Client-side vault encryption; separate work (`vault.swocts.com`) and personal (`vault-personal.swocts.com`) databases; GPG-encrypted backups | Human passwords and TOTP seeds; personal/work separation |
-| Backups | Restic encrypted repository; GPG-encrypted Vaultwarden archive; Proxmox VM backups (encryption target pending) | Backup copies at rest/offsite |
+| Backups | Restic encrypted repository; GPG-encrypted Vaultwarden archive; GPG public-key encryption for OpenGRC/ODE (VM 1088 `db-backups`) and OpenMetadata backups (private key in OpenBao `secret/opengrc/backup-encryption`, public key only on backup hosts); Proxmox VM backups (encryption target pending) | Backup copies at rest/offsite |
 | Evidence integrity | SHA-256 payload hash on evidence, append-only evidence/audit ledger, checksummed OpenBao audit batches and asset posture API | Tamper/corruption detection on ingested records |
 
 ## Masking in use

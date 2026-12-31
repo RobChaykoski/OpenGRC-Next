@@ -7,8 +7,8 @@ a claim that every control is complete; gaps are listed explicitly.
 
 | Store | Host | Data | Exposure / notes |
 |---|---|---|---|
-| OpenGRC MySQL 8.4 | `opengrc-db-1` on VM 1088 | GRC registers, evidence ledger, audit, users, DLP metadata, checkout approvals, stock schema | Container port not published to LAN; app/worker reach it on the Compose network. Backups land in `/home/rchaykoski/db-backups` (not yet encrypted at rest). |
-| OpenMetadata PostgreSQL | VM 1091 container `openmetadata_postgresql` | Catalog entities, users/owners, classification tags, service connections (Fernet-encrypted passwords), workflow/Airflow metadata | Container port 5432 internal only. API is public behind NPM/TLS; DB credentials in `/opt/openmetadata/.env` root-only. Service connection configs include encrypted credentials. Scheduled backup restore drill passed 30 December 2026. |
+| OpenGRC MySQL 8.4 | `opengrc-db-1` on VM 1088 | GRC registers, evidence ledger, audit, users, DLP metadata, checkout approvals, stock schema | Container port not published to LAN; app/worker reach it on the Compose network. Backups land in `/home/rchaykoski/db-backups`, GPG-encrypted (`.gpg`) and mode `600`; private key is stored in OpenBao `secret/opengrc/backup-encryption`. |
+| OpenMetadata PostgreSQL | VM 1091 container `openmetadata_postgresql` | Catalog entities, users/owners, classification tags, service connections (Fernet-encrypted passwords), workflow/Airflow metadata | Container port 5432 internal only. API is public behind NPM/TLS; DB credentials in `/opt/openmetadata/.env` root-only. Service connection configs include encrypted credentials. Scheduled backup restore drill passed 30 December 2026; backups are GPG-encrypted using the published OpenGRC backup key (private key in OpenBao). |
 | OpenMetadata Elasticsearch | VM 1091 | Search index of catalog metadata | Internal only; part of OpenMetadata backup/VM snapshot. |
 | OpenBao Raft | CT 111 container `openbao` | Encrypted secret values, policies, audit config | Bound `172.16.16.11:8200` internal TLS only. File audit enabled, HMAC secret values; root token offline. Container does not auto-unseal. |
 | Authentik PostgreSQL | OCR host `172.16.16.41` | Identity users, groups, providers, sessions/events, password hashes | Container internal/network-restricted; Authentik UI/API behind TLS. Single instance today; backups exist (DB dumps); restore drill passed 30 December 2026 with fresh mode-600 dump. |
@@ -21,7 +21,7 @@ a claim that every control is complete; gaps are listed explicitly.
 | Reporting archive | VM 1088 `/home/rchaykoski/reporting/data` | JSON/PDF/HTML reports, normalized inventories and identity events | 30-day retention; normalised data includes user emails/events and host inventories; archive dir should remain mode 700. |
 | Device/credential metadata | OpenGRC | `non_human_identities`, `secret_checkouts`, `openbao_audit_events`, `assets` backup/rotation fields | Checksummed ingestion, tokens never stored; 489 active catalog tables after system-schema exclusion. |
 | labdb / Parallax | OCR lab PostgreSQL / local SQLite | Lab users/courses and UAP analysis data | Cataloged in OpenMetadata; read-only DB role for ingestion; classification baseline needs owner review. |
-| ODE PostgreSQL (production) | VM 1088 container `discovery-db-1` | Pre-movement checks, agent tokens, integration outbox, discovery assets | Container-internal only; API behind NPM TLS at `discovery.swocts.com`; daily `discovery-YYYY-MM-DD.sql.gz` backup to `/home/rchaykoski/db-backups` (7-day retention, mode 600, not yet encrypted at rest). |
+| ODE PostgreSQL (production) | VM 1088 container `discovery-db-1` | Pre-movement checks, agent tokens, integration outbox, discovery assets | Container-internal only; API behind NPM TLS at `discovery.swocts.com`; daily `discovery-YYYY-MM-DD.sql.gz.gpg` encrypted backup to `/home/rchaykoski/db-backups` (7-day retention, mode 600). |
 | ODE local PostgreSQL | workstation Docker | Local dev scans/evidence; 1 user/asset, no production data | Local development only; production API is deployed on VM 1088. |
 
 ## Verified 30 December 2026
@@ -111,9 +111,14 @@ a claim that every control is complete; gaps are listed explicitly.
 
 ## Immediate hardening actions
 
-- Encrypt `/home/rchaykoski/db-backups` at rest (or move into encrypted restic)
-  and restrict to owner-only permissions; verify restore of latest dump.
-- Complete the offline OpenBao recovery-share copy (pve3-only today).
+- ~~Encrypt `/home/rchaykoski/db-backups` at rest and restrict to owner-only
+  permissions~~ (31 Dec 2026: all existing and future backups on VM 1088 and
+  OpenMetadata VM 1091 are GPG-encrypted; private key stored in OpenBao
+  `secret/opengrc/backup-encryption`, public key on backup hosts only;
+  decrypt+gzip verification passed on pve3). Keep an offline copy of the
+  backup private key with the OpenBao recovery shares.
+- Complete the offline OpenBao recovery-share copy (pve3-only today; requires
+  physical offline media/operator custody).
 - Keep personal Vaultwarden and work Vaultwarden databases isolated; verify
   GPG backup restore and delete stale plaintext credential/export files.
 - Review `openbao_audit_events` for `unapproved_manual_access` and
