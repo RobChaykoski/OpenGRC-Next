@@ -329,6 +329,30 @@ capability allowlist, client scope and separation of duties.
   rollout. Hardware-backed keystores (TPM/Secure Enclave) are the production
   target beyond the DPAPI/mode-0600 pilot storage.
 
+## Deployment hardening checklist
+
+- Install the binary under an administrator/root-owned directory that the
+  service user and ordinary users cannot modify; keep `agent.json` and
+  `device-credentials.json` mode `600`/DPAPI-protected. Remove
+  `enrollment_token` from `agent.json` after enrollment and use `renew` before
+  expiry; revoke a lost device immediately.
+- Run `once` only from the OS scheduler/service with the minimum account that
+  can apply updates (updates need elevation; avoid granting broad interactive
+  rights to the agent account). Prefer splitting a future privileged updater
+  helper from the unprivileged evidence process.
+- On Linux use a dedicated systemd unit in `/etc/systemd/system` with
+  `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ProtectHome=yes` and only the
+  package-manager paths it actually needs writable; keep config/credentials
+  under `/etc/opengrc` root-owned. On Windows restrict the install/config
+  directory ACL to `SYSTEM` and `Administrators`, use built-in service
+  isolation and no interactive logon. On macOS use a root-owned LaunchDaemon
+  plist and `chmod 600` credentials.
+- Firewall egress allowlist the agent to the OpenGRC host and the OS
+  package/update sources only; no inbound rules are needed.
+- Do not add a local web server, plugin loader, shell interpreter, remote
+  support, kernel driver/eBPF/ETW sensor or behaviour analytics to this agent;
+  those belong in the separate open detection stack.
+
 ## Next phases
 
 1. Package and service installation for Linux (apt/dnf) and macOS
