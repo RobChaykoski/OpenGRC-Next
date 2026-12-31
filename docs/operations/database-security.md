@@ -12,7 +12,7 @@ a claim that every control is complete; gaps are listed explicitly.
 | OpenMetadata Elasticsearch | VM 1091 | Search index of catalog metadata | Internal only; part of OpenMetadata backup/VM snapshot. |
 | OpenBao Raft | CT 111 container `openbao` | Encrypted secret values, policies, audit config | Bound `172.16.16.11:8200` internal TLS only. File audit enabled, HMAC secret values; root token offline. Container does not auto-unseal. |
 | Authentik PostgreSQL | OCR host `172.16.16.41` | Identity users, groups, providers, sessions/events, password hashes | Container internal/network-restricted; Authentik UI/API behind TLS. Single instance today; backups exist (DB dumps); restore drill passed 30 December 2026 with fresh mode-600 dump. |
-| Vaultwarden work + personal | CT 101 (`vault.swocts.com` and `vault-personal.swocts.com`) | Human vault items (client-side encrypted), account metadata, attachments | Separate DBs; GPG-encrypted backup for work; personal uses separate `/vw-data-personal`. Keep offsite encrypted copies and verify restore. |
+| Vaultwarden work + personal | CT 101 (`vault.swocts.com` and `vault-personal.swocts.com`) | Human vault items (client-side encrypted), account metadata, attachments | Separate DBs; daily GPG-encrypted archive covers both work `/vw-data` and personal `/vw-data-personal` (verified restore 31 Dec 2026); offsite copy on `Backup_Share/vaultwarden`. |
 | Vaultwarden automation sidecar SQLite | CT 101 `/opt/vaultwarden-api` | Managed credential inventory metadata | Root-only config/env; SQLite reports; do not expose sidecar beyond internal network. |
 | Scanopy PostgreSQL | CT 100 | Network host/service inventory | LAN-only stack; API key scoped. |
 | PatchMon DB | VM 1088 stack | Patch status/host inventory | Internal service; read-only connector credentials. |
@@ -71,6 +71,65 @@ a claim that every control is complete; gaps are listed explicitly.
   and deletion returned 403. They are a legitimate identity-posture finding
   until an Authentik admin removes or explicitly accepts them.
 
+## Verified 31 December 2026
+
+- **CP-9 closure**: the nightly Proxmox backup job completed OK on 31 Dec;
+  `backup-verification-v2` (CP-9(1), rule 40) and CP-9(2) (rule 10) validate
+  **Effective** on live evidence. Finding 77 auto-resolved; the superseded
+  old-rule finding 75 was resolved with a supersession note (rule 9 is
+  disabled). The `parallax` asset record (id 59, CT 113, `10.16.60.20`) was
+  created and mapped; the backup-verification rerun (evidence 2575) posted all
+  **25** devices with zero unmapped.
+- **Scheduled restore drills**:
+  - OpenGRC: `/home/rchaykoski/opengrc-restore-drill.sh` on VM 1088 runs weekly
+    Sunday 04:15 UTC (cron log `~/restore-drill.log`). It fetches the backup
+    private key from OpenBao at run time using a root-only, path-scoped
+    `opengrc-backup-restore` token (periodic 720 h, renewed by
+    `/usr/local/sbin/openbao-renew-opengrc-tokens.sh` on pve3), decrypts the
+    latest dated `opengrc-YYYY-MM-DD.sql.gz.gpg`, restores into a throwaway
+    `mysql:8.4` container, compares table/migration/`data_assets` counts with
+    live, and removes the container and temp files. Manual run passed:
+    **171 tables, 213 migrations, 627 data_assets** restored from the
+    03:30 UTC backup (one migration behind live because migration 214 was
+    applied after that backup; the next daily backup will include it; the
+    script fails on table-count mismatch, migrations ahead of live or
+    non-positive migration/`data_assets` counts).
+  - OpenMetadata: pve3 root wrapper
+    `/usr/local/sbin/openmetadata-restore-drill.sh` runs weekly Sunday 04:30
+    America/Toronto (cron `/etc/cron.d/openmetadata-restore-drill`). It reads
+    the same scoped key from OpenBao on pve3 and pipes it over SSH stdin to
+    `/usr/local/sbin/openmetadata-restore-drill.sh` on VM 1091 (no private key
+    stored on VM 1091); the remote script restores the latest
+    `openmetadata-db-*.sql.gz.gpg` into a scratch PostgreSQL database, verifies
+    table/`table_entity` counts and drops the scratch database. Manual run
+    passed: **233 tables, 627 table_entity** restored.
+  - Authentik: `/home/rchaykoski/authentik/authentik-db-backup.sh` on OCR host
+    writes a mode-600 gzip dump daily at 02:20 UTC to
+    `~/authentik/scheduled/` (14-day retention); weekly cron Sunday 04:45 UTC
+    runs `~/authentik/authentik-restore-drill.sh`, which restores the latest
+    dump into a scratch database with `ON_ERROR_STOP=1`, checks public table
+    and `django_migrations` counts, and drops the scratch database. Manual run
+    passed: **230 tables, 777 migrations**. The latest restic snapshot
+    (2026-12-31 05:42 UTC) includes a fresh `authentik-db.sql.gz` (gzip
+    integrity verified) plus `vaultwarden-data.tar.gz` and
+    `vaultwarden-personal-data.tar.gz`.
+- **Vaultwarden backup**: the daily GPG archive now snapshots both `/vw-data`
+  and `/vw-data-personal` (SQLite hot-backup + `PRAGMA integrity_check` for
+  each before encrypting) and verifies decrypt/extract before keeping it.
+  Restore drill on the new archive passed: work DB integrity ok (4 users,
+  403 ciphers, 3 orgs), personal DB integrity ok (1 user, 91 ciphers); the new
+  archive was verified and copied offsite (`Backup_Share/vaultwarden/daily`,
+  17 daily archives). The stale
+  `C:\Users\rob\.config\swocts\personal-vault-credentials.txt` was deleted
+  after the 29 Dec password/TOTP confirmation. Remaining: the four work
+  accounts have no TOTP rows and no SSO `external_id` link yet while
+  `SSO_ONLY=false`; enrol TOTP or link SSO (and decide how to protect the
+  automation account) before claiming work-vault MFA is enforced.
+- **ODE token**: the scheduled RTX token renewal automation
+  (`aut_2cae20c42001trWAohwFgy4yVw`, due 2027-01-05T12:00Z before the
+  2027-01-07 expiry) is active and the renewal script compiles; the old
+  `/home/rchaykoski/agent-token.txt` file is already gone.
+
 ## Required controls (baseline)
 
 1. **Network isolation** — bind DB ports to loopback/private interface only;
@@ -119,8 +178,11 @@ a claim that every control is complete; gaps are listed explicitly.
   backup private key with the OpenBao recovery shares.
 - Complete the offline OpenBao recovery-share copy (pve3-only today; requires
   physical offline media/operator custody).
-- Keep personal Vaultwarden and work Vaultwarden databases isolated; verify
-  GPG backup restore and delete stale plaintext credential/export files.
+- ~~Verify Vaultwarden GPG backup restore and delete stale plaintext
+  credential/export files~~ (31 Dec 2026: daily archive now covers work and
+  personal data, restore verified, offsite copy updated, stale personal
+  credentials file deleted). Remaining: enrol TOTP or link SSO for the work
+  accounts (currently no TOTP/SSO link while `SSO_ONLY=false`).
 - Review `openbao_audit_events` for `unapproved_manual_access` and
   `break_glass` events; promote unexpected access to a finding/risk. The live
   end-to-end checkout check on 30 December 2026 produced `manual_authorized`

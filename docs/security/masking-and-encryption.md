@@ -10,7 +10,7 @@ sensitive values out of places where they do not belong.
 | Transport | Let's Encrypt TLS at NPM/Nginx, verified TLS to OpenMetadata/OpenBao/Wazuh/Scanopy/Reporting | Credentials and data in transit; certbot renewals via Cloudflare DNS-01 with token from OpenBao |
 | Application secrets | Laravel `encrypted` casts / `APP_KEY` for `assets.license_key`, `evidence_sources.configuration`, `secret_checkouts.openbao_accessor`; OpenBao KV v2 for connector credentials | Secrets at rest in the OpenGRC database; connector tokens fetched at runtime by `OPENBAO_SECRETS_TOKEN` |
 | OpenBao | Raft storage barrier encryption; file audit device with HMAC-hashed secret values; root token offline; checkout broker mints one-use path-scoped read tokens | Machine secrets and checkout audit |
-| Vaultwarden | Client-side vault encryption; separate work (`vault.swocts.com`) and personal (`vault-personal.swocts.com`) databases; GPG-encrypted backups | Human passwords and TOTP seeds; personal/work separation |
+| Vaultwarden | Client-side vault encryption; separate work (`vault.swocts.com`) and personal (`vault-personal.swocts.com`) databases; GPG-encrypted daily archive covers both work and personal data (verified restore 31 Dec 2026) | Human passwords and TOTP seeds; personal/work separation |
 | Backups | Restic encrypted repository; GPG-encrypted Vaultwarden archive; GPG public-key encryption for OpenGRC/ODE (VM 1088 `db-backups`) and OpenMetadata backups (private key in OpenBao `secret/opengrc/backup-encryption`, public key only on backup hosts); Proxmox VM backups (encryption target pending) | Backup copies at rest/offsite |
 | Evidence integrity | SHA-256 payload hash on evidence, append-only evidence/audit ledger, checksummed OpenBao audit batches and asset posture API | Tamper/corruption detection on ingested records |
 
@@ -45,8 +45,11 @@ sensitive values out of places where they do not belong.
    do not replace disk/backup encryption.
 3. **Vaultwarden** — keep personal and work databases on separate volumes,
    enforce 2FA/SSO, rotate the admin token, and keep the GPG-encrypted backup
-   offsite. Do not restore an old plaintext Vaultwarden export; delete it after
-   verification.
+   offsite. The personal account has TOTP enrolled; the four work accounts have
+   no TOTP rows and no SSO external-id link yet while `SSO_ONLY=false`, so
+   operator enrolment/linking is still required. The stale personal bootstrap
+   credentials file was deleted on 31 Dec 2026; do not restore old plaintext
+   Vaultwarden exports.
 4. **Key management** — OpenBao transit/KMS or a controlled offline key for
    backup encryption; store recovery shares offline in two locations (OpenBao
    recovery-share copy is still an operator action). Never put `APP_KEY`, root

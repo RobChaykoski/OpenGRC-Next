@@ -80,11 +80,11 @@ update per mapped Proxmox backup target:
   do not confuse them with credential rotation on `non_human_identities`.
 
 On 30 December 2026 the first live run populated **24** matching assets (25
-backup targets, CT 113 `parallax` has no asset record yet). The backup
-verification evidence snapshot (`id=backup-verification-audit`) carried all
-25 per-device entries and its validation rule was moved to
-`backup-verification-v2` (CP-9(1)). The restore-drill and per-device checks
-passed; the control remained **Failed** because the nightly Proxmox job task
-still reports `job errors` from the earlier CT 113 backup failure, even though
-CT 113 was backed up successfully manually afterward. The next successful
-nightly job should clear that condition.
+backup targets; CT 113 `parallax` had no asset record yet). On 31 December
+2026 asset **59** (`parallax`, `10.16.60.20`, Proxmox CT 113 on pve3) was
+created and mapped in `/opt/lab-backups/asset-posture-map.json`; the rerun
+posted all **25** devices with zero unmapped (evidence **2575**). The nightly
+Proxmox backup job succeeded on 31 December, so `backup-verification-v2`
+(CP-9(1), rule 40) and CP-9(2) (rule 10) both validate **Effective**; finding
+77 auto-resolved and the superseded old-rule finding 75 was resolved with a
+supersession note (rule 9 is disabled).
