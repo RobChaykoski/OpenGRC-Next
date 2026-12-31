@@ -24,7 +24,6 @@ class AgentDeploymentGuide
             'wazuh_rhel' => $this->wazuhRhel(),
             'wazuh_windows' => $this->wazuhWindows(),
             'patchmon' => $this->patchmon(),
-            'fleet' => $this->fleet(),
         ];
     }
 
@@ -141,17 +140,6 @@ POWERSHELL;
             ],
             $template
         );
-    }
-
-    public function fleet(): ?string
-    {
-        $url = trim((string) config('agent_deployment.fleet.url', ''));
-
-        if ($url === '') {
-            return null;
-        }
-
-        return 'fleetctl package --type=deb --fleet-url='.$this->shell($url)." --enroll-secret='<from-secret-store>'";
     }
 
     /**

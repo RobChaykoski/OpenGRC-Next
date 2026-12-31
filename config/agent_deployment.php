@@ -43,8 +43,4 @@ return [
         // Optional template. Use {{server_url}} and {{agent_group}} placeholders.
         'install_command' => env('PATCHMON_INSTALL_COMMAND', ''),
     ],
-
-    'fleet' => [
-        'url' => env('FLEET_URL', ''),
-    ],
 ];

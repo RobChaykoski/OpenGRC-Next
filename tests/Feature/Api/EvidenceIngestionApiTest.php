@@ -201,26 +201,12 @@ class EvidenceIngestionApiTest extends TestCase
     }
 
     #[Test]
-    public function it_accepts_fleet_mdm_posture_evidence(): void
+    public function it_rejects_removed_fleet_posture_evidence(): void
     {
         $evidence = [
             'schema' => 'fleet-posture/v1',
             'generatedAt' => '2026-12-30T00:30:00Z',
             'verdict' => 'passed',
-            'fleet' => [
-                'version' => '4.95.0',
-                'licenseTier' => 'free',
-                'orgName' => 'Koski Labs',
-                'ssoEnabled' => true,
-                'ssoIdpName' => 'Authentik',
-                'hostsTotal' => 0,
-                'hostsOnline' => 0,
-                'hostsOffline' => 0,
-                'hostsMia' => 0,
-                'hostsNew' => 0,
-                'hostsMissing30Days' => 0,
-                'hostsLinux' => 0,
-            ],
             'errors' => [],
         ];
 
@@ -232,16 +218,12 @@ class EvidenceIngestionApiTest extends TestCase
                 'capturedAt' => '2026-12-30T00:30:00Z',
                 'evidence' => $evidence,
             ])
-            ->assertCreated()
-            ->assertJsonPath('status', 'accepted');
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('evidenceType');
 
-        $this->assertDatabaseHas('evidence_records', [
-            'client_id' => 'acme',
+        $this->assertDatabaseMissing('evidence_records', [
             'external_id' => 'fleet-posture-audit',
-            'evidence_type' => 'fleet-posture',
-            'status' => 'unknown',
         ]);
-        $this->assertDatabaseHas('evidence_sources', ['name' => 'Fleet MDM posture: acme']);
     }
 
     #[Test]

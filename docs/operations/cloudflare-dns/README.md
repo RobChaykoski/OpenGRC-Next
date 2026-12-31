@@ -46,9 +46,10 @@ Certbot lineages: `openmetadata.swocts.com`,
 
 ### CT 111 (NPM / OpenBao host)
 
-Certbot lineages: `fleet.swocts.com`, `artex.swocts.com`,
-`openbao.swocts.com`. Same script, drop-in and root-only token path; renewal
-configs use `/run/swocts/cloudflare.ini`.
+Certbot lineages: `artex.swocts.com`, `openbao.swocts.com` (the retired
+`fleet.swocts.com` lineage may remain until the Fleet host is removed). Same
+script, drop-in and root-only token path; renewal configs use
+`/run/swocts/cloudflare.ini`.
 
 ## Rotation procedure
 

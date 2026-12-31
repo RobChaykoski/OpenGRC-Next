@@ -8,7 +8,6 @@
             'rhel' => ['label' => __('coverage.deploy.tabs.rhel'), 'command' => $commands['wazuh_rhel'] ?? null],
             'windows' => ['label' => __('coverage.deploy.tabs.windows'), 'command' => $commands['wazuh_windows'] ?? null],
             'patchmon' => ['label' => __('coverage.deploy.tabs.patchmon'), 'command' => $commands['patchmon'] ?? null],
-            'fleet' => ['label' => __('coverage.deploy.tabs.fleet'), 'command' => $commands['fleet'] ?? null],
         ];
         $cards = [
             [
@@ -320,13 +319,13 @@
                 {{ __('coverage.source_status.body') }}
             </p>
             <div class="mt-4 flex flex-wrap gap-2">
-                @foreach (['wazuh', 'patchmon', 'network_posture', 'discovery', 'netbox', 'ralph', 'fleet'] as $source)
+                @foreach (['wazuh', 'patchmon', 'network_posture', 'discovery', 'netbox', 'ralph'] as $source)
                     @php
                         $configured = (bool) ($sources[$source] ?? false);
                         $label = __('coverage.sources.'.$source);
                         $status = $configured
                             ? __('coverage.sources.configured')
-                            : (in_array($source, ['netbox', 'ralph', 'fleet'], true)
+                            : (in_array($source, ['netbox', 'ralph'], true)
                                 ? __('coverage.sources.not_integrated')
                                 : __('coverage.sources.not_configured'));
                     @endphp

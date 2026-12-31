@@ -689,7 +689,6 @@ class AgentCoverageReport
             'discovery' => DiscoveryScan::query()->exists() || filled(config('services.discovery.base_url')),
             'netbox' => false,
             'ralph' => false,
-            'fleet' => false,
         ];
     }
 }

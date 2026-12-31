@@ -828,6 +828,10 @@
         {
             "name": "2026_12_30_080000_add_backup_device_validation_rule",
             "sha256": "0b649857406cb37dc39204354dbec5e165ae80ba6f44aea89b5eb92b62fd7a96"
+        },
+        {
+            "name": "2026_12_30_090000_retire_fleet_and_add_wazuh_baseline_rule",
+            "sha256": "23f6261f828c7023f8f3d78f73cd91d667fbc2e15fec1638ae5ad1b77e52896c"
         }
     ]
 }

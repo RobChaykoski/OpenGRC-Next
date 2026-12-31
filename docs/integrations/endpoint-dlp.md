@@ -79,8 +79,10 @@ tied to the `Windows Test Laptop` asset. A daily summary cron on VM 1088
 (`endpoint-dlp-summary.py`, 16:35 UTC) queues and dispatches the metadata-only
 summary; on 30 December 2026 OpenGRC received evidence **2181** with **247
 checks** (233 allow, 7 warn, 7 block) and SC-7 rule 39 validated **Effective**.
-Fleet host enrollment of the Windows laptop still requires an elevated fleetd
-MSI/UAC session; see the ODE runbook for remaining deployment and 7-day
+Endpoint management is limited to updates, patching, software inventory and
+compliance evidence; remote support is deliberately out of scope. See
+[endpoint-management.md](endpoint-management.md) for the Wazuh and PatchMon
+onboarding model. See the ODE runbook for remaining deployment and 7-day
 agent-token renewal steps.
 
 ## Local verification

@@ -34,13 +34,16 @@ class AgentDeploymentGuideTest extends TestCase
         config([
             'agent_deployment.wazuh.manager' => '',
             'agent_deployment.patchmon.install_command' => '',
-            'agent_deployment.fleet.url' => '',
         ]);
 
         $guide = app(AgentDeploymentGuide::class);
 
         $this->assertNull($guide->patchmon());
-        $this->assertNull($guide->fleet());
+    }
+
+    public function test_fleet_is_not_part_of_the_endpoint_deployment_guide(): void
+    {
+        $this->assertArrayNotHasKey('fleet', app(AgentDeploymentGuide::class)->commands());
     }
 
     public function test_a_patchmon_template_replaces_placeholders(): void

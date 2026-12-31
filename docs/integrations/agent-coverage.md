@@ -25,7 +25,7 @@ anything.
 | PatchMon evidence | latest `patch-compliance` record per external id: hostname, IP, reporting flag, report age | Patch-agent presence and freshness |
 | Network posture evidence | latest `network-posture` record per external id: hostname, management address, collector statuses, firmware version | Device coverage and freshness |
 | Discovery mirror | latest `DiscoveryScan` per asset name and open `DiscoveryFinding` counts | Whether the data was scanned and where exposure concentrates |
-| NetBox / Ralph / Fleet | Not integrated in this slice | Reported as not integrated, never counted as coverage |
+| NetBox / Ralph | Not integrated in this slice | Reported as not integrated, never counted as coverage |
 
 The latest evidence is selected by the highest evidence id per external id. The
 report reads only metadata: no file paths, match previews, or raw content.
@@ -94,8 +94,6 @@ WAZUH_WINDOWS_MSI_URL=https://packages.wazuh.com/4.x/windows/wazuh-agent-4.14.0-
 
 PATCHMON_SERVER_URL=https://patchmon.example
 PATCHMON_INSTALL_COMMAND="curl -fsSL https://patchmon.example/install.sh | sh -s -- --server {{server_url}} --group {{agent_group}}"
-
-FLEET_URL=https://fleet.example
 ```
 
 Rules:
@@ -104,8 +102,8 @@ Rules:
   the configured Wazuh evidence source is used.
 - Commands contain **no** registration password, API token, or enrollment
   secret. Those come from the operator's secret store.
-- PatchMon and Fleet commands are only shown when their environment template or
-  URL is configured. The page does not invent an installer.
+- PatchMon commands are only shown when their environment template is
+  configured. The page does not invent an installer.
 - Install agents only on hosts in the approved scope. Do not enrol personal or
   out-of-scope devices.
 
@@ -127,7 +125,7 @@ evidence; there is no separate job.
 
 ## Limits
 
-- NetBox, Ralph, and Fleet are not integrated yet. Their columns are reported as
+- NetBox and Ralph are not integrated yet. Their columns are reported as
   not integrated rather than as zero coverage.
 - The report is a latest-record view, not a historical trend. Use the evidence
   ledger for history.

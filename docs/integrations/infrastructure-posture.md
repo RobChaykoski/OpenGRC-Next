@@ -16,7 +16,6 @@ runs supersede earlier snapshots.
 | `monitoring-posture` | `monitoring-posture-audit` | Prometheus active targets and alerts | SI-4 |
 | `container-posture` | `container-posture-audit` | Docker inspect summary on VM 1088 | CM-6 |
 | `reporting-assurance` | `reporting-assurance-audit` | Reporting health + token-protected `/metrics` | CA-7 |
-| `fleet-posture` | `fleet-posture-audit` | Fleet MDM server version, SSO and host summary | CM-2 |
 | `certificate-posture` | `certificate-posture-audit` | Direct TLS checks + Prometheus certificate expiry | SC-17, SC-8 |
 
 The producers never include credentials, raw request bodies, URLs with
@@ -24,7 +23,12 @@ embedded credentials, or command arguments. Source names are
 `Backup verification: <client>`, `Identity posture: <client>`,
 `Asset inventory: <client>`, `Monitoring posture: <client>`,
 `Container posture: <client>`, `Reporting assurance: <client>`,
-`Fleet MDM posture: <client>`, and `Certificate posture: <client>`.
+`Certificate posture: <client>`, and `Endpoint DLP: <client>`.
+
+Fleet posture was removed on 30 December 2026. CM-2 baseline configuration is
+evidenced by Wazuh SCA (`sca-compliance`) through the `wazuh-sca-baseline`
+validation rule; PatchMon remains the SI-2 patch-compliance and patch-policy
+source. See [endpoint-management.md](endpoint-management.md).
 
 ## Payload fields and validation rules
 
@@ -68,12 +72,6 @@ embedded credentials, or command arguments. Source names are
   `verdict=passed`, at least 6 report kinds all available and not stale,
   schedule enabled, zero failed schedule runs, latest report age ≤48h, and
   evidence age ≤1 day.
-- `fleet-posture` (`fleet.version`, `licenseTier`, `orgName`, `ssoEnabled`,
-  `hostsTotal`, `hostsOnline`, `hostsOffline`, `hostsMia`, `hostsNew`,
-  `hostsMissing30Days`, `hostsLinux`): CM-2 requires `verdict=passed`, a
-  reported server version, SSO enabled, zero or more enrolled hosts, and
-  evidence age ≤1 day. Zero enrolled hosts is recorded as a deployment gap in
-  the evidence payload, not hidden; it does not fail the MDM server check.
 - `certificate-posture` (`certificates.checkedHosts`, `validHosts`,
   `validationFailures`, `expired`, `expiringWithin21Days`, `minDaysRemaining`,
   `prometheusTargets`, `prometheusExpired`, `prometheusExpiringWithin21Days`,

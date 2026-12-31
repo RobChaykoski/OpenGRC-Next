@@ -124,8 +124,7 @@ it, use:
 | Tool | Licence | Role in this design | Integration |
 |---|---|---|---|
 | Velociraptor | AGPL-3.0 | Fleet orchestration, artifact collection, triage at scale | Separate server; collectors push to it. AGPL network clause applies to its own deployment. |
-| osquery / Fleet | osquery Apache-2.0 (also GPL-2.0 dual); Fleet core MIT, `ee/` commercial | Fast, SQL-shaped fleet queries | Separate deployment. Use only the free core; do not ship `ee/`. |
-| Wazuh | GPLv2 | Host log collection, FIM, SCA, rule matching | Agent and manager run separately; OpenGRC reads its API (see `wazuh-evidence.md`). |
+| Wazuh | GPLv2 | Host log collection, FIM, SCA, syscollector inventory and rule matching | Agent and manager run separately; OpenGRC reads its API (see `wazuh-evidence.md`). |
 | YARA | BSD-3 | Content and pattern scanning of files and memory dumps | Linked library; safe for the default stack. |
 | ClamAV | GPLv2 | Malware scanning of collected files | Invoked as a separate process, as in `OSS-POLICY.md`. |
 | Plaso | Apache-2.0 | Super-timeline construction from many artifact types | Offline analysis; consumes exported artifacts. |
@@ -153,7 +152,7 @@ work without them.
 |---|---|---|
 | File and directory metadata, USN, MFT, registry hives, event logs on a Windows host | **Native** | No new agent, no licence question, and the OS already maintains the index. |
 | Fleet-wide collection with central orchestration, quarantine, and hunts | **Integrated — Velociraptor** | Purpose-built for many endpoints; re-implementing its tasking and result store is not a good use of the collector. |
-| Fast, repeatable fleet questions ("which hosts have this package?") | **Integrated — osquery/Fleet** | SQL over curated tables; the schema is the product. |
+| Fast, repeatable endpoint questions ("which hosts have this package or version?") | **Integrated — Wazuh Syscollector + PatchMon package inventory** | Inventory is collected by the agents already used for compliance and patching; OpenGRC holds the evidence. |
 | Live Linux process, socket, and file events at low overhead | **Native — eBPF/auditd** | Kernel-side filtering; an agent polling `/proc` misses short-lived processes. |
 | Host log collection, FIM, and rule matching with a manager | **Integrated — Wazuh** | Already integrated with OpenGRC evidence; do not duplicate its decoders. |
 | Building a defensible timeline across many artifact types | **Integrated — Plaso + Timesketch** | Timeline merging and review UI are their core competency. |

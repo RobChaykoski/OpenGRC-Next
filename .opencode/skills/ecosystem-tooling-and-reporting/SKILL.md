@@ -23,7 +23,7 @@ a source of truth across projects.
 | OpenDetectionEngine / OpenDLP | Data discovery, classification, DLP |
 | OpenEMR / DRButler | Clinical operations, PHI protection, clinician workflow |
 | Ralph | Asset inventory and ownership |
-| Fleet | Endpoint posture and compliance |
+| PatchMon | Endpoint patching, software inventory and patch compliance |
 
 ## Tool routing
 
@@ -36,8 +36,9 @@ a source of truth across projects.
   PacketFence** are network engineering tools. OCR teaches them; Ralph and
   OpenGRC consume their inventory and control evidence.
 - **Wazuh, Suricata, Zeek, Sysmon, Security Onion, Fail2Ban, Lynis** are SOC and
-  endpoint tools. OCR teaches them; Fleet and OpenGRC consume posture and
-  control evidence.
+  endpoint tools. OCR teaches them; PatchMon, Wazuh and OpenGRC consume
+  patch, software inventory and control evidence. Remote support is out of
+  scope and stays a separate tool decision.
 - **OpenVAS, Nessus, Nikto, OWASP ZAP** are vulnerability-management tools. OCR
   teaches them; OpenGRC consumes remediation and control evidence; OpenEMR
   consumes clinical web-app exposure evidence.
