@@ -102,6 +102,14 @@ return [
 
         'scoped_groups' => ['swocts-service-owners'],
 
+        // Privileged approvals require an MFA verification within this window.
+        'mfa_freshness_minutes' => (int) env('ENDPOINT_MFA_FRESHNESS_MINUTES', 15),
+
+        'fresh_mfa_abilities' => [
+            'endpoint.update.approve',
+            'endpoint.update.reject',
+        ],
+
         'write_capabilities' => [
             'endpoint.device.enroll',
             'endpoint.device.revoke',

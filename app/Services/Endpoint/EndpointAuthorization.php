@@ -3,6 +3,7 @@
 namespace App\Services\Endpoint;
 
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -93,6 +94,17 @@ class EndpointAuthorization
             $reason = $this->scopeDenial($user, $clientId);
             if ($reason !== null) {
                 return $this->deny($reason);
+            }
+        }
+
+        if (($environment['require_fresh_mfa'] ?? true) === true) {
+            $freshAbilities = config('endpoint_agent.authorization.fresh_mfa_abilities', []);
+            if (is_array($freshAbilities) && in_array($ability, $freshAbilities, true)) {
+                $minutes = max(1, (int) config('endpoint_agent.authorization.mfa_freshness_minutes', 15));
+                $verifiedAt = $user->mfa_verified_at;
+                if ($verifiedAt === null || $verifiedAt->lt(Carbon::now()->subMinutes($minutes))) {
+                    return $this->deny('fresh multi-factor authentication is required');
+                }
             }
         }
 

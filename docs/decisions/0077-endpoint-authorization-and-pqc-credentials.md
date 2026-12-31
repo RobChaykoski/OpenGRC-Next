@@ -229,7 +229,10 @@ Theft/compromise:
   is available.
 - Group allowlist, capability bundles, client scope and separation of duties
   live in `config/endpoint_agent.php` and `EndpointAuthorization`.
+- OpenGRC group mapping implemented via `job_functions`; fresh-MFA assertion
+  implemented via `users.mfa_verified_at` (15-minute window for approvals);
+  Authentik allowlisted groups created live.
 - Remaining production hardening: hardware-backed device keystores
-  (TPM/Secure Enclave), fresh-MFA assertion for privileged approvals, and
-  code-signing certificates. Live ingress (NPM/OpenSSL 3.5.7) was verified
-  negotiating TLS 1.3 with hybrid X25519MLKEM768 for `opengrc.swocts.com`.
+  (TPM/Secure Enclave) and code-signing certificates are planned in ADR 0079.
+  Live ingress (NPM/OpenSSL 3.5.7) was verified negotiating TLS 1.3 with hybrid
+  X25519MLKEM768 for `opengrc.swocts.com`.

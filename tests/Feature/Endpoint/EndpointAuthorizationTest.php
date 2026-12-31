@@ -40,7 +40,7 @@ class EndpointAuthorizationTest extends TestCase
         $this->assertFalse($auth->allows($viewer, 'endpoint.update.approve', ['client_id' => 'acme', 'requested_by' => 999]));
 
         $editor = User::factory()->create(['role' => UserRole::Editor]);
-        $editor->forceFill(['job_functions' => ['swocts-change-approvers', 'swocts-service-owners'], 'client_scope' => ['acme']])->save();
+        $editor->forceFill(['job_functions' => ['swocts-change-approvers', 'swocts-service-owners'], 'client_scope' => ['acme'], 'mfa_verified_at' => now()])->save();
 
         $this->assertFalse($auth->allows($editor, 'endpoint.update.approve', [
             'client_id' => 'acme',
@@ -58,6 +58,20 @@ class EndpointAuthorizationTest extends TestCase
         $unscoped = User::factory()->create(['role' => UserRole::Editor]);
         $unscoped->forceFill(['job_functions' => ['swocts-service-owners']])->save();
         $this->assertFalse($auth->allows($unscoped, 'endpoint.update.request', ['client_id' => 'acme']));
+
+        $stale = User::factory()->create(['role' => UserRole::Editor]);
+        $stale->forceFill([
+            'job_functions' => ['swocts-change-approvers'],
+            'mfa_verified_at' => now()->subMinutes(30),
+        ])->save();
+        $this->assertFalse($auth->allows($stale, 'endpoint.update.approve', [
+            'client_id' => 'acme',
+            'requested_by' => $stale->id + 1000,
+        ]));
+        $this->assertTrue($auth->allows($stale, 'endpoint.update.approve', [
+            'client_id' => 'acme',
+            'requested_by' => $stale->id + 1000,
+        ], ['require_fresh_mfa' => false]));
     }
 
     #[Test]
@@ -65,7 +79,7 @@ class EndpointAuthorizationTest extends TestCase
     {
         $requester = User::factory()->create(['role' => UserRole::Editor]);
         $approver = User::factory()->create(['role' => UserRole::Editor]);
-        $approver->forceFill(['job_functions' => ['swocts-change-approvers']])->save();
+        $approver->forceFill(['job_functions' => ['swocts-change-approvers'], 'mfa_verified_at' => now()])->save();
 
         $response = $this->actingAs($requester)->postJson('/api/v1/endpoint-update-jobs', [
             'client_id' => 'endpoint-test',

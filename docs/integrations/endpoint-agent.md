@@ -90,6 +90,13 @@ the allowlist in `config/endpoint_agent.php` into endpoint capabilities
 explicit scope) to their listed clients. Approval/rejection enforces separation
 of duties: the requester cannot approve their own job, and a viewer cannot use
 write capabilities even if placed in a write group.
+- Privileged approvals/rejections require a fresh MFA verification
+  (`users.mfa_verified_at` within 15 minutes, updated when the two-factor
+  session is established). Administrator CLI commands are the server-shell
+  break-glass channel and record `decided_by`/`decided_at`.
+- Authentik's default OIDC `profile` scope emits the `groups` claim; all
+  allowlisted `swocts-*` groups are created live, with administrator membership
+  in `swocts-grc-admins`.
 
 ## Evidence payloads
 

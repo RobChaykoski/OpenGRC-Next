@@ -27,7 +27,10 @@ use Spatie\Activitylog\Support\LogOptions;
  */
 class User extends Authenticatable implements Commenter, FilamentUser
 {
-    use CausesActivity, HasApiTokens, HasFactory, LogsActivity, Notifiable, softDeletes, TwoFactorAuthenticatable;
+    use CausesActivity, HasApiTokens, HasFactory, LogsActivity, Notifiable, softDeletes;
+    use TwoFactorAuthenticatable {
+        setTwoFactorSession as protected breezySetTwoFactorSession;
+    }
 
     protected static $logOnlyDirty = true;
 
@@ -73,6 +76,7 @@ class User extends Authenticatable implements Commenter, FilamentUser
     protected $casts = [
         'email_verified_at' => 'datetime',
         'last_activity' => 'datetime',
+        'mfa_verified_at' => 'datetime',
         'password' => 'hashed',
         'role' => UserRole::class,
         'job_functions' => 'array',
@@ -120,6 +124,15 @@ class User extends Authenticatable implements Commenter, FilamentUser
         return $this->getAttribute('role') instanceof UserRole
             ? $this->getAttribute('role')
             : UserRole::Viewer;
+    }
+
+    /**
+     * Record a successful MFA verification for privileged action freshness.
+     */
+    public function setTwoFactorSession(): void
+    {
+        $this->breezySetTwoFactorSession();
+        $this->forceFill(['mfa_verified_at' => now()])->saveQuietly();
     }
 
     public function isAdmin(): bool

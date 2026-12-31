@@ -37,7 +37,7 @@ class ApproveEndpointUpdateJob extends Command
         $decision = $authorization->evaluate($actor, 'endpoint.update.approve', [
             'client_id' => (string) $job->client_id,
             'requested_by' => $job->requested_by,
-        ]);
+        ], ['require_fresh_mfa' => false]);
         if (! $decision['allowed']) {
             $authorization->logDenial($actor, 'endpoint.update.approve', $decision['reason'] ?? 'denied');
             $this->error('Actor is not authorized to approve this endpoint update job.');

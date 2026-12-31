@@ -100,3 +100,4 @@ What gets easier, what gets harder, and what we accept as debt.
 | [0076](0076-endpoint-management-agent.md) | First-party endpoint management agent; no remote support | accepted |
 | [0077](0077-endpoint-authorization-and-pqc-credentials.md) | Endpoint RBAC/ABAC/PBAC groups and post-quantum credential lifecycle | accepted |
 | [0078](0078-on-prem-ai-first-and-external-boundary.md) | On-prem AI inference first; external providers and external reporting are opt-in | proposed |
+| [0079](0079-endpoint-release-signing-and-hardware-keys.md) | Endpoint agent release signing and hardware-backed device keys | proposed |

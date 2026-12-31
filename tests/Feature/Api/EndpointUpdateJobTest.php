@@ -19,7 +19,7 @@ class EndpointUpdateJobTest extends TestCase
     public function an_editor_can_request_an_update_job_and_a_different_admin_can_approve_it(): void
     {
         $editor = User::factory()->create(['role' => UserRole::Editor]);
-        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $admin = User::factory()->create(['role' => UserRole::Admin, 'mfa_verified_at' => now()]);
 
         $response = $this->actingAs($editor)
             ->postJson('/api/v1/endpoint-update-jobs', $this->jobPayload())
@@ -46,7 +46,7 @@ class EndpointUpdateJobTest extends TestCase
     #[Test]
     public function an_admin_cannot_approve_their_own_request_and_viewers_cannot_request(): void
     {
-        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $admin = User::factory()->create(['role' => UserRole::Admin, 'mfa_verified_at' => now()]);
         $viewer = User::factory()->create(['role' => UserRole::Viewer]);
 
         $this->actingAs($viewer)
@@ -88,7 +88,7 @@ class EndpointUpdateJobTest extends TestCase
     public function an_admin_can_reject_with_a_reason(): void
     {
         $editor = User::factory()->create(['role' => UserRole::Editor]);
-        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $admin = User::factory()->create(['role' => UserRole::Admin, 'mfa_verified_at' => now()]);
         $job = $this->job(['requested_by' => $editor->id]);
 
         $this->actingAs($admin)

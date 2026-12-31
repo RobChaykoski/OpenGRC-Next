@@ -10573,6 +10573,11 @@
             "nullable": true
         },
         {
+            "name": "mfa_verified_at",
+            "type": "datetime",
+            "nullable": true
+        },
+        {
             "name": "name",
             "type": "varchar",
             "nullable": false
