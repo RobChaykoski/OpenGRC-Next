@@ -56,6 +56,9 @@ class EvidenceIngestionController extends Controller
         'reporting-assurance',
         'certificate-posture',
         'endpoint-dlp',
+        'software-inventory',
+        'endpoint-compliance',
+        'endpoint-patch-status',
         'awareness-training',
         'detection-event',
     ];
@@ -187,6 +190,9 @@ class EvidenceIngestionController extends Controller
             'reporting-assurance' => "Reporting assurance: {$clientId}",
             'certificate-posture' => "Certificate posture: {$clientId}",
             'endpoint-dlp' => "Endpoint DLP: {$clientId}",
+            'software-inventory' => "Endpoint software inventory: {$clientId}",
+            'endpoint-compliance' => "Endpoint compliance: {$clientId}",
+            'endpoint-patch-status' => "Endpoint patch status: {$clientId}",
             default => "External: {$clientId}",
         };
     }

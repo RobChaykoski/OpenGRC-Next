@@ -1,0 +1,97 @@
+package agent
+
+import (
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"strings"
+)
+
+type PolicyBundleEnvelope struct {
+	Schema    string `json:"schema"`
+	Payload   string `json:"payload"`
+	Signature string `json:"signature"`
+}
+
+func LoadPolicyBundle(path, publicKeyBase64 string, allowUnsigned bool) (Policy, string, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return Policy{}, "", fmt.Errorf("read policy bundle: %w", err)
+	}
+	var env PolicyBundleEnvelope
+	if err := json.Unmarshal(raw, &env); err != nil {
+		return Policy{}, "", fmt.Errorf("parse policy bundle: %w", err)
+	}
+	if env.Schema != SchemaPolicyBundle {
+		return Policy{}, "", fmt.Errorf("unsupported policy bundle schema %q", env.Schema)
+	}
+	payload, err := base64.StdEncoding.DecodeString(strings.TrimSpace(env.Payload))
+	if err != nil {
+		return Policy{}, "", fmt.Errorf("decode policy payload: %w", err)
+	}
+
+	key := strings.TrimSpace(publicKeyBase64)
+	if key == "" {
+		if !allowUnsigned {
+			return Policy{}, "", errors.New("policy_public_key is required; unsigned policies are refused")
+		}
+	} else {
+		pubKey, err := base64.StdEncoding.DecodeString(key)
+		if err != nil || len(pubKey) != ed25519.PublicKeySize {
+			return Policy{}, "", errors.New("policy_public_key must be a base64 Ed25519 public key")
+		}
+		sig, err := base64.StdEncoding.DecodeString(strings.TrimSpace(env.Signature))
+		if err != nil || len(sig) != ed25519.SignatureSize {
+			return Policy{}, "", errors.New("policy signature is missing or malformed")
+		}
+		if !ed25519.Verify(ed25519.PublicKey(pubKey), payload, sig) {
+			return Policy{}, "", errors.New("policy signature verification failed")
+		}
+	}
+
+	var policy Policy
+	if err := json.Unmarshal(payload, &policy); err != nil {
+		return Policy{}, "", fmt.Errorf("parse policy payload: %w", err)
+	}
+	if strings.TrimSpace(policy.Version) == "" {
+		return Policy{}, "", errors.New("policy version is required")
+	}
+	if len(policy.Checks) == 0 {
+		return Policy{}, "", errors.New("policy must define at least one check")
+	}
+	seen := map[string]bool{}
+	for i := range policy.Checks {
+		check := &policy.Checks[i]
+		check.ID = strings.TrimSpace(check.ID)
+		check.Type = strings.TrimSpace(check.Type)
+		check.Name = strings.TrimSpace(check.Name)
+		check.Value = strings.TrimSpace(check.Value)
+		if check.ID == "" {
+			return Policy{}, "", fmt.Errorf("policy check %d has no id", i)
+		}
+		if seen[check.ID] {
+			return Policy{}, "", fmt.Errorf("duplicate policy check id %q", check.ID)
+		}
+		seen[check.ID] = true
+		switch check.Type {
+		case "software_required", "software_forbidden":
+			if check.Name == "" {
+				return Policy{}, "", fmt.Errorf("policy check %q requires name", check.ID)
+			}
+		case "os_version_min":
+			if check.Value == "" {
+				return Policy{}, "", fmt.Errorf("policy check %q requires value", check.ID)
+			}
+		default:
+			return Policy{}, "", fmt.Errorf("unsupported policy check type %q", check.Type)
+		}
+	}
+
+	sum := sha256.Sum256(payload)
+	return policy, hex.EncodeToString(sum[:]), nil
+}

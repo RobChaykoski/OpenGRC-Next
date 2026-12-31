@@ -272,6 +272,69 @@ class EvidenceIngestionApiTest extends TestCase
     }
 
     #[Test]
+    public function it_accepts_endpoint_agent_evidence_types(): void
+    {
+        $token = $this->token();
+        $cases = [
+            'software-inventory' => [
+                'id' => 'endpoint-inventory-test',
+                'source' => 'Endpoint software inventory: acme',
+                'evidence' => [
+                    'schema' => 'opengrc.software-inventory/v1',
+                    'generatedAt' => '2026-12-30T12:00:00Z',
+                    'verdict' => 'passed',
+                    'inventory' => ['collectionStatus' => 'ok', 'softwareCount' => 1, 'software' => [['name' => 'Example', 'version' => '1.0']]],
+                    'errors' => [],
+                ],
+            ],
+            'endpoint-compliance' => [
+                'id' => 'endpoint-compliance-test',
+                'source' => 'Endpoint compliance: acme',
+                'evidence' => [
+                    'schema' => 'opengrc.endpoint-compliance/v1',
+                    'generatedAt' => '2026-12-30T12:00:00Z',
+                    'policyVersion' => 'test-1',
+                    'verdict' => 'passed',
+                    'checks' => ['total' => 1, 'passed' => 1, 'failed' => 0, 'unknown' => 0, 'results' => []],
+                    'errors' => [],
+                ],
+            ],
+            'endpoint-patch-status' => [
+                'id' => 'endpoint-patch-status-test',
+                'source' => 'Endpoint patch status: acme',
+                'evidence' => [
+                    'schema' => 'opengrc.endpoint-patch-status/v1',
+                    'generatedAt' => '2026-12-30T12:00:00Z',
+                    'verdict' => 'passed',
+                    'updates' => ['total' => 0, 'security' => 0, 'critical' => 0, 'rebootRequired' => false, 'pending' => []],
+                    'errors' => [],
+                ],
+            ],
+        ];
+
+        foreach ($cases as $type => $case) {
+            $this->withToken($token)
+                ->postJson('/api/v1/evidence', [
+                    'id' => $case['id'],
+                    'sha256' => $this->digest($case['evidence']),
+                    'evidenceType' => $type,
+                    'capturedAt' => '2026-12-30T12:00:00Z',
+                    'evidence' => $case['evidence'],
+                ])
+                ->assertCreated()
+                ->assertJsonPath('status', 'accepted');
+
+            $this->assertDatabaseHas('evidence_records', [
+                'client_id' => 'acme',
+                'external_id' => $case['id'],
+                'evidence_type' => $type,
+                'status' => 'unknown',
+            ]);
+            $this->assertDatabaseHas('evidence_sources', ['name' => $case['source']]);
+        }
+    }
+
+    #[Test]
     public function it_accepts_endpoint_dlp_summary_evidence(): void
     {
         $evidence = [
