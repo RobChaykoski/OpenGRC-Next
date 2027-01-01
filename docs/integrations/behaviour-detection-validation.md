@@ -128,15 +128,21 @@ canonical-JSON SHA-256 and posts it. Use `--dry-run` to validate locally; pass
 For the current pilot the existing `/etc/swocts/ransomware-posture.json` config
 is reused.
 
-Five records are stored in `docs/operations/open-detection/validation-runs/`:
+Six records are stored in `docs/operations/open-detection/validation-runs/`:
 two controlled Wazuh canary FIM tests (evidence **2757** manager and **2759**
 RTX, T1565.001), an encoded PowerShell test (evidence **2774**, T1059.001), a
-non-elevated recovery-inhibition attempt (evidence **2775**, T1490) and a
-synthetic encryption/rename burst (evidence **2776**, T1486). The current
-scorecard shows 5 tested/detected, 100% coverage of the tested set, 100%
+non-elevated recovery-inhibition attempt (evidence **2775**, T1490), a
+synthetic encryption/rename burst (evidence **2776**, T1486), and a scoped
+active-response containment validation (evidence **2929**, T1110.001:
+synthetic invalid-user SSH event from reserved `192.0.2.123`, rule 110424,
+`firewall-drop` verified and auto-rolled back at 30 seconds). The current
+scorecard shows 6 tested/detected, 100% coverage of the tested set, 100%
 observability/decision accuracy/evidence preservation, 0% full detection
-context completeness (asset 5/5, process 2/5 via PowerShell command lines,
-identity/network 0/5) and Unknown response because containment has not been
-attempted. See
+context completeness (asset 6/6, process 2/6, network 1/6, identity 0/6),
+response effectiveness 100% (1/1 verified containment), detection-to-
+containment 0.1s (sample 1) and BDI composite 100.0% (proposed internal
+indicator with a tiny sample; read components and denominators). Production
+detection rules remain alert-first; the containment configuration is scoped
+to validation rule 110424 only. See
 [`docs/operations/open-detection/behavioural-validation-plan.md`](../operations/open-detection/behavioural-validation-plan.md)
 for the working test plan, caveats and gaps.

@@ -21,7 +21,8 @@ ransomware posture snapshot with its SI-4 validation result.
 | Producer config | `/etc/swocts/ransomware-posture.json` on Wazuh manager (root, mode 600; contains Wazuh API and OpenGRC API credentials) |
 | Behaviour validation submitter | `docs/operations/open-detection/submit_behaviour_validation.py`; on Wazuh manager `/opt/opengrc-open-detection/submit_behaviour_validation.py` (root, mode 700) |
 | Recorded validation runs | `docs/operations/open-detection/validation-runs/`; on Wazuh manager `/opt/opengrc-open-detection/validation-runs/` (root, mode 600) |
-| Open detection rules | `docs/operations/open-detection/swocts_open_detection_rules.xml`; installed at `/var/ossec/etc/rules/swocts_open_detection_rules.xml` (root:wazuh, mode 660) |
+| Open detection rules | `docs/operations/open-detection/swocts_open_detection_rules.xml`; installed at `/var/ossec/etc/rules/swocts_open_detection_rules.xml` (root:wazuh, mode 660), includes rules 110421-110424 |
+| Scoped active-response validation | `docs/operations/open-detection/wazuh-active-response-validation.conf`; active `<active-response>` block in `/var/ossec/etc/ossec.conf` for rule 110424 only (`firewall-drop`, local, 30s); backup `/var/ossec/etc/ossec.conf.bak-before-ar-validation-20270101` |
 | Canary group config | `docs/operations/open-detection/wazuh-canary-pilot-agent.conf`; installed at `/var/ossec/etc/shared/canary-pilot/agent.conf` (includes PowerShell event channels) |
 | Canary files + manifest | `/etc/swocts-canary/` (mode 700) and `/etc/swocts-canary-manifest.json` (mode 600) |
 | Manager config backup | `/var/ossec/etc/ossec.conf.bak-before-canary-20261231` |
@@ -88,18 +89,22 @@ ransomware posture snapshot with its SI-4 validation result.
 
 ## Behaviour validation submission
 
-Five controlled tests are recorded through the metadata-only submitter:
+Six controlled tests are recorded through the metadata-only submitter:
 canary FIM manager/RTX (evidence **2757**/**2759**, T1565.001, rule 550),
 encoded PowerShell on RTX (**2774**, T1059.001, rule 110421), non-elevated
 recovery-inhibition attempt on RTX (**2775**, T1490, rule 110422, denied by
-permissions) and synthetic encryption/rename burst on disposable canary-watch
-files (**2776**, T1486, composite rule 110423). The scorecard now reports 5
-tested/detected behaviours, 100% coverage of the tested set, 100% decision
-accuracy and evidence preservation, **process context 2/5** (PowerShell command
-line), **0% full detection context completeness** (identity/network missing)
-and **Unknown response effectiveness** (no containment attempted). See
-[behavioural-validation-plan.md](behavioural-validation-plan.md) for the test
-matrix, caveats, gaps and next controlled behaviours; run
+permissions), synthetic encryption/rename burst on disposable canary-watch
+files (**2776**, T1486, composite rule 110423), and a scoped active-response
+containment validation on the Wazuh manager (**2929**, T1110.001, rule 110424:
+synthetic invalid-user SSH event from reserved `192.0.2.123`, firewall-drop
+block verified and auto-rolled back after 30 seconds). The scorecard now
+reports 6 tested/detected behaviours, 100% coverage of the tested set, 100%
+decision accuracy and evidence preservation, **process context 2/6**,
+**network context 1/6**, **0% full detection context completeness**,
+**response effectiveness 100% (1/1)**, detection-to-containment 0.1s
+(sample 1) and BDI composite 100% (proposed internal indicator; tiny sample).
+See [behavioural-validation-plan.md](behavioural-validation-plan.md) for the
+test matrix, caveats, gaps and next controlled behaviours; run
 `php artisan opengrc:detection:metrics --json` after each submission.
 
 ## Open detection rules and Windows context
@@ -111,8 +116,13 @@ matrix, caveats, gaps and next controlled behaviours; run
   an encoded-command switch in `HostApplication`.
 - **110422** (level 12, T1490): Windows PowerShell event 400 matching shadow
   copy/backup/recovery inhibition commands.
-- **110423** (level 12, T1486): composite syscheck rule — 6+ FIM events within
+- **110423** (level 12, T1486): composite syscheck rule - 6+ FIM events within
   60 seconds (not yet agent-scoped; tune if other agents generate FIM bursts).
+- **110424** (level 10, T1110.001): controlled containment validation only -
+  synthetic invalid-user SSH event from reserved TEST-NET address
+  `192.0.2.123`; the only rule wired to the `firewall-drop` active response
+  (`wazuh-active-response-validation.conf`, 30-second timeout and automatic
+  rollback). Production detection rules remain alert-first.
 
 The `canary-pilot` group config now also collects the `Windows PowerShell`
 classic channel and `Microsoft-Windows-PowerShell/Operational`. Classic event
@@ -170,8 +180,9 @@ acceptance are measured.
 - Wazuh API: 12 managed endpoint agents, 11 active (91.7%); `Home-OPNFW.swocts.com`
   (OPNsense agent 006) active.
 - OPNsense Wazuh agent is active; OPNsense firewall/syslog telemetry forwarding
-  is not yet tuned/validated and remains a next slice. No automatic containment
-  or active response is enabled.
+  is not yet tuned/validated and remains a next slice. At that time no automatic
+  containment was enabled; as of 1 January 2027 only the scoped rule 110424
+  validation active response exists, and production rules remain alert-first.
 - First live ransomware-posture snapshot posted at `2026-12-31T20:23:24Z`:
   evidence record **2735**, linked to control `SI-4`, validation rule **45**
   (`ransomware-posture`) evaluated **Effective** on validation **9378** with
@@ -203,10 +214,37 @@ acceptance are measured.
   afterwards; the two RTX canary files remain intact (SHA-256 `98c5033b...`).
 - Validation evidence **2774** (T1059.001), **2775** (T1490 attempt) and
   **2776** (T1486 synthetic encryption/rename burst) were submitted alongside
-  **2757**/**2759**; scorecard at `2026-12-31T21:32:00Z` reports 5 tested/5
-  detected (100% of the tested set), 100% observability/decision
-  accuracy/evidence preservation, process context 2/5 (PowerShell), full
-  context completeness 0/5, and response still Unknown (0 containment
+  **2757**/**2759**; the 31 December scorecard at `2026-12-31T21:32:00Z`
+  reported 5 tested/5 detected (100% of the tested set), 100% observability/
+  decision accuracy/evidence preservation, process context 2/5 (PowerShell),
+  full context completeness 0/5, and response Unknown (0 containment
   attempts). Process telemetry comes from the Windows PowerShell classic
-  event 400 command line; 4688/WEF/Sysmon/script-block logging and network
+  event 400 command line; 4688/WEF/Sysmon/script-block logging and identity
   correlation remain gaps.
+
+## What was verified on 1 January 2027
+
+- Scoped containment validation rule **110424** installed and
+  `wazuh-active-response-validation.conf` active-response configuration added
+  to `/var/ossec/etc/ossec.conf` (`firewall-drop`, location local, rule 110424
+  only, timeout 30s; backup
+  `/var/ossec/etc/ossec.conf.bak-before-ar-validation-20270101`). Production
+  detection rules 110420-110423 remain alert-first with no active response.
+- Live synthetic test at `2027-01-01T05:23:43Z` (journald invalid-user SSH
+  event from reserved `192.0.2.123`): rule **110424** alerted at
+  `05:23:44.817Z`; `firewall-drop` inserted INPUT/FORWARD DROP rules for
+  `192.0.2.123` by `05:23:44.914Z` (active-response alert rule 651), verified
+  at `05:23:44.920Z`, and auto-removed at `05:24:16.009Z` after the 30s
+  timeout; `iptables -S` confirmed clean afterwards. Evidence **2929** recorded
+  as `manual:wazuh-active-response-firewall-drop-20270101` (T1110.001).
+- Scorecard at `2027-01-01T05:24:39Z`: 6 tested/detected, coverage 100% of
+  tested behaviours, response effectiveness **100% (1/1)**, containment
+  verification 100%, detection-to-containment 0.1s (sample 1), recurrence 0%
+  (0/1); context asset 6/6, process 2/6, network 1/6, identity 0/6, full
+  context completeness 0/6; BDI components all 100% and composite 100.0%
+  (unvalidated internal indicator, tiny sample; read components and
+  denominators).
+- OpenMetadata automatic daily bundle sync ran at 03:10 UTC on 1 January 2027
+  and logged `changed=false` (local bundle matches manifest, release 5.65.104);
+  Wazuh posture automation continued hourly (evidence **2911** at 04:25 UTC;
+  validation **10734** Effective at 04:45 UTC).

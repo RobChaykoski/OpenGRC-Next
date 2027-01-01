@@ -33,4 +33,17 @@
     </mitre>
     <group>open_detection,syscheck_burst,</group>
   </rule>
+
+  <!-- Scoped containment validation: only the reserved TEST-NET address
+       192.0.2.123 can trigger this rule and the firewall-drop active response.
+       Production rules remain alert-first until a playbook is approved. -->
+  <rule id="110424" level="10">
+    <if_sid>5710</if_sid>
+    <srcip>192.0.2.123</srcip>
+    <description>Controlled containment validation: synthetic invalid-user SSH event from reserved test address.</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>open_detection,containment_validation,</group>
+  </rule>
 </group>

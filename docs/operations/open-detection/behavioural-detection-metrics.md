@@ -100,29 +100,34 @@ Unvalidated or `unknown` tests stay visible as data gaps.
    containment or stale tests. A future UI scorecard is optional; this command
    and the evidence contract are the source of truth.
 
-## First operational scorecard (31 December 2026)
+## First operational scorecard (31 December 2026 - 1 January 2027)
 
-Five controlled tests were recorded: two canary FIM modifications (evidence
+Six controlled tests were recorded: two canary FIM modifications (evidence
 **2757** manager, **2759** RTX; T1565.001, rule 550), an encoded PowerShell
 command on RTX (**2774**; T1059.001, rule 110421), a non-elevated shadow-copy
 deletion attempt on RTX (**2775**; T1490, rule 110422, denied by permissions),
-and a synthetic XOR-encryption/rename burst on disposable canary-watch files
-(**2776**; T1486, composite rule 110423). The command reports:
+a synthetic XOR-encryption/rename burst on disposable canary-watch files
+(**2776**; T1486, composite rule 110423), and a scoped active-response
+containment validation on the Wazuh manager (**2929**; T1110.001: synthetic
+journald invalid-user SSH event from reserved TEST-NET address `192.0.2.123`,
+rule 110424, firewall-drop block verified and automatically rolled back after
+30 seconds). The command reports:
 
 | Measure | Value | Reading |
 |---|---|---|
-| Tested behaviours | 5 | 3 canary/FIM tests + encoded PowerShell + recovery-inhibition attempt; not the whole threat landscape |
-| Validated behavioural detection coverage | 100.0% | 5 detected / 5 finalised; partial 0, missed 0, unknown 0 |
+| Tested behaviours | 6 | 3 canary/FIM tests + encoded PowerShell + recovery-inhibition attempt + scoped containment validation; not the whole threat landscape |
+| Validated behavioural detection coverage | 100.0% | 6 detected / 6 finalised; partial 0, missed 0, unknown 0 |
 | Missed detection rate | 0.0% | same small test set |
-| Observability | 100.0% (5/5) | expected Wazuh telemetry present |
-| Decision accuracy | 100.0% (5/5) | controlled tests, expected true-positive decision |
-| Detection context completeness | 0.0% (0/5) | asset 5/5; identity 0/5, process 2/5, network 0/5 |
-| Reopen rate | 0.0% (0/5) | no reopen history yet |
-| Evidence preservation | 100.0% (5/5) | raw alerts remain in Wazuh |
-| Response effectiveness | Unknown | 0 containment attempts (active response disabled) |
-| Detection-to-containment time | Unknown | sample 0 |
-| Recurrence after remediation | Unknown | not assessed |
-| BDI components | O 100%, R 100%, I 100%, Response Unknown | composite `null`; missing component `response` |
+| Observability | 100.0% (6/6) | expected Wazuh telemetry present |
+| Decision accuracy | 100.0% (6/6) | controlled tests, expected true-positive decision |
+| Detection context completeness | 0.0% (0/6) | asset 6/6; process 2/6, network 1/6, identity 0/6 |
+| Reopen rate | 0.0% (0/6) | no reopen history yet |
+| Evidence preservation | 100.0% (6/6) | raw alerts remain in Wazuh |
+| Response effectiveness | 100.0% (1/1) | one verified effective containment (scoped synthetic test) |
+| Containment verification rate | 100.0% (1/1) | firewall-drop rule presence and auto-removal verified |
+| Detection-to-containment time | 0.1s median / 0.1s p90 (sample 1) | synthetic alert to verified firewall block |
+| Recurrence after remediation | 0.0% (0/1) | single scoped test; not a general claim |
+| BDI components | O 100%, R 100%, I 100%, Response 100% | composite 100.0%, unvalidated internal indicator; sample is tiny (1 containment attempt) |
 
 The same numbers are rendered live in the OpenGRC web UI at
 `/app/detection-efficacy` (Assurance group), in a dashboard section, and as a
@@ -131,13 +136,17 @@ validation tables on every render: it has no stored copy to go stale, shows
 Unknown for an empty population, and lists the latest validation snapshots and
 latest ransomware posture/SI-4 result with links to the evidence records.
 
-The scorecard is intentionally small and exposes the real gaps: detection works
-on the five tested behaviours, investigation decisions were correct, process
-context improved to 2/5 via PowerShell command-line telemetry, but identity and
-network context are still absent (0/5 complete) and response efficacy cannot be
-claimed without containment attempts and verification. The working test plan,
-including the caveats about the non-elevated T1490 attempt and synthetic T1486
-simulation, is [`behavioural-validation-plan.md`](behavioural-validation-plan.md).
+The scorecard is intentionally small: detection works on the six tested
+behaviours, investigation decisions were correct, process context improved via
+PowerShell command-line telemetry, network context exists on the containment
+test, and one scoped containment attempt was verified effective and
+automatically rolled back. Identity/process context is still incomplete (0/6
+with all four dimensions), the containment result is one synthetic test on a
+reserved IP with no production auto-containment approved, and the BDI composite
+must be read with its tiny denominators. The working test plan, including the
+caveats about the non-elevated T1490 attempt, synthetic T1486 simulation and
+scoped firewall-drop validation, is
+[`behavioural-validation-plan.md`](behavioural-validation-plan.md).
 
 ## Using OpenCyberRange / Atomic / Caldera
 

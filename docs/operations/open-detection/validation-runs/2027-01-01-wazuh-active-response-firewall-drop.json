@@ -1,0 +1,45 @@
+{
+  "schema": "opengrc.behaviour-detection-validation/v1",
+  "test": {
+    "id": "manual:wazuh-active-response-firewall-drop-20270101",
+    "source": "manual",
+    "behaviourId": "T1110.001",
+    "framework": "MITRE ATT&CK",
+    "nist80061Phase": "Response",
+    "controlled": true,
+    "synthetic": true,
+    "executedAt": "2027-01-01T05:23:43Z"
+  },
+  "telemetry": {
+    "expectedSources": ["wazuh"],
+    "observedSources": ["wazuh"],
+    "context": {
+      "identity": false,
+      "asset": true,
+      "process": false,
+      "network": true
+    }
+  },
+  "detection": {
+    "result": "detected",
+    "latencySeconds": 1.2,
+    "ruleIds": ["wazuh:5710", "wazuh:110424", "wazuh:651"]
+  },
+  "investigation": {
+    "decision": "true_positive",
+    "decisionCorrect": true,
+    "contextComplete": false,
+    "reopened": false
+  },
+  "response": {
+    "containmentAttempted": true,
+    "containmentResult": "effective",
+    "containmentVerified": true,
+    "detectionToContainmentSeconds": 0.1,
+    "verificationSeconds": 0.1,
+    "recurrenceAfterRemediation": false
+  },
+  "evidence": {
+    "preserved": true
+  }
+}

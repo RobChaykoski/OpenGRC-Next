@@ -9,7 +9,7 @@ response demonstrably stopped the behaviour.
 
 ## What has been tested so far
 
-Five controlled tests have been submitted as `behaviour-detection-validation`
+Six controlled tests have been submitted as `behaviour-detection-validation`
 snapshots through `submit_behaviour_validation.py`. The raw Wazuh alerts remain
 in Wazuh; the run JSON files contain metadata only:
 
@@ -20,6 +20,7 @@ in Wazuh; the run JSON files contain metadata only:
 | `manual:wazuh-powershell-encoded-20261231` | 2774 | T1059.001 | rule 110421 | 1.7s | asset + process | not attempted |
 | `manual:wazuh-recovery-inhibition-attempt-20261231` | 2775 | T1490 | rule 110422 | 1.8s | asset + process | not attempted |
 | `manual:wazuh-canary-fim-mass-encryption-sim-20261231` | 2776 | T1486 | rule 110423 (+553/554) | 1.8s | asset only | not attempted |
+| `manual:wazuh-active-response-firewall-drop-20270101` | 2929 | T1110.001 | rule 5710 -> 110424 -> 651 | 1.2s | asset + network | **effective, verified, 0.1s, rolled back at 30s** |
 
 Test caveats:
 
@@ -42,26 +43,39 @@ Test caveats:
   composite rule 110423 alerted twice on the burst. This is a synthetic
   encryption/rename simulation on disposable files, not real ransomware; context
   is asset-only because FIM does not link the actor process.
-- Identity, process (FIM only), and network context are still missing on most
-  tests. Response was not attempted on any test because active response is
-  disabled (alert-first).
+- **T1110.001 (containment validation)**: a synthetic `sshd` invalid-user
+  failure from reserved TEST-NET address `192.0.2.123` was injected into
+  journald on the Wazuh manager at `2027-01-01T05:23:43Z`. Rule 110424 (scoped
+  to that rule/source only) triggered `firewall-drop`; `iptables` showed
+  `INPUT` and `FORWARD` DROP rules for the address at `05:23:44.914Z` (alert
+  `05:23:44.817Z`, alert rule 651), verification completed at `05:23:44.920Z`,
+  and the rule auto-removed at `05:24:16.009Z` after the 30-second timeout.
+  This validates the alert-first detection-to-containment mechanism and
+  rollback timing only; production detection rules remain alert-first, and a
+  real containment playbook still needs approval/four-eyes. Config snippet:
+  [`wazuh-active-response-validation.conf`](wazuh-active-response-validation.conf).
+- Identity, process (FIM/PowerShell only), and full four-dimension context are
+  still missing on most tests. Response was not attempted on the earlier
+  canary/PowerShell/FIM tests; one scoped containment validation now measured
+  response.
 
-Scorecard at `2026-12-31T21:32:00Z` (`php artisan opengrc:detection:metrics --json`):
+Scorecard at `2027-01-01T05:24:39Z` (`php artisan opengrc:detection:metrics --json`):
 
-- Tested behaviours: **5**; detected 5, partial 0, missed 0, unknown 0.
+- Tested behaviours: **6**; detected 6, partial 0, missed 0, unknown 0.
 - Validated behavioural detection coverage: **100% of tested behaviours**
-  (5 tests) — not a claim of overall threat coverage.
-- Observability (expected Wazuh telemetry present): **100%** (5/5).
-- Investigation decision accuracy: **100%** (5/5); evidence preservation
-  **100%** (5/5); reopen rate **0%** (0/5).
-- Detection context completeness: **0%** (0/5) — identity 0/5, asset 5/5,
-  process 2/5, network 0/5. Process context now exists for PowerShell-derived
-  detections; identity and network correlation remain gaps.
-- Response effectiveness, detection-to-containment time and recurrence:
-  **Unknown** (0 containment attempts).
-- BDI: observability 100%, recognition 100%, investigation 100%, response
-  unknown; composite **Unknown/null** because the response component has no
-  population.
+  (6 tests) — not a claim of overall threat coverage.
+- Observability (expected Wazuh telemetry present): **100%** (6/6).
+- Investigation decision accuracy: **100%** (6/6); evidence preservation
+  **100%** (6/6); reopen rate **0%** (0/6).
+- Detection context completeness: **0%** (0/6) — identity 0/6, asset 6/6,
+  process 2/6, network 1/6.
+- Response effectiveness **100%** (1/1 verified effective); containment
+  verification **100%** (1/1); detection-to-containment **0.1s median / 0.1s
+  p90** (sample 1); recurrence after remediation **0%** (0/1). Small synthetic
+  sample only.
+- BDI: observability 100%, recognition 100%, investigation 100%, response 100%;
+  composite **100.0%** (proposed internal indicator, tiny denominators; read
+  components and sample counts beside it).
 
 ## Planned controlled behaviours
 
@@ -80,11 +94,14 @@ lab tools; only metadata is submitted to OpenGRC.
 | 6 | T1041 Exfiltration Over C2 Channel | OpenCyberRange network lab with synthetic C2 DNS/HTTP egress | OPNsense filterlog/syslog, Suricata/Zeek, Wazuh | OPNsense telemetry is arriving but rule 110420/egress policy not yet exercised by an attack simulation | planned |
 | 7 | T1021.002 SMB/Admin Shares | Lab lateral movement exercise | Windows logon events + network telemetry | Cross-platform correlation not yet built | planned |
 | 8 | T1059.001 / T1490 via 4688 process creation | Enable Windows process creation auditing or Sysmon in the lab | Security 4688/WEF or Sysmon + Wazuh | RTX is non-elevated; 4688/script-block auditing and Sysmon are not enabled | planned |
+| 9 | T1110.001 brute force + containment | Synthetic journald SSH failure from reserved `192.0.2.123`; rule 110424 -> firewall-drop 30s | Wazuh journald/sshd + active-response log | Detected and contained/verified/rolled back on manager (evidence 2929); production rules remain alert-first and real playbook approval is pending | **validated (scoped synthesis)** |
 
-The priority is now a **containment-verified** exercise (only after an approved
-response playbook with rollback exists) and a **successful-destruction lab**
-test for T1490/T1070.001, so the scorecard stops being dominated by
-canary/FIM-observable behaviours and the response component gets a population.
+The scoped active-response validation has given the response component a
+population. The next priority is an **approved operational containment
+playbook** with four-eyes/destructive-action rules, plus a
+**successful-destruction lab** test for T1490/T1070.001, so the scorecard stops
+being dominated by canary/FIM-observable behaviours and by one synthetic
+containment sample.
 
 Local Wazuh detection rules installed at
 `/var/ossec/etc/rules/swocts_open_detection_rules.xml` (repo copy
