@@ -361,7 +361,7 @@ def tamper_probe(config: dict[str, Any]) -> dict[str, Any] | None:
         return None
     if not isinstance(data, dict):
         return None
-    return {
+    result = {
         "available": bool(data.get("available")),
         "readOnly": bool(data.get("readOnly")),
         "immutable": bool(data.get("immutable")),
@@ -369,6 +369,19 @@ def tamper_probe(config: dict[str, Any]) -> dict[str, Any] | None:
         "tamperProtected": bool(data.get("tamperProtected")),
         "probedAt": str(data.get("probedAt") or ""),
     }
+    if "protectedCopies" in data:
+        try:
+            result["protectedCopies"] = max(0, int(data.get("protectedCopies") or 0))
+        except (TypeError, ValueError):
+            pass
+    if "newestProtectedAgeHours" in data:
+        try:
+            result["newestProtectedAgeHours"] = max(0, round(float(data.get("newestProtectedAgeHours") or 0), 1))
+        except (TypeError, ValueError):
+            pass
+    if "verified" in data:
+        result["verified"] = bool(data.get("verified"))
+    return result
 
 
 def restore_verification(config: dict[str, Any], base_url: str) -> dict[str, Any]:

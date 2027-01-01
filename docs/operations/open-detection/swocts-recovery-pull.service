@@ -1,0 +1,11 @@
+[Unit]
+Description=Pull and freeze immutable SWOCTS restic recovery copy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/usr/local/sbin/swocts-recovery-pull

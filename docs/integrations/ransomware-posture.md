@@ -85,9 +85,14 @@ supersedes the previous snapshot for the same unit.
 `opnsense.filterlogEventsRecent` counts recent `filterlog` events from the
 configured OPNsense agents in the Wazuh archive tail. `backup` reads the
 lab-status Proxmox backup summary. `tamperProtected` is measured by a
-read-only forced-command SSH probe on pve3 (`restic-protection-probe.sh`) that
-reports whether the restic repository is on a read-only mount or has the
-immutable/append-only attribute; it is not inferred from backup coverage.
+read-only forced-command SSH probe. On pve3 the existing probe
+(`restic-protection-probe.sh`) reports whether the primary restic repository
+is on a read-only mount or has the immutable/append-only attribute; after the
+isolated recovery target is online, `tamper_probe_host`/key point at
+`recovery-protection-probe.sh` on that target, which measures the newest
+verified immutable recovery copy (`verified`, `protectedCopies`,
+`newestProtectedAgeHours`, `immutable`/`readOnly`/`appendOnly`). It is not
+inferred from backup coverage.
 `restoreVerified` is measured from lab-status `/metrics` after the weekly
 restic check and restore checksum drill (`lab_secondary_backup_verified_ok`,
 checksum/gzip failure counts, and verification age); it requires zero failed

@@ -27,6 +27,7 @@ ransomware posture snapshot with its SI-4 validation result.
 | Canary group config | `docs/operations/open-detection/wazuh-canary-pilot-agent.conf`; installed at `/var/ossec/etc/shared/canary-pilot/agent.conf` (includes PowerShell event channels, filtered Security 4688 query and optional Sysmon Operational channel) |
 | Sysmon config | `docs/operations/open-detection/sysmon-config.xml` (schema 4.91; ProcessCreate + NetworkConnect only); installed with `sysmon64.exe -accepteula -i sysmon-config.xml` on RTX |
 | Restic protection probe | `docs/operations/open-detection/restic-protection-probe.sh`; installed at `/usr/local/sbin/restic-protection-probe` on pve3 (root, mode 755), invoked by a restricted forced-command SSH key from the Wazuh manager (`from="172.16.16.5"`) |
+| Recovery target pull/freeze scripts (prepared) | `docs/operations/open-detection/recovery-target-pull.sh`, `recovery-protection-probe.sh`, `recovery-target.env.example`, `swocts-recovery-pull.service`, `swocts-recovery-pull.timer`; install on the isolated `backup-target` VM per `recovery-host-rebuild.md` when the rebuilt host is online |
 | Canary files + manifest | `/etc/swocts-canary/` (mode 700) and `/etc/swocts-canary-manifest.json` (mode 600) |
 | Manager config backup | `/var/ossec/etc/ossec.conf.bak-before-canary-20261231` |
 | Cron | `/etc/cron.d/swocts-ransomware-posture` on Wazuh manager (hourly at :25 UTC) |
@@ -194,14 +195,18 @@ The producer reads the lab-status Proxmox backup summary at
 availability, last/job status, staleness, coverage, retention and age. It also
 reads `/metrics` for the weekly restic check + restore checksum drill
 (`lab_secondary_backup_verified_ok`, checksum/gzip failure counts and age) and
-runs a restricted forced-command SSH probe on pve3 (`restic-protection-probe`)
-that checks whether the restic repository is read-only, immutable or
-append-only. The SI-4 rule (version 3) requires healthy coverage/retention,
-`tamperProtected=true`, `restoreVerified=true` with age <=192h, checksums >0
-and zero checksum/gzip failures. The probe currently reports
-`tamperProtected=false` because the pve3 repository is on a writable ext4
-filesystem with no immutable/append-only flag; this is an honest Failed SI-4
-state until immutable/offline repository protection is implemented.
+runs a restricted forced-command SSH probe. On pve3 (`restic-protection-probe`)
+it checks whether the primary restic repository is read-only, immutable or
+append-only; once the isolated recovery target is online the producer points
+at `recovery-protection-probe` there, which measures the newest verified
+immutable recovery copy (`verified`, `protectedCopies`,
+`newestProtectedAgeHours`). The SI-4 rule (version 3) requires healthy
+coverage/retention, `tamperProtected=true`, `restoreVerified=true` with age
+<=192h, checksums >0 and zero checksum/gzip failures. The probe currently
+reports `tamperProtected=false` because the pve3 repository is on a writable
+ext4 filesystem with no immutable/append-only flag; this is an honest Failed
+SI-4 state until the recovery host is built and the prepared pull/freeze
+scripts are deployed.
 `restoreVerified=true` (age <1h, 35/35 checksums, 0 failures) measured from the
 weekly drill. Implementation options and rollback steps are documented in
 [`backup-protection-plan.md`](backup-protection-plan.md) (proposal only).

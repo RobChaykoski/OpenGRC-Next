@@ -80,9 +80,13 @@ Keep the SFTP repository read-only in the overlap window.
    check) on the copy, then apply `chattr +i` recursively (or mount read-only).
 4. Add a controlled rotation procedure (root/admin unlock, retain N days,
    re-immutable) and record the newest immutable snapshot timestamp.
-5. Extend `/usr/local/sbin/restic-protection-probe` to verify the immutable
-   copy exists, is immutable/read-only and is recent; return
-   `tamperProtected=true` only then.
+5. Use/install the prepared scripts on `backup-target`:
+   `recovery-target-pull.sh` (pull, `restic check`, verify marker, `chattr +i`,
+   retention rotation), `recovery-protection-probe.sh` (read-only forced SSH
+   probe measuring the immutable verified copy) and the
+   `swocts-recovery-pull.service`/`.timer` units. Return
+   `tamperProtected=true` only when the verified immutable copy is present and
+   recent.
 6. Update docs, producer config, evidence snapshot and SI-4 validation; verify
    restore from the immutable copy in a drill.
 

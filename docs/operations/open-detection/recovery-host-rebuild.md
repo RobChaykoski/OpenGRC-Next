@@ -45,12 +45,36 @@ member. Proxmox is a hypervisor; OPNsense stays the firewall.
 | OS | Debian 13 or Ubuntu 24.04 LTS minimal |
 | vCPU / RAM | 2 vCPU / 2 GB |
 | System disk | 20 GB |
-| Data disk | 100 GB+ mounted at `/srv/recovery-backups` |
+| Data disk | 100 GB+ **ext4 or xfs** mounted at `/srv/recovery-backups` (immutable flags require `chattr` support; do not use ZFS inside the VM for this directory) |
 | Guest agent | `qemu-guest-agent` enabled |
 | Services | `openssh-server`, `restic`, `rsync`, `curl`, `ca-certificates`, `sudo`, time sync only |
 
 Do not install Docker or application services in this VM. It is a recovery
 target, not an application host.
+
+## Prepared target scripts (in this repository)
+
+| File | Purpose |
+|---|---|
+| [`recovery-target-pull.sh`](recovery-target-pull.sh) | Runs as root on `backup-target`: pulls the primary restic repository read-only from pve3 into a staging directory, verifies snapshots with `restic check`, writes a `.recovery-verified` marker, freezes files/directories with `chattr +i`, renames to `protected/restic-<timestamp>`, and rotates old protected copies. |
+| [`recovery-protection-probe.sh`](recovery-protection-probe.sh) | Read-only forced-command SSH probe on `backup-target`: returns booleans/timestamps for the newest verified immutable copy (`tamperProtected=true` only when marker, snapshot count, immutability, copy count and age all pass). |
+| [`swocts-recovery-pull.service`](swocts-recovery-pull.service) / [`swocts-recovery-pull.timer`](swocts-recovery-pull.timer) | Daily pull at 06:30 UTC (after the primary backup window, persistent timer). |
+| [`recovery-target.env.example`](recovery-target.env.example) | Placeholder config for `/etc/swocts/recovery-target.env` (root mode 600). |
+
+Install paths on `backup-target` once the host is online:
+
+- `/usr/local/sbin/swocts-recovery-pull` (root, mode 700)
+- `/usr/local/sbin/recovery-protection-probe` (root, mode 755; forced SSH
+  command allowed from the Wazuh manager `172.16.16.5` only)
+- `/etc/swocts/recovery-target.env` (root, mode 600)
+- `/etc/swocts/recovery-primary-password` (existing restic password copied
+  from the backup client/OpenBao at deployment time; never in git)
+- `/etc/swocts/recovery-pull_ed25519` (read-only pull key on the recovery
+  target) and a matching restricted read-only account/key on pve3
+  (`resticpull`, limited to reading `/srv/lab-backups/restic-repo`; do not
+  reuse the admin backup key)
+- `/etc/systemd/system/swocts-recovery-pull.service` and `.timer`; enable with
+  `systemctl enable --now swocts-recovery-pull.timer`
 
 ## Build checklist
 
@@ -102,19 +126,24 @@ Send in the handoff message (never send private keys or passwords):
 ## What happens next (after access)
 
 1. Verify isolation, patching, time sync and access.
-2. Configure/verify `backup-target` and `/srv/recovery-backups`.
-3. From `backup-target`, **pull** the existing restic repository from
-   `pve3` into a local staging repository using a dedicated read-only pull
-   key. The production side must not be able to push to or delete the
-   recovery target.
-4. Verify the copy (`restic check`, checksum/restore drill), then make the
-   completed copy immutable/read-only (for example `chattr +i` on a completed
-   repository tree or a read-only/immutable snapshot) with a documented,
-   local-only rotation procedure.
-5. Run a restore drill from the recovery copy and record checksums and age.
-6. Update `restic-protection-probe`/the Wazuh posture producer so
-   `backup.tamperProtected` measures the real recovery copy, not a hardcoded
-   value.
+2. Configure/verify `backup-target` and `/srv/recovery-backups` (ext4/xfs data
+   disk; `chattr +i` must work).
+3. Install the prepared scripts/units from this repository; create the
+   read-only `resticpull` account/key on pve3 and copy the restic password to
+   `backup-target` as root-only mode 600. Keep the production side unable to
+   write to or delete the recovery target.
+4. Run `swocts-recovery-pull.service` manually; it pulls the existing restic
+   repository from `pve3` read-only, verifies `restic check` and snapshots,
+   freezes the completed copy with `chattr +i`, and retains two protected
+   copies by default. Production hosts never get a write path into this copy.
+5. Run a restore drill from the newest protected copy (`restic restore` of a
+   sample snapshot to a temporary directory) and record checksums and age.
+6. Install `recovery-protection-probe` as a forced-command SSH key from the
+   Wazuh manager (`from="172.16.16.5"`), point the producer's
+   `tamper_probe_host`/key at `backup-target`, and verify `--dry-run` shows
+   `tamperProtected=true`. The probe measures the immutable/verified copy
+   (`protectedCopies`, `newestProtectedAgeHours`, `verified`), never a
+   hardcoded value.
 7. Re-run `opengrc:evidence:validate`; SI-4 rule 45 v3 should pass only when
    both `restoreVerified` and `tamperProtected` are measured true.
 
