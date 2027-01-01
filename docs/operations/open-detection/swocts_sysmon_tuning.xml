@@ -1,0 +1,33 @@
+<group name="windows,open_detection,sysmon_tuning,">
+  <!-- Scoped tuning for built-in Sysmon rule 92078: keep the mounted-ISO
+       cmd.exe detection on E:\ but do not alert for the operator's E:\Repos
+       working trees used by the OpenCode harness. -->
+  <rule id="92078" level="10" overwrite="yes">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.currentDirectory">E:\\</field>
+    <field name="win.eventdata.currentDirectory" negate="yes" type="pcre2">(?i)^E:[\\/]+Repos(?:[\\/]+|$)</field>
+    <field name="win.eventdata.commandLine">cmd\.exe</field>
+    <options>no_full_log</options>
+    <description>Cmd.exe executed from non-standard directory, may be related to link execution from mounted ISO file</description>
+    <mitre>
+      <id>T1204.002</id>
+    </mitre>
+  </rule>
+
+  <!-- Scoped tuning for built-in Sysmon rule 92032: conhost.exe console
+       children of cmd /C and the OpenCode package-manager probes are benign;
+       keep the rule for other cmd /C child processes. -->
+  <rule id="92032" level="3" overwrite="yes">
+    <if_sid>92031, 61603</if_sid>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)cmd\.EXE</field>
+    <field name="win.eventdata.parentCommandLine" type="pcre2">(?i)\s\/C\s</field>
+    <field name="win.eventdata.image" negate="yes" type="pcre2">(?i)[\\/]+conhost\.exe$</field>
+    <field name="win.eventdata.parentCommandLine" negate="yes" type="pcre2">(?i)@opencode[\\/]+</field>
+    <options>no_full_log</options>
+    <description>Suspicious Windows cmd shell execution</description>
+    <mitre>
+      <id>T1087</id>
+      <id>T1059.003</id>
+    </mitre>
+  </rule>
+</group>

@@ -9,7 +9,7 @@ response demonstrably stopped the behaviour.
 
 ## What has been tested so far
 
-Eight controlled tests have been submitted as `behaviour-detection-validation`
+Nine controlled tests have been submitted as `behaviour-detection-validation`
 snapshots through `submit_behaviour_validation.py`. The raw Wazuh alerts remain
 in Wazuh; the run JSON files contain metadata only:
 
@@ -23,6 +23,7 @@ in Wazuh; the run JSON files contain metadata only:
 | `manual:wazuh-active-response-firewall-drop-20270101` | 2929 | T1110.001 | rule 5710 -> 110424 -> 651 | 1.2s | asset + network | **effective, verified, 0.1s, rolled back at 30s** |
 | `manual:wazuh-sysmon-recovery-inhibition-20270101` | 3327 | T1490 | rule 110427 (+110422) | not measured | asset + identity + process | not attempted |
 | `manual:wazuh-sysmon-powershell-encoded-20270101` | 3328 | T1059.001 | rules 110421 + 110429 | not measured | asset + identity + process | not attempted |
+| `manual:wazuh-sysmon-full-context-20270101` | 3365 | T1059.001 | rules 110421 + 110429 + Sysmon event 3 | not measured | asset + identity + process + network | not attempted |
 
 Test caveats:
 
@@ -66,17 +67,23 @@ Test caveats:
   encoded PowerShell (`-Command` test; rules 110421 + 110429). Network context
   remained absent on those two runs. Rule 110425 (PowerShell 4104) and the
   filtered 4688 query/rules 110426/110428 remain alert-first for future tests.
+- **Full-context Sysmon test (1 Jan 2027)**: a benign encoded PowerShell
+  command fetched the internal lab-status health endpoint; Sysmon event 1
+  supplied identity/process context and event 3 supplied network context
+  (same PID, internal TCP 8099), triggering rules 110421 and 110429. This is
+  the first validation record with all four context dimensions.
 
-Scorecard at `2027-01-01T22:07:05Z` (`php artisan opengrc:detection:metrics --json`):
+Scorecard at `2027-01-01T22:24:40Z` (`php artisan opengrc:detection:metrics --json`):
 
-- Tested behaviours: **8**; detected 8, partial 0, missed 0, unknown 0.
+- Tested behaviours: **9**; detected 9, partial 0, missed 0, unknown 0.
 - Validated behavioural detection coverage: **100% of tested behaviours**
-  (8 tests) - not a claim of overall threat coverage.
-- Observability (expected Wazuh telemetry present): **100%** (8/8).
-- Investigation decision accuracy: **100%** (8/8); evidence preservation
-  **100%** (8/8); reopen rate **0%** (0/8).
-- Detection context completeness: **0%** (0/8) - identity 2/8, asset 8/8,
-  process 4/8, network 1/8 (two Sysmon-backed runs added identity + process).
+  (9 tests) - not a claim of overall threat coverage.
+- Observability (expected Wazuh telemetry present): **100%** (9/9).
+- Investigation decision accuracy: **100%** (9/9); evidence preservation
+  **100%** (9/9); reopen rate **0%** (0/9).
+- Detection context completeness: **11.1%** (1/9 complete) - identity 3/9,
+  asset 9/9, process 5/9, network 2/9 (Sysmon-backed runs added identity,
+  process and one full four-dimension test).
 - Response effectiveness **100%** (1/1 verified effective); containment
   verification **100%** (1/1); detection-to-containment **0.1s median / 0.1s
   p90** (sample 1); recurrence after remediation **0%** (0/1). Small synthetic

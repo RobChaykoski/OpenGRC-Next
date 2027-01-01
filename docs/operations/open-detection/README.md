@@ -22,6 +22,7 @@ ransomware posture snapshot with its SI-4 validation result.
 | Behaviour validation submitter | `docs/operations/open-detection/submit_behaviour_validation.py`; on Wazuh manager `/opt/opengrc-open-detection/submit_behaviour_validation.py` (root, mode 700) |
 | Recorded validation runs | `docs/operations/open-detection/validation-runs/`; on Wazuh manager `/opt/opengrc-open-detection/validation-runs/` (root, mode 600) |
 | Open detection rules | `docs/operations/open-detection/swocts_open_detection_rules.xml`; installed at `/var/ossec/etc/rules/swocts_open_detection_rules.xml` (root:wazuh, mode 660), includes rules 110421-110429 |
+| Sysmon tuning rules | `docs/operations/open-detection/swocts_sysmon_tuning.xml`; installed at `/var/ossec/etc/rules/swocts_sysmon_tuning.xml` (overwrite rules 92078/92032: exclude `E:\Repos`, `conhost.exe` children and `@opencode` probes) |
 | Scoped active-response validation | `docs/operations/open-detection/wazuh-active-response-validation.conf`; active `<active-response>` block in `/var/ossec/etc/ossec.conf` for rule 110424 only (`firewall-drop`, local, 30s); backup `/var/ossec/etc/ossec.conf.bak-before-ar-validation-20270101` |
 | Canary group config | `docs/operations/open-detection/wazuh-canary-pilot-agent.conf`; installed at `/var/ossec/etc/shared/canary-pilot/agent.conf` (includes PowerShell event channels, filtered Security 4688 query and optional Sysmon Operational channel) |
 | Sysmon config | `docs/operations/open-detection/sysmon-config.xml` (schema 4.91; ProcessCreate + NetworkConnect only); installed with `sysmon64.exe -accepteula -i sysmon-config.xml` on RTX |
@@ -202,7 +203,8 @@ and zero checksum/gzip failures. The probe currently reports
 filesystem with no immutable/append-only flag; this is an honest Failed SI-4
 state until immutable/offline repository protection is implemented.
 `restoreVerified=true` (age <1h, 35/35 checksums, 0 failures) measured from the
-weekly drill.
+weekly drill. Implementation options and rollback steps are documented in
+[`backup-protection-plan.md`](backup-protection-plan.md) (proposal only).
 
 ## What was verified on 31 December 2026
 
@@ -307,19 +309,25 @@ weekly drill.
   Sysmon event IDs 1 (ProcessCreate) and 3 (NetworkConnect); live rule tests
   at `22:04 UTC` triggered **110427** on a benign `cmd /c echo vssadmin delete
   shadows` process and **110429** on a benign encoded PowerShell process.
-  Built-in Sysmon rules `92078`/`92032` also fire on `cmd.exe` from the tool
-  working directory, which is expected noise to tune if it becomes noisy.
+  Built-in Sysmon rules `92078`/`92032` were noisy on the OpenCode/tool
+  `cmd.exe` launches; local tuning file `swocts_sysmon_tuning.xml` overrides
+  those two rules to exclude `E:\Repos`, `conhost.exe` children and
+  `@opencode` package-manager probes while retaining the rules elsewhere.
   Security 4688 process-creation auditing/WEF still requires an elevated
   change and was not enabled.
 - **Sysmon validation evidence**: submitted metadata-only records **3327**
   (`manual:wazuh-sysmon-recovery-inhibition-20270101`, T1490, rule 110427 +
   110422) and **3328** (`manual:wazuh-sysmon-powershell-encoded-20270101`,
   T1059.001, rules 110421 + 110429). Scorecard at `2027-01-01T22:07:05Z`:
-  **8 tested / 8 detected**, observability/decision/evidence preservation
-  100%, context identity **2/8**, asset **8/8**, process **4/8**, network
-  **1/8**, full context **0/8**, response effectiveness 100% (1/1), BDI composite
-  100% (unvalidated internal indicator, tiny sample). `opengrc:metrics:refresh`
-  ran cleanly after submission.
+  **8 tested / 8 detected** at that point; a third Sysmon record **3365**
+  (`manual:wazuh-sysmon-full-context-20270101`, T1059.001, internal HTTP health
+  connection captured by Sysmon event 3) added the first full four-dimension
+  context test. Latest scorecard at `22:24:40Z`: **9 tested / 9 detected**,
+  observability/decision/evidence preservation 100%, context identity **3/9**,
+  asset **9/9**, process **5/9**, network **2/9**, full context **1/9
+  (11.1%)**, response effectiveness 100% (1/1), BDI composite 100% (unvalidated
+  internal indicator, tiny sample). `opengrc:metrics:refresh` ran cleanly
+  after submission.
 - **Containment playbook candidate**: `containment-playbook.md` is drafted with
   reversible action tiers, rollback/verification and four-eyes rules; OpenGRC
   ApprovalRequest **APR-00001** (requester rob@swocts.com, approver step
