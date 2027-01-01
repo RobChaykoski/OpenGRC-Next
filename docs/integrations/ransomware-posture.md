@@ -61,8 +61,21 @@ supersedes the previous snapshot for the same unit.
     "total": 26,
     "retentionDays": 14,
     "lastBackupAgeHours": 0.4,
-    "tamperProtected": null,
-    "restoreVerified": null
+    "tamperProtected": false,
+    "tamperProbe": {
+      "available": true,
+      "readOnly": false,
+      "immutable": false,
+      "appendOnly": false,
+      "tamperProtected": false,
+      "probedAt": "2027-01-01T07:16:41Z"
+    },
+    "restoreVerified": true,
+    "restoreVerifiedAgeHours": 0.8,
+    "restoreVerifiedAt": "2027-01-01T06:30:28Z",
+    "restoreChecksumsTotal": 35,
+    "restoreChecksumsFailed": 0,
+    "restoreGzipFailures": 0
   },
   "capturedAt": "2026-12-31T20:45:31Z"
 }
@@ -71,13 +84,20 @@ supersedes the previous snapshot for the same unit.
 `canary.endpointAgents` counts Wazuh agents in the `canary-pilot` group;
 `opnsense.filterlogEventsRecent` counts recent `filterlog` events from the
 configured OPNsense agents in the Wazuh archive tail. `backup` reads the
-lab-status Proxmox backup summary. `tamperProtected` and `restoreVerified` stay
-`null` until immutable/offline-protection and restore-acceptance probes are
-implemented; they are not inferred from backup coverage.
+lab-status Proxmox backup summary. `tamperProtected` is measured by a
+read-only forced-command SSH probe on pve3 (`restic-protection-probe.sh`) that
+reports whether the restic repository is on a read-only mount or has the
+immutable/append-only attribute; it is not inferred from backup coverage.
+`restoreVerified` is measured from lab-status `/metrics` after the weekly
+restic check and restore checksum drill (`lab_secondary_backup_verified_ok`,
+checksum/gzip failure counts, and verification age); it requires zero failed
+checksums, zero gzip failures, non-zero checksums and verification age <=192h.
+`tamperProtected` and `restoreVerified` stay `null` if their probes cannot be
+reached, never silently inferred.
 
 The OpenGRC external API computes/verifies the SHA-256 over canonical JSON and
 stores the record as `status = unknown`. A deterministic validation rule on
-control **SI-4** (`pack = ransomware-posture`, version 2) decides the control
+control **SI-4** (`pack = ransomware-posture`, version 3) decides the control
 state:
 
 - at least one canary file configured, zero missing/modified, FIM realtime on;
@@ -87,7 +107,19 @@ state:
   recent `filterlog` events present;
 - Proxmox backup available, last/job status OK, not stale, >=95% coverage and
   retention >=7 days;
+- restic repository tamper protection measured true (read-only, immutable or
+  append-only);
+- restore verification measured true, age <=192h, checksums >0, zero failed
+  checksums and zero gzip failures;
 - evidence age at most 2 days.
+
+If either backup protection field is false, the validation result is **Failed**
+rather than green; that is the honest state until the repository is made
+immutable/offline-protected. On 1 January 2027 evidence **3007** measured
+`restoreVerified=true` (0.9h old, 35/35 checksums) and
+`tamperProtected=false` (writable ext4 restic repository, no immutable or
+append-only flag), so validation **11076** on rule 45 version 3 is **Failed**
+with 21/22 assertions passing; only `backup.tamperProtected` failed.
 
 ## Producer
 
@@ -101,7 +133,11 @@ root on the Wazuh manager. It reads the root-only config
   for client `wazuh`);
 - `wazuh_ca_file` when calling the manager API by IP (the manager's
   `/var/ossec/api/configuration/ssl/server.crt` copied to a root-only path);
-- canary directory, manifest, manager `ossec.conf` and alerts file paths.
+- canary directory, manifest, manager `ossec.conf` and alerts file paths;
+- `tamper_probe_host`, `tamper_probe_user`, `tamper_probe_key` and
+  `tamper_probe_known_hosts` for the restricted forced-command SSH key to pve3
+  (`from="172.16.16.5"`, command `/usr/local/sbin/restic-protection-probe`);
+- `lab_status_url` for `/api/backups` and `/metrics`.
 
 The cron entry runs hourly at :25 UTC and logs to
 `/var/log/swocts-ransomware-posture.log` (mode 600, root only). It prints and
@@ -151,6 +187,7 @@ OpenGRC only receives the posture summary.
 - OPNsense firewall/syslog/egress-policy metadata and Suricata/Zeek coverage.
 - Falco/Tetragon, osquery/Velociraptor sensor coverage evidence
   (`endpoint-detection-posture`).
-- Backup tamper-protection/immutability measurement and containment exercise
-  timestamps linked to OpenGRC approval records.
+- Immutable/offline repository protection (measurement is live and currently
+  reports false) and containment exercise timestamps linked to OpenGRC
+  approval records once the containment playbook is approved.
 - OpenCyberRange exercise validation and MTTD/MTTR metrics.

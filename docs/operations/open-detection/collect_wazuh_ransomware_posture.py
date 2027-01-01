@@ -23,6 +23,7 @@ import json
 import os
 import re
 import ssl
+import subprocess
 import sys
 import urllib.error
 import urllib.parse
@@ -33,6 +34,7 @@ from typing import Any
 
 DEFAULT_CONFIG = "/etc/swocts/ransomware-posture.json"
 TAIL_BYTES = 4 * 1024 * 1024
+RESTORE_VERIFY_MAX_AGE_SECONDS = 192 * 3600
 TIMESTAMP_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}")
 
 
@@ -307,8 +309,134 @@ def opnsense_telemetry(config: dict[str, Any], agents: list[dict[str, Any]]) -> 
     }
 
 
+def parse_scalar_metrics(text: str) -> dict[str, float]:
+    """Parse unlabelled Prometheus gauges from the lab-status /metrics text."""
+    values: dict[str, float] = {}
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        name = parts[0]
+        if "{" in name or "}" in name:
+            continue
+        try:
+            values[name] = float(parts[-1])
+        except ValueError:
+            continue
+    return values
+
+
+def tamper_probe(config: dict[str, Any]) -> dict[str, Any] | None:
+    """Run the read-only repository protection probe over a forced-command SSH key."""
+    host = config.get("tamper_probe_host")
+    key = config.get("tamper_probe_key")
+    if not isinstance(host, str) or not host.strip() or not isinstance(key, str) or not key.strip():
+        return None
+    user = str(config.get("tamper_probe_user") or "root").strip()
+    argv = [
+        "ssh",
+        "-T",
+        "-i", key,
+        "-o", "BatchMode=yes",
+        "-o", "IdentitiesOnly=yes",
+        "-o", "ConnectTimeout=5",
+        "-o", "StrictHostKeyChecking=yes",
+    ]
+    known_hosts = config.get("tamper_probe_known_hosts")
+    if isinstance(known_hosts, str) and known_hosts.strip():
+        argv.extend(["-o", f"UserKnownHostsFile={known_hosts}"])
+    argv.append(f"{user}@{host.strip()}")
+    try:
+        completed = subprocess.run(argv, capture_output=True, text=True, timeout=12, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if completed.returncode != 0:
+        return None
+    try:
+        data = json.loads(completed.stdout.strip())
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    return {
+        "available": bool(data.get("available")),
+        "readOnly": bool(data.get("readOnly")),
+        "immutable": bool(data.get("immutable")),
+        "appendOnly": bool(data.get("appendOnly")),
+        "tamperProtected": bool(data.get("tamperProtected")),
+        "probedAt": str(data.get("probedAt") or ""),
+    }
+
+
+def restore_verification(config: dict[str, Any], base_url: str) -> dict[str, Any]:
+    """Read the latest restic check + restore checksum drill from lab-status metrics."""
+    result = {
+        "available": False,
+        "verified": None,
+        "ageHours": None,
+        "verifiedAt": None,
+        "checksumsTotal": None,
+        "checksumsFailed": None,
+        "gzipFailures": None,
+    }
+    try:
+        _, text = request_json(f"{base_url}/metrics", timeout=10, raw_text=True)
+    except CollectorError:
+        return result
+    metrics = parse_scalar_metrics(str(text))
+    required = (
+        "lab_secondary_backup_verified_ok",
+        "lab_secondary_backup_verified_age_seconds",
+        "lab_secondary_backup_verified_checksums_total",
+        "lab_secondary_backup_verified_checksums_failed",
+        "lab_secondary_backup_verified_gzip_failures",
+    )
+    if any(name not in metrics for name in required):
+        return result
+    age = metrics["lab_secondary_backup_verified_age_seconds"]
+    total = int(metrics["lab_secondary_backup_verified_checksums_total"])
+    failed = int(metrics["lab_secondary_backup_verified_checksums_failed"])
+    gzip_failures = int(metrics["lab_secondary_backup_verified_gzip_failures"])
+    ok = metrics["lab_secondary_backup_verified_ok"] == 1
+    verified_at = None
+    timestamp = metrics.get("lab_secondary_backup_verified_last_success_timestamp_seconds")
+    if timestamp is not None and timestamp > 0:
+        verified_at = iso(datetime.fromtimestamp(timestamp, tz=timezone.utc))
+    verified = bool(
+        ok
+        and total > 0
+        and failed == 0
+        and gzip_failures == 0
+        and 0 <= age <= RESTORE_VERIFY_MAX_AGE_SECONDS
+    )
+    return {
+        "available": True,
+        "verified": verified,
+        "ageHours": round(age / 3600, 1),
+        "verifiedAt": verified_at,
+        "checksumsTotal": total,
+        "checksumsFailed": failed,
+        "gzipFailures": gzip_failures,
+    }
+
+
 def backup_posture(config: dict[str, Any]) -> dict[str, Any]:
     url = str(config.get("lab_status_url", "http://172.16.16.96:8099")).rstrip("/")
+    tamper = tamper_probe(config)
+    restore = restore_verification(config, url)
+    measured = {
+        "tamperProtected": tamper.get("tamperProtected") if tamper else None,
+        "tamperProbe": tamper or {},
+        "restoreVerified": restore["verified"],
+        "restoreVerifiedAgeHours": restore["ageHours"],
+        "restoreVerifiedAt": restore["verifiedAt"],
+        "restoreChecksumsTotal": restore["checksumsTotal"],
+        "restoreChecksumsFailed": restore["checksumsFailed"],
+        "restoreGzipFailures": restore["gzipFailures"],
+    }
     try:
         _, data = request_json(f"{url}/api/backups", timeout=10)
     except CollectorError:
@@ -322,8 +450,7 @@ def backup_posture(config: dict[str, Any]) -> dict[str, Any]:
             "total": None,
             "retentionDays": None,
             "lastBackupAgeHours": None,
-            "tamperProtected": None,
-            "restoreVerified": None,
+            **measured,
         }
     if not isinstance(data, dict):
         raise CollectorError("lab-status backups response was not an object")
@@ -339,8 +466,7 @@ def backup_posture(config: dict[str, Any]) -> dict[str, Any]:
         "total": total,
         "retentionDays": int(data.get("retention_days") or 0),
         "lastBackupAgeHours": round(float(data.get("last_ok_age") or 0) / 3600, 1),
-        "tamperProtected": None,
-        "restoreVerified": None,
+        **measured,
     }
 
 

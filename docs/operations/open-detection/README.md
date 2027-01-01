@@ -21,9 +21,10 @@ ransomware posture snapshot with its SI-4 validation result.
 | Producer config | `/etc/swocts/ransomware-posture.json` on Wazuh manager (root, mode 600; contains Wazuh API and OpenGRC API credentials) |
 | Behaviour validation submitter | `docs/operations/open-detection/submit_behaviour_validation.py`; on Wazuh manager `/opt/opengrc-open-detection/submit_behaviour_validation.py` (root, mode 700) |
 | Recorded validation runs | `docs/operations/open-detection/validation-runs/`; on Wazuh manager `/opt/opengrc-open-detection/validation-runs/` (root, mode 600) |
-| Open detection rules | `docs/operations/open-detection/swocts_open_detection_rules.xml`; installed at `/var/ossec/etc/rules/swocts_open_detection_rules.xml` (root:wazuh, mode 660), includes rules 110421-110424 |
+| Open detection rules | `docs/operations/open-detection/swocts_open_detection_rules.xml`; installed at `/var/ossec/etc/rules/swocts_open_detection_rules.xml` (root:wazuh, mode 660), includes rules 110421-110429 |
 | Scoped active-response validation | `docs/operations/open-detection/wazuh-active-response-validation.conf`; active `<active-response>` block in `/var/ossec/etc/ossec.conf` for rule 110424 only (`firewall-drop`, local, 30s); backup `/var/ossec/etc/ossec.conf.bak-before-ar-validation-20270101` |
-| Canary group config | `docs/operations/open-detection/wazuh-canary-pilot-agent.conf`; installed at `/var/ossec/etc/shared/canary-pilot/agent.conf` (includes PowerShell event channels) |
+| Canary group config | `docs/operations/open-detection/wazuh-canary-pilot-agent.conf`; installed at `/var/ossec/etc/shared/canary-pilot/agent.conf` (includes PowerShell event channels and filtered Security 4688 query) |
+| Restic protection probe | `docs/operations/open-detection/restic-protection-probe.sh`; installed at `/usr/local/sbin/restic-protection-probe` on pve3 (root, mode 755), invoked by a restricted forced-command SSH key from the Wazuh manager (`from="172.16.16.5"`) |
 | Canary files + manifest | `/etc/swocts-canary/` (mode 700) and `/etc/swocts-canary-manifest.json` (mode 600) |
 | Manager config backup | `/var/ossec/etc/ossec.conf.bak-before-canary-20261231` |
 | Cron | `/etc/cron.d/swocts-ransomware-posture` on Wazuh manager (hourly at :25 UTC) |
@@ -61,7 +62,11 @@ ransomware posture snapshot with its SI-4 validation result.
      "archives_file": "/var/ossec/logs/archives/archives.json",
      "opnsense_agent_name": "Home-OPNFW.swocts.com",
      "opnsense_agent_names": ["Home-OPNFW.swocts.com", "swocts-fw-test"],
-     "lab_status_url": "http://172.16.16.96:8099"
+     "lab_status_url": "http://172.16.16.96:8099",
+     "tamper_probe_host": "172.16.16.98",
+     "tamper_probe_user": "root",
+     "tamper_probe_key": "/root/.ssh/restic_probe_ed25519",
+     "tamper_probe_known_hosts": "/etc/swocts/restic-probe-known_hosts"
    }
    ```
 
@@ -123,15 +128,32 @@ test matrix, caveats, gaps and next controlled behaviours; run
   `192.0.2.123`; the only rule wired to the `firewall-drop` active response
   (`wazuh-active-response-validation.conf`, 30-second timeout and automatic
   rollback). Production detection rules remain alert-first.
+- **110425** (level 12, T1490): recovery-inhibition command in PowerShell
+  Operational 4104 `scriptBlockText` (shadow-copy/backup/recovery tampering).
+- **110426** (level 12, T1490): same recovery-inhibition command in Windows
+  Security 4688 `commandLine`; active when 4688 process-creation auditing/WEF
+  is enabled on the endpoint.
+- **110427** (level 12, T1490): same recovery-inhibition command in Sysmon
+  Event ID 1 `commandLine`; active only where optional Sysmon is installed.
+- **110428** (level 10, T1059.001) and **110429** (level 10, T1059.001):
+  encoded PowerShell command in Security 4688 and Sysmon Event ID 1
+  respectively. All new rules are alert-first with no active response.
 
-The `canary-pilot` group config now also collects the `Windows PowerShell`
-classic channel and `Microsoft-Windows-PowerShell/Operational`. Classic event
-400 gives command-line `HostApplication` context for PowerShell-launched
-processes; raw command lines stay in Wazuh archives and are not sent to
-OpenGRC. This improves the process context dimension but not identity or
-network correlation. Windows 4688 process creation auditing and Sysmon are not
-enabled on RTX (non-elevated pilot user), and PowerShell script-block logging
-(4104) is not enabled; those remain lab/elevation follow-ups.
+The `canary-pilot` group config collects the `Windows PowerShell` classic
+channel, `Microsoft-Windows-PowerShell/Operational` (including 4104 script
+block events already present on RTX), and a Security channel query restricted
+to `EventID=4688`. Classic event 400 gives command-line `HostApplication`
+context; 4104 gives the decoded script-block context (raw script blocks stay in
+Wazuh archives and are not sent to OpenGRC). The filtered Security 4688 query
+is ready for the endpoint audit-policy/WEF enablement, which still requires an
+elevated change on RTX; Sysmon Event ID 1 remains an optional follow-up where
+Sysmon is installed. Identity and network correlation are still missing on
+these Windows process/script events.
+
+The containment approval candidate is
+[`containment-playbook.md`](containment-playbook.md) (OpenGRC approval request
+**APR-00001**, pending independent approval); it does not enable production
+active response.
 
 ## Endpoint canary group
 
@@ -167,10 +189,19 @@ validation remain follow-ups.
 
 The producer reads the lab-status Proxmox backup summary at
 `http://172.16.16.96:8099/api/backups` (read-only, no token) and includes
-availability, last/job status, staleness, coverage, retention and age. The SI-4
-rule requires healthy coverage/retention; `tamperProtected` and
-`restoreVerified` remain `null` until immutable/offline verification and restore
-acceptance are measured.
+availability, last/job status, staleness, coverage, retention and age. It also
+reads `/metrics` for the weekly restic check + restore checksum drill
+(`lab_secondary_backup_verified_ok`, checksum/gzip failure counts and age) and
+runs a restricted forced-command SSH probe on pve3 (`restic-protection-probe`)
+that checks whether the restic repository is read-only, immutable or
+append-only. The SI-4 rule (version 3) requires healthy coverage/retention,
+`tamperProtected=true`, `restoreVerified=true` with age <=192h, checksums >0
+and zero checksum/gzip failures. The probe currently reports
+`tamperProtected=false` because the pve3 repository is on a writable ext4
+filesystem with no immutable/append-only flag; this is an honest Failed SI-4
+state until immutable/offline repository protection is implemented.
+`restoreVerified=true` (age <1h, 35/35 checksums, 0 failures) measured from the
+weekly drill.
 
 ## What was verified on 31 December 2026
 
@@ -229,7 +260,8 @@ acceptance are measured.
   to `/var/ossec/etc/ossec.conf` (`firewall-drop`, location local, rule 110424
   only, timeout 30s; backup
   `/var/ossec/etc/ossec.conf.bak-before-ar-validation-20270101`). Production
-  detection rules 110420-110423 remain alert-first with no active response.
+  detection rules 110420-110423 and 110425-110429 remain alert-first with no
+  active response.
 - Live synthetic test at `2027-01-01T05:23:43Z` (journald invalid-user SSH
   event from reserved `192.0.2.123`): rule **110424** alerted at
   `05:23:44.817Z`; `firewall-drop` inserted INPUT/FORWARD DROP rules for
@@ -248,3 +280,30 @@ acceptance are measured.
   and logged `changed=false` (local bundle matches manifest, release 5.65.104);
   Wazuh posture automation continued hourly (evidence **2911** at 04:25 UTC;
   validation **10734** Effective at 04:45 UTC).
+- **Backup tamper/restore measurement**: the producer now measures
+  `restoreVerified` from lab-status `/metrics` (latest restic check + restore
+  checksum drill) and `tamperProtected` through a restricted forced-command SSH
+  probe on pve3. Live run at `07:26 UTC` posted evidence **3007**:
+  `restoreVerified=true`, age 0.9h, 35/35 checksums, 0 failed/gzip; the probe
+  measured the restic repo as read-only=false, immutable=false,
+  append-only=false on writable ext4, so `tamperProtected=false`. Migration
+  `2027_01_01_010000_extend_ransomware_posture_backup_verification` extended
+  SI-4 rule **45** to version 3 (22 assertions); validation **11076** at
+  `07:27 UTC` is **Failed**, with 21/22 assertions passing and only
+  `backup.tamperProtected` failing. This is the honest state until an
+  immutable/offline repository copy or verified tamper-protection control is
+  implemented.
+- **Windows context rules**: rules **110425** (PowerShell 4104 script-block
+  recovery inhibition), **110426**/**110428** (Security 4688 when enabled) and
+  **110427**/**110429** (optional Sysmon Event ID 1) are deployed alert-first;
+  the canary-pilot agent config now requests only `EventID=4688` from the
+  Security channel. Wazuh manager and rules restarted/validated with
+  `wazuh-analysisd -t`; 4104 events are present in the RTX archive. Direct
+  live 4688/Sysmon validation remains blocked on endpoint elevation; the
+  synthetic probe commands emitted classic PowerShell event 400 and triggered
+  existing rule 110422 (not counted as a new validation test).
+- **Containment playbook candidate**: `containment-playbook.md` is drafted with
+  reversible action tiers, rollback/verification and four-eyes rules; OpenGRC
+  ApprovalRequest **APR-00001** (requester rob@swocts.com, approver step
+  admin@swocts.com) is **pending** and no production automatic active response
+  is enabled.

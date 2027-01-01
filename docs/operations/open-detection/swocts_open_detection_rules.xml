@@ -46,4 +46,62 @@
     </mitre>
     <group>open_detection,containment_validation,</group>
   </rule>
+
+  <!-- Process/script-block context rules for recovery inhibition and encoded
+       PowerShell. Alerts remain alert-first; no active response is attached.
+       Rule 110425 uses PowerShell Operational 4104 (collected by canary-pilot).
+       110426/110428 cover Windows Security 4688 when process-creation auditing
+       or WEF is enabled; 110427/110429 cover Sysmon Event ID 1 when optional
+       Sysmon is installed. -->
+  <rule id="110425" level="12">
+    <if_sid>60000</if_sid>
+    <field name="win.system.channel">^Microsoft-Windows-PowerShell/Operational$</field>
+    <field name="win.system.eventID">^4104$</field>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(?:vssadmin(?:\.exe)?\s+delete\s+shadows|wmic(?:\.exe)?\s+shadowcopy\s+delete|wbadmin(?:\.exe)?\s+delete\s+(?:catalog|backup)|bcdedit(?:\.exe)?\s+.*(?:recoveryenabled\s+no|bootstatuspolicy\s+ignoreallfailures))</field>
+    <description>Recovery inhibition command observed in a PowerShell script block (shadow copy, backup or recovery tampering).</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+    <group>open_detection,win_recovery_inhibition,powershell_scriptblock,</group>
+  </rule>
+
+  <rule id="110426" level="12">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:vssadmin(?:\.exe)?\s+delete\s+shadows|wmic(?:\.exe)?\s+shadowcopy\s+delete|wbadmin(?:\.exe)?\s+delete\s+(?:catalog|backup)|bcdedit(?:\.exe)?\s+.*(?:recoveryenabled\s+no|bootstatuspolicy\s+ignoreallfailures))</field>
+    <description>Recovery inhibition command observed in Windows process creation (4688).</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+    <group>open_detection,win_recovery_inhibition,process_creation_4688,</group>
+  </rule>
+
+  <rule id="110427" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?:vssadmin(?:\.exe)?\s+delete\s+shadows|wmic(?:\.exe)?\s+shadowcopy\s+delete|wbadmin(?:\.exe)?\s+delete\s+(?:catalog|backup)|bcdedit(?:\.exe)?\s+.*(?:recoveryenabled\s+no|bootstatuspolicy\s+ignoreallfailures))</field>
+    <description>Recovery inhibition command observed in Sysmon process creation (Event ID 1).</description>
+    <mitre>
+      <id>T1490</id>
+    </mitre>
+    <group>open_detection,win_recovery_inhibition,sysmon_event1,</group>
+  </rule>
+
+  <rule id="110428" level="10">
+    <if_sid>67027</if_sid>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\b(?:powershell|pwsh)(?:\.exe)?\b.*\s-(?:e|en|enc|encodedcommand)\b</field>
+    <description>Encoded PowerShell command observed in Windows process creation (4688).</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+    <group>open_detection,win_powershell_encoded,process_creation_4688,</group>
+  </rule>
+
+  <rule id="110429" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\b(?:powershell|pwsh)(?:\.exe)?\b.*\s-(?:e|en|enc|encodedcommand)\b</field>
+    <description>Encoded PowerShell command observed in Sysmon process creation (Event ID 1).</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+    <group>open_detection,win_powershell_encoded,sysmon_event1,</group>
+  </rule>
 </group>

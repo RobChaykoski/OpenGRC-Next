@@ -93,7 +93,7 @@ lab tools; only metadata is submitted to OpenGRC.
 | 5 | T1562.001 Impair Defenses | Lab: disable/stop a monitored service | Wazuh FIM/SCA/service state | No validated detection yet | planned |
 | 6 | T1041 Exfiltration Over C2 Channel | OpenCyberRange network lab with synthetic C2 DNS/HTTP egress | OPNsense filterlog/syslog, Suricata/Zeek, Wazuh | OPNsense telemetry is arriving but rule 110420/egress policy not yet exercised by an attack simulation | planned |
 | 7 | T1021.002 SMB/Admin Shares | Lab lateral movement exercise | Windows logon events + network telemetry | Cross-platform correlation not yet built | planned |
-| 8 | T1059.001 / T1490 via 4688 process creation | Enable Windows process creation auditing or Sysmon in the lab | Security 4688/WEF or Sysmon + Wazuh | RTX is non-elevated; 4688/script-block auditing and Sysmon are not enabled | planned |
+| 8 | T1059.001 / T1490 via 4688 process creation | Enable Windows process creation auditing or Sysmon in the lab | Security 4688/WEF or Sysmon + Wazuh | Filtered Security 4688 query in canary-pilot agent.conf and rules 110426/110428 wait for endpoint audit policy/WEF; Sysmon rules 110427/110429 await optional Sysmon; RTX remains non-elevated | partial - rules/config ready, endpoint elevation pending |
 | 9 | T1110.001 brute force + containment | Synthetic journald SSH failure from reserved `192.0.2.123`; rule 110424 -> firewall-drop 30s | Wazuh journald/sshd + active-response log | Detected and contained/verified/rolled back on manager (evidence 2929); production rules remain alert-first and real playbook approval is pending | **validated (scoped synthesis)** |
 
 The scoped active-response validation has given the response component a
@@ -101,7 +101,18 @@ population. The next priority is an **approved operational containment
 playbook** with four-eyes/destructive-action rules, plus a
 **successful-destruction lab** test for T1490/T1070.001, so the scorecard stops
 being dominated by canary/FIM-observable behaviours and by one synthetic
-containment sample.
+containment sample. The candidate playbook is
+[`containment-playbook.md`](containment-playbook.md); its OpenGRC approval
+request **APR-00001** is pending independent approval, so production rules
+remain alert-first.
+
+For Windows context, PowerShell Operational 4104 events are arriving on RTX
+(observed in the Wazuh archive), and rule **110425** now matches recovery
+inhibition in 4104 `scriptBlockText`. The canary-pilot central config also
+includes a Security channel query restricted to 4688, and rules
+**110426**/**110428** (4688) plus **110427**/**110429** (optional Sysmon Event
+ID 1) are deployed alert-first; enabling 4688 process-creation auditing/WEF or
+installing Sysmon still requires an elevated endpoint change.
 
 Local Wazuh detection rules installed at
 `/var/ossec/etc/rules/swocts_open_detection_rules.xml` (repo copy
@@ -160,7 +171,9 @@ sensitive.
 1. **Detection context completeness (0/4 full)**: FIM rule 550 has asset and
    file-owner data but no actor identity, process lineage or network context.
    Next: enable and validate Windows 4688/Event Forwarding or optional Sysmon
-   in the lab, add process-correlation rules, and correlate identity/network
+   in the lab (filtered 4688 collection and local rules 110426-110429 are
+   deployed and waiting on the elevated endpoint change; 4104 rule 110425 is
+   deployed), add process-correlation rules, and correlate identity/network
    events for the same host/time window.
 2. **Response efficacy unmeasured**: no active response/containment is enabled.
    Next: approve an alert-first playbook with reversible scoped actions

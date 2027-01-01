@@ -149,6 +149,7 @@ return [
         'backup_age' => 'Last backup :hours h ago',
         'backup_tamper' => 'Tamper protected',
         'backup_restore' => 'Restore verified',
+        'backup_restore_age' => 'Checksums verified :hours h ago',
         'validation' => 'SI-4 validation',
         'rule_version' => 'Rule version :version',
         'checks' => ':passed of :total assertions passed',

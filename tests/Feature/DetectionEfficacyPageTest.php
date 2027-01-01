@@ -156,7 +156,8 @@ class DetectionEfficacyPageTest extends TestCase
                     'retentionDays' => 14,
                     'lastBackupAgeHours' => 1.3,
                     'tamperProtected' => null,
-                    'restoreVerified' => null,
+                    'restoreVerified' => true,
+                    'restoreVerifiedAgeHours' => 0.9,
                 ],
                 'capturedAt' => '2026-12-31T21:36:00Z',
             ],
@@ -195,6 +196,7 @@ class DetectionEfficacyPageTest extends TestCase
             ->assertSee('Effective')
             ->assertSee('3 of 3 intact')
             ->assertSee('1.3')
+            ->assertSee(__('detection.posture.backup_restore_age', ['hours' => '0.9']))
             ->assertSee(__('detection.not_measured'))
             ->assertSee(__('detection.bdi.note'));
 

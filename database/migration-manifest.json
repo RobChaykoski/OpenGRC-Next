@@ -864,6 +864,10 @@
         {
             "name": "2026_12_31_040000_extend_ransomware_posture_validation_rule",
             "sha256": "3a073fe1086809a8f05e92376dc2e1d15a87cba671440bd6eb47972376153226"
+        },
+        {
+            "name": "2027_01_01_010000_extend_ransomware_posture_backup_verification",
+            "sha256": "0d7a746fa2cb3bf3fd56534ab6287903d880e16c91e51b069f89a2f419e69616"
         }
     ]
 }

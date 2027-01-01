@@ -501,6 +501,11 @@
                             <dt class="text-gray-500 dark:text-gray-400">{{ __('detection.posture.backup_tamper') }} / {{ __('detection.posture.backup_restore') }}</dt>
                             <dd class="mt-1 font-semibold text-gray-950 dark:text-white">{{ $boolMeasured($posture['backup']['tamper_protected']) }}</dd>
                             <dd class="mt-1 text-gray-500 dark:text-gray-400">{{ $boolMeasured($posture['backup']['restore_verified']) }}</dd>
+                            @if ($posture['backup']['restore_verified_age_hours'] !== null)
+                                <dd class="mt-1 text-gray-500 dark:text-gray-400">
+                                    {{ __('detection.posture.backup_restore_age', ['hours' => rtrim(rtrim(number_format($posture['backup']['restore_verified_age_hours'], 1), '0'), '.')]) }}
+                                </dd>
+                            @endif
                         </div>
                     </dl>
                 @endif

@@ -182,6 +182,8 @@ final class DetectionPostureOverview
                 'last_backup_age_hours' => $this->floatOrNull(data_get($payload, 'backup.lastBackupAgeHours')),
                 'tamper_protected' => $this->boolOrNull(data_get($payload, 'backup.tamperProtected')),
                 'restore_verified' => $this->boolOrNull(data_get($payload, 'backup.restoreVerified')),
+                'restore_verified_age_hours' => $this->floatOrNull(data_get($payload, 'backup.restoreVerifiedAgeHours')),
+                'restore_verified_at' => $this->stringOrNull(data_get($payload, 'backup.restoreVerifiedAt')),
             ],
             'rule_version' => $rule?->version,
             'validation' => $validation instanceof ControlValidation ? [
