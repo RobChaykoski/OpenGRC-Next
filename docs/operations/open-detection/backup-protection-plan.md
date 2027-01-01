@@ -35,7 +35,9 @@ Implement **A (restic REST server append-only)** if we want continuous
 automatic protection, with **B** as a periodic offline copy if capacity allows.
 If minimising moving parts is preferred, implement **B** on its own first: a
 separate immutable copy is easier to validate and gives an honest
-`tamperProtected=true` only once the copy is verified.
+`tamperProtected=true` only once the copy is verified. The isolated recovery
+host rebuild instructions for this path are in
+[`recovery-host-rebuild.md`](recovery-host-rebuild.md).
 
 No option should be enabled by changing the probe output; the probe must measure
 the real repository control and SI-4 should stay Failed until it passes.
