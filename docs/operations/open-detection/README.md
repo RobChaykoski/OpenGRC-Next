@@ -311,6 +311,15 @@ weekly drill.
   working directory, which is expected noise to tune if it becomes noisy.
   Security 4688 process-creation auditing/WEF still requires an elevated
   change and was not enabled.
+- **Sysmon validation evidence**: submitted metadata-only records **3327**
+  (`manual:wazuh-sysmon-recovery-inhibition-20270101`, T1490, rule 110427 +
+  110422) and **3328** (`manual:wazuh-sysmon-powershell-encoded-20270101`,
+  T1059.001, rules 110421 + 110429). Scorecard at `2027-01-01T22:07:05Z`:
+  **8 tested / 8 detected**, observability/decision/evidence preservation
+  100%, context identity **2/8**, asset **8/8**, process **4/8**, network
+  **1/8**, full context **0/8**, response effectiveness 100% (1/1), BDI composite
+  100% (unvalidated internal indicator, tiny sample). `opengrc:metrics:refresh`
+  ran cleanly after submission.
 - **Containment playbook candidate**: `containment-playbook.md` is drafted with
   reversible action tiers, rollback/verification and four-eyes rules; OpenGRC
   ApprovalRequest **APR-00001** (requester rob@swocts.com, approver step

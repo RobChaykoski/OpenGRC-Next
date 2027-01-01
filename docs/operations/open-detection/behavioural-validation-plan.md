@@ -9,7 +9,7 @@ response demonstrably stopped the behaviour.
 
 ## What has been tested so far
 
-Six controlled tests have been submitted as `behaviour-detection-validation`
+Eight controlled tests have been submitted as `behaviour-detection-validation`
 snapshots through `submit_behaviour_validation.py`. The raw Wazuh alerts remain
 in Wazuh; the run JSON files contain metadata only:
 
@@ -21,6 +21,8 @@ in Wazuh; the run JSON files contain metadata only:
 | `manual:wazuh-recovery-inhibition-attempt-20261231` | 2775 | T1490 | rule 110422 | 1.8s | asset + process | not attempted |
 | `manual:wazuh-canary-fim-mass-encryption-sim-20261231` | 2776 | T1486 | rule 110423 (+553/554) | 1.8s | asset only | not attempted |
 | `manual:wazuh-active-response-firewall-drop-20270101` | 2929 | T1110.001 | rule 5710 -> 110424 -> 651 | 1.2s | asset + network | **effective, verified, 0.1s, rolled back at 30s** |
+| `manual:wazuh-sysmon-recovery-inhibition-20270101` | 3327 | T1490 | rule 110427 (+110422) | not measured | asset + identity + process | not attempted |
+| `manual:wazuh-sysmon-powershell-encoded-20270101` | 3328 | T1059.001 | rules 110421 + 110429 | not measured | asset + identity + process | not attempted |
 
 Test caveats:
 
@@ -54,21 +56,27 @@ Test caveats:
   rollback timing only; production detection rules remain alert-first, and a
   real containment playbook still needs approval/four-eyes. Config snippet:
   [`wazuh-active-response-validation.conf`](wazuh-active-response-validation.conf).
-- Identity, process (FIM/PowerShell only), and full four-dimension context are
-  still missing on most tests. Response was not attempted on the earlier
-  canary/PowerShell/FIM tests; one scoped containment validation now measured
-  response.
+- Identity, process (FIM/PowerShell/Sysmon), and full four-dimension context
+  are still missing on most tests. Response was not attempted on the earlier
+  canary/PowerShell/FIM/Sysmon tests; one scoped containment validation now
+  measured response.
+- **T1490/T1059.001 Sysmon tests (1 Jan 2027)**: Sysmon Event ID 1 provided
+  user identity, process command line/parent and asset context for benign
+  recovery-inhibition (`cmd /c echo vssadmin delete shadows`; rule 110427) and
+  encoded PowerShell (`-Command` test; rules 110421 + 110429). Network context
+  remained absent on those two runs. Rule 110425 (PowerShell 4104) and the
+  filtered 4688 query/rules 110426/110428 remain alert-first for future tests.
 
-Scorecard at `2027-01-01T05:24:39Z` (`php artisan opengrc:detection:metrics --json`):
+Scorecard at `2027-01-01T22:07:05Z` (`php artisan opengrc:detection:metrics --json`):
 
-- Tested behaviours: **6**; detected 6, partial 0, missed 0, unknown 0.
+- Tested behaviours: **8**; detected 8, partial 0, missed 0, unknown 0.
 - Validated behavioural detection coverage: **100% of tested behaviours**
-  (6 tests) — not a claim of overall threat coverage.
-- Observability (expected Wazuh telemetry present): **100%** (6/6).
-- Investigation decision accuracy: **100%** (6/6); evidence preservation
-  **100%** (6/6); reopen rate **0%** (0/6).
-- Detection context completeness: **0%** (0/6) — identity 0/6, asset 6/6,
-  process 2/6, network 1/6.
+  (8 tests) - not a claim of overall threat coverage.
+- Observability (expected Wazuh telemetry present): **100%** (8/8).
+- Investigation decision accuracy: **100%** (8/8); evidence preservation
+  **100%** (8/8); reopen rate **0%** (0/8).
+- Detection context completeness: **0%** (0/8) - identity 2/8, asset 8/8,
+  process 4/8, network 1/8 (two Sysmon-backed runs added identity + process).
 - Response effectiveness **100%** (1/1 verified effective); containment
   verification **100%** (1/1); detection-to-containment **0.1s median / 0.1s
   p90** (sample 1); recurrence after remediation **0%** (0/1). Small synthetic
