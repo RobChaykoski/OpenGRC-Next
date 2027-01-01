@@ -23,7 +23,8 @@ ransomware posture snapshot with its SI-4 validation result.
 | Recorded validation runs | `docs/operations/open-detection/validation-runs/`; on Wazuh manager `/opt/opengrc-open-detection/validation-runs/` (root, mode 600) |
 | Open detection rules | `docs/operations/open-detection/swocts_open_detection_rules.xml`; installed at `/var/ossec/etc/rules/swocts_open_detection_rules.xml` (root:wazuh, mode 660), includes rules 110421-110429 |
 | Scoped active-response validation | `docs/operations/open-detection/wazuh-active-response-validation.conf`; active `<active-response>` block in `/var/ossec/etc/ossec.conf` for rule 110424 only (`firewall-drop`, local, 30s); backup `/var/ossec/etc/ossec.conf.bak-before-ar-validation-20270101` |
-| Canary group config | `docs/operations/open-detection/wazuh-canary-pilot-agent.conf`; installed at `/var/ossec/etc/shared/canary-pilot/agent.conf` (includes PowerShell event channels and filtered Security 4688 query) |
+| Canary group config | `docs/operations/open-detection/wazuh-canary-pilot-agent.conf`; installed at `/var/ossec/etc/shared/canary-pilot/agent.conf` (includes PowerShell event channels, filtered Security 4688 query and optional Sysmon Operational channel) |
+| Sysmon config | `docs/operations/open-detection/sysmon-config.xml` (schema 4.91; ProcessCreate + NetworkConnect only); installed with `sysmon64.exe -accepteula -i sysmon-config.xml` on RTX |
 | Restic protection probe | `docs/operations/open-detection/restic-protection-probe.sh`; installed at `/usr/local/sbin/restic-protection-probe` on pve3 (root, mode 755), invoked by a restricted forced-command SSH key from the Wazuh manager (`from="172.16.16.5"`) |
 | Canary files + manifest | `/etc/swocts-canary/` (mode 700) and `/etc/swocts-canary-manifest.json` (mode 600) |
 | Manager config backup | `/var/ossec/etc/ossec.conf.bak-before-canary-20261231` |
@@ -295,13 +296,21 @@ weekly drill.
   implemented.
 - **Windows context rules**: rules **110425** (PowerShell 4104 script-block
   recovery inhibition), **110426**/**110428** (Security 4688 when enabled) and
-  **110427**/**110429** (optional Sysmon Event ID 1) are deployed alert-first;
+  **110427**/**110429** (Sysmon Event ID 1) are deployed alert-first;
   the canary-pilot agent config now requests only `EventID=4688` from the
-  Security channel. Wazuh manager and rules restarted/validated with
-  `wazuh-analysisd -t`; 4104 events are present in the RTX archive. Direct
-  live 4688/Sysmon validation remains blocked on endpoint elevation; the
-  synthetic probe commands emitted classic PowerShell event 400 and triggered
-  existing rule 110422 (not counted as a new validation test).
+  Security channel and includes `Microsoft-Windows-Sysmon/Operational`.
+  Wazuh manager and rules restarted/validated with `wazuh-analysisd -t`; 4104
+  events are present in the RTX archive. **Sysmon v15.31 is installed and
+  running on RTX** with `sysmon-config.xml` (schema 4.91; ProcessCreate and
+  NetworkConnect only; service install/update evidence in
+  `C:\Users\rob\Downloads\Sysmon\install-result.log`). Wazuh now receives
+  Sysmon event IDs 1 (ProcessCreate) and 3 (NetworkConnect); live rule tests
+  at `22:04 UTC` triggered **110427** on a benign `cmd /c echo vssadmin delete
+  shadows` process and **110429** on a benign encoded PowerShell process.
+  Built-in Sysmon rules `92078`/`92032` also fire on `cmd.exe` from the tool
+  working directory, which is expected noise to tune if it becomes noisy.
+  Security 4688 process-creation auditing/WEF still requires an elevated
+  change and was not enabled.
 - **Containment playbook candidate**: `containment-playbook.md` is drafted with
   reversible action tiers, rollback/verification and four-eyes rules; OpenGRC
   ApprovalRequest **APR-00001** (requester rob@swocts.com, approver step

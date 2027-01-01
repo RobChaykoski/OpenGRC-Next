@@ -93,7 +93,7 @@ lab tools; only metadata is submitted to OpenGRC.
 | 5 | T1562.001 Impair Defenses | Lab: disable/stop a monitored service | Wazuh FIM/SCA/service state | No validated detection yet | planned |
 | 6 | T1041 Exfiltration Over C2 Channel | OpenCyberRange network lab with synthetic C2 DNS/HTTP egress | OPNsense filterlog/syslog, Suricata/Zeek, Wazuh | OPNsense telemetry is arriving but rule 110420/egress policy not yet exercised by an attack simulation | planned |
 | 7 | T1021.002 SMB/Admin Shares | Lab lateral movement exercise | Windows logon events + network telemetry | Cross-platform correlation not yet built | planned |
-| 8 | T1059.001 / T1490 via 4688 process creation | Enable Windows process creation auditing or Sysmon in the lab | Security 4688/WEF or Sysmon + Wazuh | Filtered Security 4688 query in canary-pilot agent.conf and rules 110426/110428 wait for endpoint audit policy/WEF; Sysmon rules 110427/110429 await optional Sysmon; RTX remains non-elevated | partial - rules/config ready, endpoint elevation pending |
+| 8 | T1059.001 / T1490 via 4688 process creation | Enable Windows process creation auditing or Sysmon in the lab | Security 4688/WEF or Sysmon + Wazuh | Sysmon v15.31 installed/running on RTX with ProcessCreate+NetworkConnect; Wazuh channel active; rules 110427 (T1490) and 110429 (T1059.001) fired on benign live tests; 4688 query/rules 110426/110428 remain ready pending endpoint audit policy/WEF | partial - Sysmon validated, 4688 elevation pending |
 | 9 | T1110.001 brute force + containment | Synthetic journald SSH failure from reserved `192.0.2.123`; rule 110424 -> firewall-drop 30s | Wazuh journald/sshd + active-response log | Detected and contained/verified/rolled back on manager (evidence 2929); production rules remain alert-first and real playbook approval is pending | **validated (scoped synthesis)** |
 
 The scoped active-response validation has given the response component a
@@ -110,9 +110,12 @@ For Windows context, PowerShell Operational 4104 events are arriving on RTX
 (observed in the Wazuh archive), and rule **110425** now matches recovery
 inhibition in 4104 `scriptBlockText`. The canary-pilot central config also
 includes a Security channel query restricted to 4688, and rules
-**110426**/**110428** (4688) plus **110427**/**110429** (optional Sysmon Event
-ID 1) are deployed alert-first; enabling 4688 process-creation auditing/WEF or
-installing Sysmon still requires an elevated endpoint change.
+**110426**/**110428** (4688) plus **110427**/**110429** (Sysmon Event ID 1)
+are deployed alert-first. Sysmon v15.31 is installed/running on RTX with
+[`sysmon-config.xml`](sysmon-config.xml) (ProcessCreate + NetworkConnect only)
+and Wazuh receives its events; benign live tests triggered 110427 and 110429.
+Enabling 4688 process-creation auditing/WEF still requires an elevated
+endpoint change.
 
 Local Wazuh detection rules installed at
 `/var/ossec/etc/rules/swocts_open_detection_rules.xml` (repo copy

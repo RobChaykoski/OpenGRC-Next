@@ -1,0 +1,18 @@
+<Sysmon schemaversion="4.91">
+  <HashAlgorithms>sha256</HashAlgorithms>
+  <CheckRevocation>false</CheckRevocation>
+  <DnsLookup>false</DnsLookup>
+  <EventFiltering>
+    <!-- Explicit include-all rules: ProcessCreate (event 1) provides identity,
+         process and parent context; NetworkConnect (event 3) adds destination
+         host/port context. Raw events stay in Wazuh only. -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessCreate onmatch="include">
+        <Image condition="is not">C:\__opengrc_never__</Image>
+      </ProcessCreate>
+      <NetworkConnect onmatch="include">
+        <Image condition="is not">C:\__opengrc_never__</Image>
+      </NetworkConnect>
+    </RuleGroup>
+  </EventFiltering>
+</Sysmon>
