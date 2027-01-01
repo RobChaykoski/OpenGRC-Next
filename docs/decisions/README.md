@@ -103,3 +103,4 @@ What gets easier, what gets harder, and what we accept as debt.
 | [0079](0079-endpoint-release-signing-and-hardware-keys.md) | Endpoint agent release signing and hardware-backed device keys | proposed |
 | [0080](0080-open-detection-and-ransomware-response.md) | Open detection, ransomware response and internal MDR | proposed (first pilot implemented) |
 | [0081](0081-behavioural-detection-response-measurement.md) | Measure behavioural detection, investigation and response efficacy separately, not tool activity | accepted |
+| [0082](0082-trusted-lan-sign-in-and-notification-step-up.md) | Trusted-LAN sign-in convenience with notification-code step-up | accepted |

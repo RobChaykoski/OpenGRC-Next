@@ -7,6 +7,7 @@ use App\Listeners\LogFailedLogin;
 use App\Listeners\LogSuccessfulLogin;
 use App\Listeners\LogSuccessfulLogout;
 use App\Listeners\RecordApiConversationEvent;
+use App\Listeners\RecordFailedLoginRisk;
 use App\Listeners\RecordMigrationChecksums;
 use App\Listeners\SendCommentMentionNotification;
 use Illuminate\Auth\Events\Failed;
@@ -53,6 +54,7 @@ class EventServiceProvider extends ServiceProvider
         ],
         Failed::class => [
             LogFailedLogin::class,
+            RecordFailedLoginRisk::class,
         ],
         UserWasMentionedEvent::class => [
             SendCommentMentionNotification::class,

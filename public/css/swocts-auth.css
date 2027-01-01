@@ -67,9 +67,59 @@
 }
 
 .fi-simple-header .fi-logo {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    height: auto !important;
+    max-width: 100%;
+    margin-bottom: 0 !important;
+    overflow: visible !important;
     color: #f1f5f9 !important;
     font-family: 'Bruno Ace SC', ui-sans-serif, system-ui, sans-serif;
     letter-spacing: 0.01em;
+}
+
+/* Lockup used by the panel brand logo on login, 2FA and password reset pages. */
+.swocts-lockup {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    max-width: 100%;
+    text-align: left;
+}
+
+.swocts-lockup__mark {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: none;
+    border-radius: 0.65rem;
+    object-fit: contain;
+}
+
+.swocts-lockup__text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.fi-simple-layout .swocts-lockup__name {
+    color: #f8fafc;
+    font-family: 'Bruno Ace SC', ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+.fi-simple-layout .swocts-lockup__tagline {
+    color: #94a3b8;
+    font-size: 0.62rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }
 
 .fi-simple-header-heading {

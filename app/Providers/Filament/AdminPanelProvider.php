@@ -11,6 +11,7 @@ use App\Filament\Admin\Pages\Settings\Settings;
 use App\Filament\Admin\Pages\Settings\StorageSettings;
 use App\Filament\Admin\Pages\Settings\TrustCenterSettings;
 use App\Filament\Admin\Pages\Settings\VendorPortalSettings;
+use App\Filament\Auth\TwoFactorChallenge;
 use App\Filament\Pages\Auth\MyProfile;
 use App\Http\Middleware\AuthenticateAdminPanel;
 use App\Http\Middleware\EnforceAccessRules;
@@ -66,6 +67,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandName(name: 'SWOCTS · OpenGRC Admin')
             ->viteTheme('resources/css/filament/app/theme.css')
             ->brandLogo(fn () => view('filament.admin.logo'))
+            ->brandLogoHeight('auto')
             ->globalSearch(true)
             ->databaseNotifications()
             ->databaseNotificationsPolling('30s')
@@ -120,6 +122,7 @@ class AdminPanelProvider extends PanelProvider
                     ->customMyProfilePage(MyProfile::class)
                     ->enableTwoFactorAuthentication(
                         force: false,
+                        action: TwoFactorChallenge::class,
                         scopeToPanel: false,
                     ),
                 SettingsPlugin::make()

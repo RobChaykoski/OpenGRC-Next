@@ -287,7 +287,64 @@ a.fi-logo {
 }
 
 .fi-simple-header .fi-logo {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    height: auto !important;
+    max-width: 100%;
+    margin-bottom: 0 !important;
+    overflow: visible !important;
     color: #0f172a;
+}
+
+.swocts-lockup {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    max-width: 100%;
+    text-align: left;
+}
+
+.swocts-lockup__mark {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: none;
+    border-radius: 0.65rem;
+    object-fit: contain;
+}
+
+.swocts-lockup__text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.swocts-lockup__name {
+    color: #0f172a;
+    font-family: 'Bruno Ace SC', ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+.swocts-lockup__tagline {
+    color: #64748b;
+    font-size: 0.62rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.dark .swocts-lockup__name {
+    color: #f8fafc;
+}
+
+.dark .swocts-lockup__tagline {
+    color: #94a3b8;
 }
 
 .fi-simple-header-heading {

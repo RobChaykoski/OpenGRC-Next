@@ -91,6 +91,47 @@ by the API; all three were patched to
 `["authorization_code", "refresh_token"]`. Verified Authentik authorize returns
 the login flow (`200`) for providers 13, 21 and 22.
 
+## Local-LAN sign-in and notification step-up (1 January 2027)
+
+The default authentication flow's authenticator validation stage no longer
+requires the authenticator for the allowlisted operator accounts
+(`rob@swocts.com`, `admin@swocts.com`) when the pending user comes only from
+the trusted local LAN (`172.16.16.0/24`, loopback, or the local proxy/
+container hop) and there have been fewer than 3 recent failed logins for the
+account (or 5 for the client IP) in 10 minutes. Any external hop, spoofed
+`X-Forwarded-For`/`X-Real-IP`, or recent failure burst still runs the
+validation stage; the stage now accepts the **email OTP** device class and
+sends the code through the local SMTP-to-ntfy relay to the existing SWOCTS
+notification topic. TOTP remains in the database as a rollback but is not in
+the current stage class list. OpenGRC's own Breezy challenge has the matching
+local-LAN exemption and notification-code step-up; see ADR 0082.
+
+Operational notes:
+
+- Relay on `opengrc-prod`: `/home/rchaykoski/auth-email-relay/` (container
+  `swocts-auth-email-relay`, listens on `0.0.0.0:2526`, peer allowlist
+  `172.16.16.41,172.16.16.88,127.0.0.1,::1`, reads the write-only ntfy
+  publisher token read-only). It never logs message bodies, codes or tokens.
+- Authentik backup before the change:
+  `~/authentik/authentik-db-before-lan-mfa-20270101.sql.gz`; old policy
+  expression saved as
+  `~/authentik/mfa-policy-before-lan-bypass-20270101.py`.
+- Email OTP stage: `SWOCTS Notify Email OTP` -> `172.16.16.88:2526`;
+  `EmailDevice` records for `swocts` and `akadmin`.
+- OpenGRC environment: `AUTH_TRUSTED_LAN_*`, `AUTH_RISK_*`,
+  `AUTH_NOTIFY_URL=http://172.16.16.88:2586`,
+  `AUTH_NOTIFY_TOPIC=koski-alerts`, `AUTH_NOTIFY_TOKEN` from the mode-600
+  deployment `.env` (never committed).
+- On CT 111, `opengrc.swocts.com` is bound to sentinel-edge
+  (`127.0.0.1:8447`, HAProxy PROXY v1) and HAProxy routes its SNI to that
+  backend, so NPM and OpenGRC see the real client address (verified NPM log
+  `Client 172.16.16.29`) and inbound forwarding headers are stripped.
+  Backups: `/root/ztna-sni/haproxy.cfg.bak-before-opengrc-sentinel-20270101`,
+  `/etc/sentinel-edge/sentinel-edge.env.bak-before-opengrc-20270101`,
+  `/usr/local/sbin/sync-sentinel-certs.sh.bak-before-opengrc-20270101`;
+  `sync-sentinel-certs.sh` now syncs the `npm-117` SAN cert for
+  `opengrc.swocts.com` on the existing timer.
+
 ## Remaining NPM hosts (not migrated)
 
 - **Media on NAS `172.16.16.8`**: `jellyfin.swocts.com`,

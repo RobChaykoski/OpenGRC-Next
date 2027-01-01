@@ -123,6 +123,17 @@ services:
       # Endpoint agent credential pepper; leave blank to derive from APP_KEY.
       ENDPOINT_AGENT_TOKEN_PEPPER: ${ENDPOINT_AGENT_TOKEN_PEPPER:-}
 
+      # Local-LAN second-factor exemption and risk-based notification code.
+      AUTH_TRUSTED_LAN_ENABLED: ${AUTH_TRUSTED_LAN_ENABLED:-true}
+      AUTH_TRUSTED_LAN_CIDRS: ${AUTH_TRUSTED_LAN_CIDRS:-127.0.0.0/8,::1/128,172.16.16.0/24}
+      AUTH_RISK_FAILED_LOGIN_THRESHOLD: ${AUTH_RISK_FAILED_LOGIN_THRESHOLD:-3}
+      AUTH_RISK_FAILED_LOGIN_WINDOW_SECONDS: ${AUTH_RISK_FAILED_LOGIN_WINDOW_SECONDS:-600}
+      AUTH_STEP_UP_CODE_TTL_SECONDS: ${AUTH_STEP_UP_CODE_TTL_SECONDS:-300}
+      AUTH_STEP_UP_RESEND_SECONDS: ${AUTH_STEP_UP_RESEND_SECONDS:-30}
+      AUTH_NOTIFY_URL: ${AUTH_NOTIFY_URL:-}
+      AUTH_NOTIFY_TOPIC: ${AUTH_NOTIFY_TOPIC:-}
+      AUTH_NOTIFY_TOKEN: ${AUTH_NOTIFY_TOKEN:-}
+
       CACHE_DRIVER: file
       SESSION_DRIVER: file
       SESSION_ENCRYPT: "true"
@@ -216,6 +227,10 @@ services:
 
       # Endpoint agent credential pepper; leave blank to derive from APP_KEY.
       ENDPOINT_AGENT_TOKEN_PEPPER: ${ENDPOINT_AGENT_TOKEN_PEPPER:-}
+
+      # Keep the queue worker's config bootable with the same auth settings.
+      AUTH_TRUSTED_LAN_ENABLED: ${AUTH_TRUSTED_LAN_ENABLED:-true}
+      AUTH_TRUSTED_LAN_CIDRS: ${AUTH_TRUSTED_LAN_CIDRS:-127.0.0.0/8,::1/128,172.16.16.0/24}
 
       CACHE_DRIVER: file
       SESSION_DRIVER: file

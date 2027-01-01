@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\TwoFactorChallenge;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\MyProfile;
 use App\Http\Middleware\EnforceAccessRules;
@@ -123,6 +124,7 @@ class AppPanelProvider extends PanelProvider
             ])
             ->brandName('SWOCTS · OpenGRC')
             ->brandLogo(fn () => view('filament.admin.logo'))
+            ->brandLogoHeight('auto')
             ->globalSearch(true)
             ->databaseNotifications()
             ->databaseNotificationsPolling('30s')
@@ -147,6 +149,7 @@ class AppPanelProvider extends PanelProvider
                     ->customMyProfilePage(MyProfile::class)
                     ->enableTwoFactorAuthentication(
                         force: false,
+                        action: TwoFactorChallenge::class,
                         scopeToPanel: false,
                     )
                     ->passwordUpdateRules(
