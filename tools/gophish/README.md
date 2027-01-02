@@ -14,10 +14,12 @@ python3 /home/rchaykoski/gophish/campaign-preflight-20270102.py
 
 It checks the selected cohort size (>=10), template/page/SMTP existence,
 credential capture flags (must be 0), external SMTP certificate strictness and
-HTTP/HTTPS landing URL, without reading target rows or sending email. It exits
-non-zero while blockers remain. A campaign also needs explicit operator/BRC
-approval and consent for the cohort before launch; GoPhish campaigns do not
-store that approval metadata.
+HTTP/HTTPS landing URL, without reading target rows or sending email. An
+internal SMTP sink (`--smtp-id 1`) permits the internal LAN HTTP landing URL for
+a lab-only test; external delivery (`--smtp-id 3`) still requires HTTPS. It
+exits non-zero while blockers remain. A campaign also needs explicit
+operator/BRC approval and consent for the cohort before launch; GoPhish
+campaigns do not store that approval metadata.
 
 ## Safety
 

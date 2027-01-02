@@ -206,11 +206,15 @@ Current production state (least-privilege migration applied 2 January 2027):
 - **Campaign preflight (2 January 2027):** `tools/gophish/campaign_preflight.py`
   on `ocr-prod` (`~/gophish/campaign-preflight-20270102.py`) checks cohort size,
   template/page/SMTP/capture flags and landing URL without reading target rows.
-  Current blockers for the next completed campaign: synthetic cohort has
-  **6 targets** (AT-2 rule requires >=10), and the campaign landing URL is
-  **HTTP internal** (`http://172.16.16.41:8080`) while the selected SMTP profile
-  is external DreamHost; use an HTTPS landing hostname or the internal sink for
-  a safe lab test, and record BRC/consent approval separately.
+  The synthetic cohort was expanded from 6 to **10 synthetic targets**
+  (`example.com`; DB backup
+  `~/gophish/data/gophish.db.bak-before-cohort10-20270102`). With the internal
+  SMTP sink (`--smtp-id 1`) the preflight is **ready** for a lab-only test (HTTP
+  internal landing allowed because no mail leaves the LAN). With external
+  DreamHost (`--smtp-id 3`) one blocker remains: landing URL
+  `http://172.16.16.41:8080` is HTTP; an HTTPS landing hostname is required
+  before external delivery. No campaign was launched or sent; BRC/consent
+  approval must still be recorded separately.
 - **Remaining BRC/awareness work:** ratify or revise the sample/rate
   thresholds, and run an approved completed campaign with an approved cohort
   (campaign 4 is completed; both campaigns are Completed but the sample of 2

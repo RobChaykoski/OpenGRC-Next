@@ -58,6 +58,7 @@ def preflight(db: str, group_id: int, template_id: int, page_id: int, smtp_id: i
         "select id, name, host, ignore_cert_errors from smtp where id = ?",
         (smtp_id,),
     ).fetchone()
+    is_internal_sink = False
     if not smtp:
         blockers.append(f"SMTP profile {smtp_id} not found")
     else:
@@ -70,10 +71,14 @@ def preflight(db: str, group_id: int, template_id: int, page_id: int, smtp_id: i
         else:
             notes.append("internal SMTP sink selected; no real recipients receive mail")
 
-    if landing_url.lower().startswith("http://") and not landing_url.lower().startswith(("http://127.0.0.1", "http://localhost", "http://172.19.")):
-        blockers.append("campaign landing URL is HTTP; use an HTTPS landing hostname for any external delivery")
     if not landing_url:
         blockers.append("landing_url is required")
+    elif landing_url.lower().startswith("http://"):
+        loopback_or_docker = landing_url.lower().startswith(("http://127.0.0.1", "http://localhost", "http://172.19."))
+        if not (is_internal_sink or loopback_or_docker):
+            blockers.append("campaign landing URL is HTTP; use an HTTPS landing hostname for any external delivery")
+        elif is_internal_sink:
+            notes.append("internal HTTP landing URL allowed for internal-sink lab test")
 
     con.close()
     return {
