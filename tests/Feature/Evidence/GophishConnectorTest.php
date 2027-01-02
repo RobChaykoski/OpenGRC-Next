@@ -94,16 +94,59 @@ class GophishConnectorTest extends TestCase
     }
 
     #[Test]
-    public function a_running_campaign_is_measured_at_collection_time(): void
+    public function active_campaigns_are_skipped_by_default_to_avoid_hourly_snapshots(): void
+    {
+        $this->fakeGophish();
+
+        $ids = array_map(
+            fn ($record): string => $record->externalId,
+            $this->collect()
+        );
+
+        $this->assertContains('gophish:campaign:7', $ids);
+        $this->assertNotContains('gophish:campaign:8', $ids);
+    }
+
+    #[Test]
+    public function a_running_campaign_can_be_included_and_is_measured_at_collection_time(): void
     {
         $this->fakeGophish();
         $this->travelTo(now()->setDateTime(2026, 11, 21, 9, 0, 0));
 
-        $running = $this->record($this->collect(), 'gophish:campaign:8');
+        $running = $this->record($this->collect(['include_active' => true]), 'gophish:campaign:8');
 
         $this->assertSame('2026-11-21T09:00:00Z', $running->collectedAt->toIso8601ZuluString());
         $this->assertSame('In progress', $running->payload['campaign']['status']);
         $this->assertSame(1, $running->payload['stats']['clicked']);
+    }
+
+    #[Test]
+    public function it_redacts_email_addresses_from_campaign_and_object_names(): void
+    {
+        $this->fakeGophish([
+            'https://gophish.test/api/campaigns/' => Http::response([
+                $this->campaign([
+                    'id' => 7,
+                    'name' => 'Awareness for rob@example.test',
+                    'completed_date' => '2026-10-09T16:00:00Z',
+                    'status' => 'Completed',
+                    'template' => ['id' => 1, 'name' => 'Template for rob@example.test'],
+                    'page' => ['id' => 1, 'name' => 'Landing for rob@example.test'],
+                    'groups' => [['id' => 1, 'name' => 'Group rob@example.test']],
+                ]),
+            ]),
+        ]);
+
+        $payload = json_encode(
+            $this->record($this->collect(), 'gophish:campaign:7')->payload,
+            JSON_THROW_ON_ERROR
+        );
+
+        $this->assertStringNotContainsString('rob@example.test', $payload);
+        $this->assertStringContainsString('Awareness for [redacted-email]', $payload);
+        $this->assertStringContainsString('Template for [redacted-email]', $payload);
+        $this->assertStringContainsString('Landing for [redacted-email]', $payload);
+        $this->assertStringContainsString('Group [redacted-email]', $payload);
     }
 
     #[Test]
@@ -124,7 +167,7 @@ class GophishConnectorTest extends TestCase
 
         $ids = array_map(
             fn ($record): string => $record->externalId,
-            $this->collect()
+            $this->collect(['include_active' => true])
         );
 
         $this->assertContains('gophish:campaign:7', $ids);
@@ -137,7 +180,7 @@ class GophishConnectorTest extends TestCase
     {
         $this->fakeGophish();
 
-        $records = $this->collect(['max_campaigns' => 1]);
+        $records = $this->collect(['max_campaigns' => 1, 'include_active' => true]);
 
         $this->assertCount(1, $records);
         $this->assertSame('gophish:campaign:8', $records[0]->externalId);
@@ -150,7 +193,7 @@ class GophishConnectorTest extends TestCase
             'https://gophish.test/api/campaigns/7/summary' => Http::response(['message' => 'error'], 500),
         ]);
 
-        $records = $this->collect();
+        $records = $this->collect(['include_active' => true]);
 
         $failed = $this->record($records, 'gophish:campaign:7');
 

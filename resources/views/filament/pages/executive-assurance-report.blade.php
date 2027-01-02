@@ -347,6 +347,67 @@
             </x-grc.card>
         @endif
 
+        @php
+            $beyond = $report['beyond_baseline'] ?? null;
+            $beyondEntries = is_array($beyond['entries'] ?? null) ? array_slice($beyond['entries'], 0, 5) : [];
+        @endphp
+        <x-grc.card
+            :title="__('executive_assurance.sections.beyond_baseline')"
+            :description="__('executive_assurance.sections.beyond_baseline_description').($beyond ? ' '.__('executive_assurance.beyond_baseline.framework', ['framework' => $beyond['framework']]) : '')"
+            :href="$beyond ? \App\Filament\Pages\BeyondBaseline::getUrl(['framework' => $beyond['framework']]) : \App\Filament\Pages\BeyondBaseline::getUrl()"
+            :link-label="__('executive_assurance.beyond_baseline.open')"
+        >
+            @if (! $beyond || ($beyond['counts']['beyond_baseline'] ?? 0) === 0)
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('executive_assurance.beyond_baseline.empty') }}</p>
+            @else
+                <p class="text-sm text-gray-700 dark:text-gray-200">
+                    {{ __('executive_assurance.beyond_baseline.summary', ['count' => $beyond['counts']['beyond_baseline'], 'outcomes' => $beyond['outcomes'], 'percent' => $beyond['coverage_percent']]) }}
+                </p>
+                <dl class="mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+                    <div class="rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-white/5">
+                        <dt class="text-gray-500 dark:text-gray-400">{{ __('assurance.score.components.automation') }}</dt>
+                        <dd class="mt-1 text-lg font-semibold tabular-nums text-gray-950 dark:text-white">{{ number_format($beyond['counts']['automated']) }}</dd>
+                    </div>
+                    <div class="rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-white/5">
+                        <dt class="text-gray-500 dark:text-gray-400">{{ __('executive_assurance.beyond_baseline.validated') }}</dt>
+                        <dd class="mt-1 text-lg font-semibold tabular-nums text-gray-950 dark:text-white">{{ number_format($beyond['counts']['validated']) }}</dd>
+                    </div>
+                    <div class="rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-white/5">
+                        <dt class="text-gray-500 dark:text-gray-400">{{ __('executive_assurance.beyond_baseline.multi_source') }}</dt>
+                        <dd class="mt-1 text-lg font-semibold tabular-nums text-gray-950 dark:text-white">{{ number_format($beyond['counts']['multi_source']) }}</dd>
+                    </div>
+                    <div class="rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-white/5">
+                        <dt class="text-gray-500 dark:text-gray-400">{{ __('executive_assurance.beyond_baseline.tested') }}</dt>
+                        <dd class="mt-1 text-lg font-semibold tabular-nums text-gray-950 dark:text-white">{{ number_format($beyond['counts']['tested']) }}</dd>
+                    </div>
+                </dl>
+                @if ($beyondEntries !== [])
+                    <div class="mt-4 overflow-x-auto">
+                        <table class="w-full text-left text-xs" aria-label="{{ __('executive_assurance.beyond_baseline.top') }}">
+                            <thead class="text-gray-500 dark:text-gray-400">
+                                <tr>
+                                    <th class="py-1.5 pr-3">{{ __('executive_assurance.beyond_baseline.code') }}</th>
+                                    <th class="py-1.5 pr-3">{{ __('executive_assurance.beyond_baseline.name') }}</th>
+                                    <th class="py-1.5">{{ __('executive_assurance.beyond_baseline.signals') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                                @foreach ($beyondEntries as $entry)
+                                    <tr>
+                                        <td class="py-1.5 pr-3 font-mono text-[11px] text-primary-600 dark:text-primary-400">{{ $entry['code'] }}</td>
+                                        <td class="py-1.5 pr-3 text-gray-700 dark:text-gray-200">{{ $entry['name'] }}</td>
+                                        <td class="py-1.5 text-gray-600 dark:text-gray-300">
+                                            {{ collect($entry['signals'])->map(fn (string $signal): string => __('beyond_baseline.signals.'.$signal))->join(' · ') }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            @endif
+        </x-grc.card>
+
         <x-grc.card :title="__('executive_assurance.sections.findings')" :description="__('executive_assurance.sections.findings_description')" :href="$links['findings']" :link-label="__('executive_assurance.actions.findings')">
             @if (($report['recent_findings'] ?? []) === [])
                 <p class="text-sm text-emerald-600 dark:text-emerald-400">{{ __('executive_assurance.findings.empty') }}</p>

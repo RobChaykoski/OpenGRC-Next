@@ -37,8 +37,9 @@ python3 gophish_verify.py --dry-run
 The verifier reads `GOPHISH_KEY` only from the protected env file (or the
 environment) and never logs it. It posts a `security-testing` evidence snapshot
 to OpenGRC under client `artex` (`AppSec: artex`) with stable unit id
-`artex-gophish-posture`. Re-running with the same snapshot is idempotent; a
-later changed snapshot supersedes the previous one.
+`artex-gophish-posture`, linked to the `gophish` asset and `AT-2` control so the
+`gophish-posture` validation rule evaluates it. Re-running with the same
+snapshot is idempotent; a later changed snapshot supersedes the previous one.
 
 ## Checks
 
@@ -46,14 +47,15 @@ later changed snapshot supersedes the previous one.
 |---|---|
 | `public_console_sso` | `https://gophish.swocts.com/` returns a redirect to Authentik and validates TLS |
 | `public_security_headers` | HSTS, frame protection (`X-Frame-Options` or CSP `frame-ancestors`) and `X-Content-Type-Options: nosniff` |
-| `internal_console_sso` | `http://172.16.16.41:3333/` redirects to the Authentik outpost |
+| `internal_console_sso` | `http://172.16.16.41:3333/` redirects to the SSO-gated canonical host (or directly to the Authentik outpost) |
 | `api_unauthenticated_rejected` | `GET /api/campaigns/` without a key returns `401` and no campaign JSON |
 | `api_campaign_list` | Authenticated `GET /api/campaigns/` returns `200`; only the count is stored |
 | `api_methods_read_only` | With the operator key, `POST`/`PUT`/`DELETE /api/campaigns/` all return `405` |
 | `api_state_changing_get_blocked` | GoPhish 0.12.1's state-changing `GET /api/campaigns/{id}/complete` returns `405` from the proxy (probed with a non-existent id) |
+| `api_user_admin_endpoints_forbidden` | The non-admin operator key receives `403` on admin-only `GET /api/users/` |
 
 Skipped checks are recorded explicitly. If the key is unavailable the method
-guard is `skipped`, not silently passed.
+guard and users-endpoint checks are `skipped`, not silently passed.
 
 ## Privacy and evidence boundary
 
@@ -71,10 +73,14 @@ profiles. The script never calls campaign `results`, `timeline` or `details`
 endpoints and never starts or sends a simulation.
 
 `security-testing` is accepted by OpenGRC's evidence ingestion API and stored as
-append-only, hash-verified evidence with status Unknown; no validation rule
-turns this snapshot into a control verdict by itself. Awareness campaign
-verdicts still come from the GoPhish campaign aggregates and the BRC-approved
-validation rule.
+append-only, hash-verified evidence with status Unknown. The codified
+`gophish-posture` rule (control AT-2, source `AppSec: artex`, schema
+`artex.gophish-posture/v1`) requires `verdict=passed`, `summary.failed=0`,
+`summary.skipped=0`, `summary.passed>=8` and fresh evidence (<=14 days).
+Awareness campaign verdicts still come from the GoPhish campaign aggregates
+and the GoPhish awareness rule (completed campaign, sample size >=10,
+clicked<=10%, submitted<=2%, reported>=20%, age<=190 days; the BRC should
+ratify or revise these provisional thresholds).
 
 ## SSO and API integration
 

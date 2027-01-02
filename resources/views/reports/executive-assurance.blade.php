@@ -182,6 +182,38 @@
         </p>
     @endif
 
+    @if (($report['beyond_baseline'] ?? null) !== null)
+        @php
+            $beyond = $report['beyond_baseline'];
+            $beyondEntries = is_array($beyond['entries'] ?? null) ? array_slice($beyond['entries'], 0, 5) : [];
+        @endphp
+        <h2>{{ __('executive_assurance.sections.beyond_baseline') }}</h2>
+        <p class="small">
+            {{ __('executive_assurance.beyond_baseline.framework', ['framework' => $beyond['framework']]) }} &middot;
+            {{ __('executive_assurance.beyond_baseline.summary', ['count' => $beyond['counts']['beyond_baseline'], 'outcomes' => $beyond['outcomes'], 'percent' => $beyond['coverage_percent']]) }}
+        </p>
+        @if ($beyondEntries !== [])
+            <table>
+                <thead>
+                    <tr>
+                        <th>{{ __('executive_assurance.beyond_baseline.code') }}</th>
+                        <th>{{ __('executive_assurance.beyond_baseline.name') }}</th>
+                        <th>{{ __('executive_assurance.beyond_baseline.signals') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($beyondEntries as $entry)
+                        <tr>
+                            <td>{{ $entry['code'] }}</td>
+                            <td>{{ $entry['name'] }}</td>
+                            <td>{{ collect($entry['signals'])->map(fn (string $signal): string => __('beyond_baseline.signals.'.$signal))->join(' · ') }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    @endif
+
     <h2>{{ __('executive_assurance.sections.findings') }}</h2>
     @if (($report['recent_findings'] ?? []) === [])
         <p>{{ __('executive_assurance.findings.empty') }}</p>

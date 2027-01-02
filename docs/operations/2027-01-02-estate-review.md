@@ -82,3 +82,43 @@ system of record for gaps and failing validations.
   **2 completed campaigns, 2 recipients sent, test-sized sample**.
 - All 7 landing pages retain `capture_credentials=0` and
   `capture_passwords=0`; both campaigns are Completed and owned by operator 3.
+
+## Follow-up fixes applied (2 January 2027 UTC)
+
+- **Privacy/redaction:** `GophishConnector` now redacts email patterns in
+  campaign/group/template/landing-page names to `[redacted-email]` and skips
+  active campaigns by default (`include_active=false`); permanent tests cover
+  both. Campaign 4 was renamed to remove the email from its name. Four earlier
+  `awareness-training` records (3469, 3524, 3565, 3602) predate the redaction
+  and remain in the append-only ledger as historical records; do not edit
+  immutable evidence.
+- **Rules:** migration
+  `2027_01_02_010000_codify_gophish_awareness_and_posture_rules.php` codifies
+  `gophish-awareness-v2` (production rule 52: completed, sent>=10,
+  clicked<=10%, submitted<=2%, reported>=20%, age<=190d; provisional BRC
+  defaults, currently Failed with 2 findings because the sample is 2 recipients),
+  `vishing-awareness-v2` (rule 54: adds `verdict=passed`, Effective), and
+  `gophish-posture` (rule 53: requires 8/8 checks, failed=0, skipped=0, age<=14d,
+  Effective on evidence 3604).
+- **Asset/NHE:** created OpenGRC asset **60** `gophish`
+  (`gophish.swocts.com`, `172.16.16.41`); `gophish_verify.py` now links evidence
+  to it and AT-2. Updated non-human identity **3** (`GoPhish awareness operator
+  (production)`, rotated 2027-01-02, next 2027-04-02) and noted the posture
+  verifier on NHE **35**.
+- **Scheduling:** weekly `gophish_verify.py` crontab on `opengrc-prod` Sunday
+  05:20 UTC (mode-600 log; crontab backup
+  `~/crontab.bak-before-gophish-verify-20270102`); bounded ARTEX task template
+  documented in `tools/artex-gophish/README.md`.
+- **SSO/SMTP/headers:** narrowed GoPhish Authentik group to
+  `swocts-awareness-operators` (contains `swocts` and `akadmin`);
+  `smtp.dreamhost.com:587` certificate verified valid and profile `id=3`
+  changed to `ignore_cert_errors=0`. Verified Prometheus `http_api` module
+  already accepts `401/403`, so the GoPhish API probe is correctly configured;
+  no probe change was needed.
+- **Reporting:** GoPhish test-sized gap now states the provisional AT-2
+  thresholds and posture evidence linkage; 64 Reporting tests pass; 12 reports
+  regenerated/verified.
+- **Model/UI:** Executive assurance page/PDF now include a Beyond baseline
+  section with counts and top highlighted outcomes. OpenGRC app/worker image
+  `sha256:a360465ac8bf…`; doctor 22 pass; migrations 219 applied, 0 pending,
+  checksums verified.

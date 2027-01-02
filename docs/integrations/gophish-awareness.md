@@ -174,10 +174,32 @@ Current production state (least-privilege migration applied 2 January 2027):
   `/home/rchaykoski/gophish/migrate-operator-20270102.py` (`ocr-prod`), with
   the verified SQLite backup
   `~/gophish/data/gophish.db.bak-before-operator-migration-20270102`.
-- **Remaining BRC/awareness work:** agree rule 47 sample-size/rate thresholds,
-  add `verdict=passed` to rule 48 and align source 30, and run an approved
-  completed synthetic-cohort campaign (campaign 4 was completed on 2 January
-  2027; both campaigns are now Completed but the sample is still test-sized).
+- **Privacy/redaction and active-campaign handling:** the connector now
+  redacts email addresses in campaign/group/template/landing-page names to
+  `[redacted-email]` and skips active campaigns by default (`include_active=false`)
+  so a long-running campaign does not create hourly evidence. Campaign 4 was
+  renamed in GoPhish to remove an email address. The four historical
+  `awareness-training` records created before the redaction (3469, 3524, 3565,
+  3602) remain in the append-only ledger; do not edit immutable records.
+- **SMTP/TLS:** DreamHost SMTP server certificate verified valid on 2 January
+  2027; sending profile `id=3` updated to `ignore_cert_errors=0`. The internal
+  SMTP sink (`id=1`) remains for local sink tests. Use an HTTPS landing
+  hostname for any external simulation.
+- **Codified rules and posture integration:** migration
+  `2027_01_02_010000_codify_gophish_awareness_and_posture_rules.php` versions
+  the awareness rule (`gophish-awareness-v2`: completed campaign, sent>=10,
+  clicked<=10%, submitted<=2%, reported>=20%, age<=190 days; production rule
+  **52**) and vishing rule (`vishing-awareness-v2` with `verdict=passed`;
+  production rule **54**). The GoPhish posture rule (`gophish-posture`,
+  production rule **53**, source `AppSec: artex`, control AT-2) requires a
+  passing 8-check `artex.gophish-posture/v1` snapshot; latest evidence **3604**
+  linked to asset **60** (`gophish`) is Effective. The sample-size/rate values
+  are provisional defaults pending BRC ratification or a new rule version.
+- **Remaining BRC/awareness work:** ratify or revise the sample/rate
+  thresholds, and run an approved completed synthetic-cohort campaign
+  (campaign 4 is completed; both campaigns are Completed but the sample of 2
+  recipients is below the 10-recipient threshold and the rule correctly shows
+  Failed with findings).
 
 ## 2b. Campaign lifecycle and measurement hygiene
 
@@ -188,10 +210,15 @@ Current production state (least-privilege migration applied 2 January 2027):
   recipient. Use a defined send-by window and complete/archive the campaign
   when finished.
 - **Treat only completed campaigns as awareness assurance.** In-progress
-  snapshots are operational telemetry, not a control result. In OpenGRC,
-  validation rules for AT-2/AT-2(3) should require a completed campaign, real
-  aggregate rates, and a sample size agreed with the risk owner (BRC). A
-  one-recipient self-test must not make the control Effective.
+  snapshots are operational telemetry, not a control result. Since 2 January
+  2027 the connector skips active campaigns by default (`include_active=false`)
+  so a long-running campaign does not create an hourly snapshot; an operator can
+  opt in with `include_active=true` for temporary telemetry. Email addresses
+  embedded in campaign, group, template or landing-page names are redacted to
+  `[redacted-email]` before the payload reaches the immutable ledger. The
+  codified AT-2 rule requires a completed campaign, sample size >=10 and
+  clicked<=10%, submitted<=2%, reported>=20% (provisional BRC defaults; older
+  in-progress snapshots remain historical).
 - **Simulation safety defaults:** keep `capture_credentials=0` and
   `capture_passwords=0` on every landing page (current pages are already set
   this way); use the synthetic cohort (`example.com`/consented addresses), not

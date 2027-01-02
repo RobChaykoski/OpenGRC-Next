@@ -171,3 +171,13 @@ Operational notes:
   can be removed after reverting host 32 to certificate 0 / ssl false.
 - Authentik providers 21/22 and scope mapping `Nextcloud UID Scope` can be
   deleted through the API if reverting fully.
+
+## GoPhish/ARTEX operator scoping (2 January 2027)
+
+Created Authentik group `swocts-awareness-operators` (contains `swocts` and
+break-glass `akadmin`) and rebound the `Gophish` application group policy from
+`swocts-platform-admins` to it; ARTEX uses proxy provider 26 with the LAN/ZTNA
+policy binding. Authentik backup before the change:
+`~/authentik/scheduled/authentik-db-20270102-015516.sql.gz`. Unauthenticated
+`https://gophish.swocts.com/` and `https://artex.swocts.com/` still redirect to
+Authentik after the change.

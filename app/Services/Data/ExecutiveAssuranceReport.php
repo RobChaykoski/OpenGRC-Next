@@ -2,8 +2,10 @@
 
 namespace App\Services\Data;
 
+use App\Models\CanonicalFramework;
 use App\Models\Risk;
 use App\Models\User;
+use App\Services\Assurance\BeyondBaselineReport;
 use App\Services\Dashboard\DashboardData;
 
 /**
@@ -16,6 +18,7 @@ final class ExecutiveAssuranceReport
     public function __construct(
         private readonly DashboardData $dashboard,
         private readonly DataGovernanceReport $governance,
+        private readonly BeyondBaselineReport $beyondBaseline,
     ) {}
 
     /**
@@ -41,6 +44,16 @@ final class ExecutiveAssuranceReport
             ->count();
         $expiredAcceptances = Risk::query()->where('is_active', true)->acceptanceExpired()->count();
 
+        $framework = is_array($dashboard['assurance'] ?? null) ? ($dashboard['assurance']['framework'] ?? null) : null;
+
+        if (! is_string($framework) || $framework === '') {
+            $framework = CanonicalFramework::query()->orderBy('priority')->value('code');
+        }
+
+        $beyondBaseline = is_string($framework) && $framework !== ''
+            ? $this->beyondBaseline->forFramework($framework)
+            : null;
+
         return [
             'generated_at' => now(),
             'assurance' => $dashboard['assurance'] ?? null,
@@ -50,6 +63,7 @@ final class ExecutiveAssuranceReport
             'failed_checks' => (int) ($dashboard['failed_checks'] ?? 0),
             'unknown_checks' => (int) ($dashboard['unknown_checks'] ?? 0),
             'detection' => $dashboard['detection'] ?? null,
+            'beyond_baseline' => $beyondBaseline,
             'open_findings' => (int) ($dashboard['open_findings'] ?? 0),
             'overdue_findings' => (int) ($dashboard['overdue_findings'] ?? 0),
             'recent_findings' => is_array($dashboard['findings'] ?? null) ? array_slice($dashboard['findings'], 0, 10) : [],

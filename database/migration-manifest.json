@@ -872,6 +872,10 @@
         {
             "name": "2027_01_01_010000_extend_ransomware_posture_backup_verification",
             "sha256": "0d7a746fa2cb3bf3fd56534ab6287903d880e16c91e51b069f89a2f419e69616"
+        },
+        {
+            "name": "2027_01_02_010000_codify_gophish_awareness_and_posture_rules",
+            "sha256": "4346ed764cc412818ec65cec799695b1ccab944a255848eb8fa4e12fcf292539"
         }
     ]
 }

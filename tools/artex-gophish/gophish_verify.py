@@ -135,6 +135,7 @@ def run_checks(public_url: str, internal_url: str, gophish_key: str, timeout: fl
     if not gophish_key:
         check(checks, "api_methods_read_only", "skipped", "No GoPhish API key provided; write-method guard not probed")
         check(checks, "api_state_changing_get_blocked", "skipped", "No GoPhish API key provided")
+        check(checks, "api_user_admin_endpoints_forbidden", "skipped", "No GoPhish API key provided")
         check(checks, "api_campaign_list", "skipped", "No GoPhish API key provided")
     else:
         headers = {"Authorization": gophish_key}
@@ -197,6 +198,18 @@ def run_checks(public_url: str, internal_url: str, gophish_key: str, timeout: fl
               "Proxy rejects the state-changing campaign-complete GET" if get_blocked else "Proxy allowed the state-changing campaign-complete GET",
               httpStatus=status)
 
+        # The connector key belongs to a non-admin operator; user management is admin-only.
+        try:
+            status, _, _ = request_raw("GET", internal_url + "/api/users/", headers=headers, timeout=timeout)
+            users_forbidden = status == 403
+        except Exception as exc:  # noqa: BLE001
+            status = -1
+            users_forbidden = False
+            summary.setdefault("probeErrors", []).append(f"GET_USERS:{type(exc).__name__}")
+        check(checks, "api_user_admin_endpoints_forbidden", "passed" if users_forbidden else "failed",
+              "Non-admin operator cannot list users" if users_forbidden else "Non-admin operator key was not refused on the users endpoint",
+              httpStatus=status)
+
     failed = sum(1 for item in checks if item["status"] == "failed")
     passed = sum(1 for item in checks if item["status"] == "passed")
     skipped = sum(1 for item in checks if item["status"] == "skipped")
@@ -238,6 +251,8 @@ def post_evidence(
         "sha256": digest,
         "evidenceType": "security-testing",
         "capturedAt": evidence["capturedAt"],
+        "assetIdentifier": "gophish",
+        "controlIdentifier": "AT-2",
         "evidence": evidence,
     }
     try:

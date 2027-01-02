@@ -43,6 +43,8 @@ return [
         'governance_description' => 'Catalog classification, sensitive tables, SQL review state, data asset completeness and data-quality status.',
         'detection' => 'Detection efficacy',
         'detection_description' => 'Tested behavioural detection, investigation context and verified response outcomes. Coverage is of tested behaviours only; a missing population is Unknown.',
+        'beyond_baseline' => 'Beyond baseline',
+        'beyond_baseline_description' => 'Outcomes currently fresh, automated, monitored and passing validation, with strength signals behind them. This is a highlight, not a certification.',
         'findings' => 'Open findings requiring attention',
         'findings_description' => 'Open findings ordered by due date; titles only, no raw evidence or DLP values.',
     ],
@@ -108,6 +110,20 @@ return [
         'assets_total' => 'Data assets',
         'assets_unowned' => 'Missing owner',
         'assets_unclassified' => 'Missing classification',
+    ],
+
+    'beyond_baseline' => [
+        'framework' => 'Framework: :framework',
+        'summary' => ':count of :outcomes outcomes highlighted (:percent%)',
+        'validated' => 'Passing validations',
+        'multi_source' => 'Multi-source',
+        'tested' => 'Proactively tested',
+        'top' => 'Highlighted outcomes',
+        'code' => 'Outcome',
+        'name' => 'Name',
+        'signals' => 'Signals',
+        'empty' => 'No outcomes are above the assurance baseline yet.',
+        'open' => 'Open beyond-baseline view',
     ],
 
     'findings' => [

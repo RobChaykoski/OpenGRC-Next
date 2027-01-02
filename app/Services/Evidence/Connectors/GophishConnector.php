@@ -27,8 +27,11 @@ use Throwable;
  * organisation's own target (ADR 0040, ADR 0050).
  *
  * A completed campaign is measured at its completion date, so re-collecting an
- * old campaign is a duplicate rather than a new record. A campaign still running
- * is measured at collection time so its counts keep moving.
+ * old campaign is a duplicate rather than a new record. By default only
+ * completed campaigns are collected so an in-flight campaign does not create an
+ * hourly snapshot; an operator can opt in to active campaigns with
+ * `include_active`, in which case they are measured at collection time so their
+ * counts keep moving.
  */
 class GophishConnector implements EvidenceConnector
 {
@@ -48,6 +51,8 @@ class GophishConnector implements EvidenceConnector
     protected int $maxCampaigns = self::DEFAULT_MAX_CAMPAIGNS;
 
     protected int $lookbackDays = self::DEFAULT_LOOKBACK_DAYS;
+
+    protected bool $includeActive = false;
 
     protected ?string $controlIdentifier = null;
 
@@ -87,7 +92,7 @@ class GophishConnector implements EvidenceConnector
         foreach ($campaigns as $campaign) {
             $campaignId = $this->int($campaign['id'] ?? null);
             $campaignRef = $campaignId > 0 ? (string) $campaignId : null;
-            $name = $this->string($campaign['name'] ?? null);
+            $name = $this->redact($this->string($campaign['name'] ?? null));
 
             if ($campaignRef === null) {
                 continue;
@@ -123,6 +128,8 @@ class GophishConnector implements EvidenceConnector
         );
 
         $this->lookbackDays = max(1, $this->int($configuration['lookback_days'] ?? null) ?: self::DEFAULT_LOOKBACK_DAYS);
+
+        $this->includeActive = filter_var($configuration['include_active'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
         $identifier = $configuration['control_identifier'] ?? null;
         $this->controlIdentifier = is_string($identifier) && trim($identifier) !== '' ? trim($identifier) : null;
@@ -181,6 +188,12 @@ class GophishConnector implements EvidenceConnector
                 continue;
             }
 
+            $status = strtolower(trim((string) ($campaign['status'] ?? '')));
+
+            if (! $this->includeActive && $status !== 'completed') {
+                continue;
+            }
+
             $launchedAt = $this->date($campaign['launch_date'] ?? null)
                 ?? $this->date($campaign['created_date'] ?? null);
 
@@ -212,7 +225,9 @@ class GophishConnector implements EvidenceConnector
         CarbonImmutable $capturedAt,
     ): NormalisedEvidence {
         $campaignId = $this->int($campaign['id'] ?? null);
-        $name = $this->string($campaign['name'] ?? null) ?? $this->string($summary['name'] ?? null);
+        $name = $this->redact(
+            $this->string($campaign['name'] ?? null) ?? $this->string($summary['name'] ?? null)
+        );
 
         $launchedAt = $this->date($campaign['launch_date'] ?? null);
         $completedAt = $this->date($campaign['completed_date'] ?? null);
@@ -297,7 +312,7 @@ class GophishConnector implements EvidenceConnector
                 'source' => 'gophish',
                 'campaign' => [
                     'id' => (int) $campaignRef,
-                    'name' => $name,
+                    'name' => $this->redact($name),
                 ],
                 'reason' => $reason,
                 'error' => $error,
@@ -344,10 +359,29 @@ class GophishConnector implements EvidenceConnector
     protected function namedObject(mixed $value): ?string
     {
         if (is_string($value)) {
-            return $value !== '' ? $value : null;
+            return $this->redact($value !== '' ? $value : null);
         }
 
-        return is_array($value) ? $this->string($value['name'] ?? null) : null;
+        return is_array($value) ? $this->redact($this->string($value['name'] ?? null)) : null;
+    }
+
+    /**
+     * Keep personal identifiers such as an email embedded in a campaign name
+     * out of the evidence payload. The immutable ledger is not a place for PII.
+     */
+    protected function redact(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $redacted = preg_replace(
+            '/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i',
+            '[redacted-email]',
+            $value,
+        );
+
+        return is_string($redacted) ? $redacted : $value;
     }
 
     /**

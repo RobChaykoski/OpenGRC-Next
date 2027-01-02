@@ -22,14 +22,40 @@ plus `.openbao-token`) and reads `GOPHISH_KEY` from the protected Reporting env
 file only in memory. It posts to OpenGRC as `security-testing` under
 `AppSec: artex` with `external_id=artex-gophish-posture`.
 
-Checks: public console SSO redirect and TLS, security headers, internal proxy
-SSO redirect, unauthenticated API rejection, authenticated aggregate campaign
-count, `POST`/`PUT`/`DELETE` returning `405` from the GoPhish proxy, and the
-GoPhish 0.12.1 state-changing campaign-complete GET returning `405`.
+Checks (8): public console SSO redirect and TLS, security headers, internal
+proxy SSO redirect, unauthenticated API rejection, authenticated aggregate
+campaign count, `POST`/`PUT`/`DELETE` returning `405` from the GoPhish proxy,
+the GoPhish 0.12.1 state-changing campaign-complete GET returning `405`, and
+the non-admin operator key being refused (`403`) on the admin-only users
+endpoint. Evidence is linked to the `gophish` asset and `AT-2` control.
 
 The evidence contains only check results, HTTP status codes, a campaign count
 and a timestamp. No API key, cookie, token, target row, timeline event, template
 HTML, landing-page HTML or SMTP profile is read into the snapshot.
+
+It runs weekly on `opengrc-prod` (Sunday 05:20 UTC) via crontab, appending its
+metadata-only JSON to mode-600 `~/artex-opengrc/gophish_verify.log`. Crontab
+backup before adding the job: `~/crontab.bak-before-gophish-verify-20270102`.
+
+## Bounded ARTEX task template
+
+For a deeper, operator-approved review using the `gophish-awareness-safety`
+skill, create a bounded task through the existing verifier tooling (no evidence
+ingestion; the deterministic verifier owns OpenGRC evidence):
+
+```bash
+cd /home/rchaykoski/artex-opengrc
+python3 artex_verify.py \
+  --target-name gophish \
+  --target-url https://gophish.swocts.com \
+  --external-id artex-gophish-review \
+  --no-ingest \
+  --goal "Use the gophish-awareness-safety skill for an authorized read-only review of the GoPhish console and API at https://gophish.swocts.com: verify Authentik SSO, TLS and headers, API auth and GET-only guards; never send campaigns, read target rows/timelines, fetch template or landing HTML, or print secrets."
+```
+
+The verifier seeds an immediate intent, approves the target scope for that task
+only (`POST /api/tasks/{id}/scope`), and waits for a terminal status; do not add
+the target globally to the ARTEX egress allowlist.
 
 ## SSO and API paths
 

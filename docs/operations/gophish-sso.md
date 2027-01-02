@@ -10,7 +10,7 @@ is additionally fronted by Nginx Proxy Manager (NPM) for TLS at
 
 | Host | Admin URL | Landing pages | Authentik | Allowed group |
 |---|---|---|---|---|
-| `ocr-prod` (172.16.16.41) | `https://gophish.swocts.com` (NPM → `172.16.16.41:3333`) | `http://172.16.16.41:8080` | `https://auth.swocts.com` (172.16.16.41:9000) | `swocts-platform-admins` |
+| `ocr-prod` (172.16.16.41) | `https://gophish.swocts.com` (NPM → `172.16.16.41:3333`) | `http://172.16.16.41:8080` | `https://auth.swocts.com` (172.16.16.41:9000) | `swocts-awareness-operators` |
 | `ocr-dev` (172.16.16.44) | `http://172.16.16.44:3334` | `http://172.16.16.44:8081` | `http://172.16.16.44:9000` (ecosystem-test) | `gophish-operators` (contains `akadmin` and `instructor01`) |
 
 The old production address `http://172.16.16.41:3333` now redirects browser
@@ -21,9 +21,12 @@ public hostname.
 Both the forward-auth proxy provider and the Authentik application are named
 `Gophish` (`slug=gophish`, `forward_single` mode). The provider is attached to
 the embedded outpost, and the application has a group policy binding so only
-the listed group can complete authorization. On `ocr-prod`, the break-glass
-`akadmin` account was added to `swocts-platform-admins` so it is not locked out
-by the group binding.
+the listed group can complete authorization. On 2 January 2027 the binding was
+narrowed from `swocts-platform-admins` to the dedicated
+`swocts-awareness-operators` group (contains `swocts` and break-glass
+`akadmin`); Authentik backup before the change:
+`~/authentik/scheduled/authentik-db-20270102-015516.sql.gz`. ARTEX uses its
+own Authentik proxy provider 26 with the LAN/ZTNA policy binding.
 
 ## Compose shape
 
@@ -103,10 +106,15 @@ another machine.
   `~/gophish/admin-password.txt` (mode 600). On 28 December 2026 the admin
   password file was verified against the stored bcrypt hash for the `admin`
   user; the Authentik user `swocts` (`rob@swocts.com`) is a member of the
-  allowed `swocts-platform-admins` group. Sign in to
+  allowed `swocts-awareness-operators` group. Sign in to
   `https://gophish.swocts.com` with Authentik, then use the local Gophish
   `admin` credentials from that file. The operator password is in
   `~/gophish/awareness-operator-password.txt` (mode 600).
+- Campaign 4 was renamed on 2 January 2027 to remove an email address from the
+  campaign name; the DreamHost SMTP profile (`id=3`) now has
+  `ignore_cert_errors=0` after verifying `smtp.dreamhost.com:587` presents a
+  valid Sectigo chain (`Verify return code: 0 (ok)`). The internal SMTP sink
+  (`id=1`) remains a local test target.
 - The ocr-dev admin password and API key were rotated on 2026-12-27; the new
   password is in `~/gophish/admin-password.txt` on `ocr-dev`.
 
@@ -126,8 +134,10 @@ another machine.
   key, and `405` for `POST`/`PUT`/`DELETE` and for
   `GET /api/campaigns/{id}/complete`; `opengrc:evidence:collect --source=2
   --dry-run` reads 2 campaigns normally and Reporting collects 2.
-- `gophish_verify.py` reports 7/7 checks passed and records metadata-only
-  `security-testing` evidence in OpenGRC (latest evidence 3601).
+- `gophish_verify.py` reports 8/8 checks passed and records metadata-only
+  `security-testing` evidence in OpenGRC linked to asset `gophish` and control
+  `AT-2` (latest evidence **3604**); the `gophish-posture` rule is Effective.
+  Weekly crontab on `opengrc-prod` (Sunday 05:20 UTC) runs the verifier.
 - `docker compose ps` shows no host `3333`/`3334` mapping on the `gophish`
   container itself.
 
