@@ -1,0 +1,25 @@
+Agent Index: AI Agents for Compliance, Security & Risk + Verified Audit Firms
+
+Source: https://huggingface.co/datasets/theagentindex/agent-index-grc-ai-agents-and-auditors
+Canonical data hub: https://theagentindex.io/data/
+Maintainer: Agent Index by Heritage Services
+Retrieved: 2027-01-02
+Pinned snapshot metadata: agents 0.1.24, auditors 0.1.26 (generated 2026-10-23)
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0); see LICENSE.txt
+Citation: "Agent Index by Heritage Services (https://theagentindex.io). Dataset version 0.1.24/0.1.26."
+
+The agents.json, auditors.json, README.md and LICENSE.txt files in this
+directory are kept unmodified from the pinned snapshot. The NOTICE file and
+OpenGRC's reference-dataset command are local additions; no dataset record has
+been loaded into OpenGRC production tables.
+
+Boundary and privacy notes:
+- This is a reference dataset for research and vendor discovery, not a
+  framework, control library, endorsement, ranking, vendor assessment or
+  compliance evidence.
+- Records are public firm-level business information and should be checked
+  against the cited primary sources and each record's last_checked date before
+  use. Do not add personal data, private contacts or assessment conclusions to
+  the reference files.
+- Attribution must accompany redistribution or derivative use of the dataset;
+  review the upstream CC BY 4.0 terms before republishing.

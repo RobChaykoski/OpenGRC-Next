@@ -110,6 +110,7 @@ architecture, integrations, and the decisions behind them.
 | [integrations/opnsense-reporting.md](integrations/opnsense-reporting.md) | OPNsense reporting service boundary, export formats and report request/manifest contract |
 | [integrations/ransomware-posture.md](integrations/ransomware-posture.md) | Metadata-only ransomware posture evidence contract and Wazuh/OPNsense pilot boundary |
 | [integrations/behaviour-detection-validation.md](integrations/behaviour-detection-validation.md) | Controlled behavioural detection validation evidence contract (detection, investigation and response efficacy) |
+| [integrations/reference-datasets.md](integrations/reference-datasets.md) | Pinned read-only external reference datasets (Agent Index): provenance, licence, search command, boundaries |
 
 ## GRC practice
 
