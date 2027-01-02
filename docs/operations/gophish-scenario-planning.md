@@ -180,7 +180,8 @@ Domain role table to fill in:
 | Domain | Owner/purpose | Role (landing / sending / both) | External DNS | Internal DNS | NPM host / cert expiry | SMTP profile | Approval ref |
 |---|---|---|---|---|---|---|---|
 | `gophish.swocts.com` (existing) | awareness console + landing | admin console + landing | A to public endpoint (unproxied) | A to `172.16.16.11` | host 67 / Let's Encrypt | 3 external / 1 sink | existing |
-| _new domain_ | | landing only? | | | | | |
+| `sim.secure-vault.me` | landing only | landing | A to `70.24.111.92` (DreamHost) | A to `172.16.16.11` | host 86 / cert 124, Let's Encrypt to 2 Apr 2027 | — | 2 Jan 2027 setup |
+| `sim.bankingai.cloud` | landing only | landing | A to `70.24.111.92` (DreamHost) | A to `172.16.16.11` (zone `sim.bankingai.cloud`) | host 87 / cert 125, Let's Encrypt to 2 Apr 2027 | — | 2 Jan 2027 setup |
 
 ### Candidate domains checked 2 January 2027
 
@@ -228,6 +229,43 @@ or TXT records (no SPF/DKIM/DMARC) at the time of the check.
 - Both names are finance/AI themed; confirm the scenario theme and brand use in
   the approval record and do not impersonate a third-party brand.
 
+### Configured landing subdomains (applied 2 January 2027)
+
+Both dedicated landing subdomains are live and verified; root/`www` sites were
+not changed and no GoPhish campaign was launched or sent.
+
+| Item | `sim.secure-vault.me` | `sim.bankingai.cloud` |
+|---|---|---|
+| External DNS (DreamHost) | A `70.24.111.92` | A `70.24.111.92` |
+| Internal DNS (TechDNS1/2) | `sim` A `172.16.16.11` in `secure-vault.me` | zone `sim.bankingai.cloud`, apex A `172.16.16.11` |
+| NPM proxy host | **86** → `http://172.16.16.41:8080` | **87** → `http://172.16.16.41:8080` |
+| NPM certificate | **124** (Let's Encrypt, expires 2 Apr 2027) | **125** (Let's Encrypt, expires 2 Apr 2027) |
+| TLS / redirect | SSL forced, HTTP/2; HTTP 301 → HTTPS | SSL forced, HTTP/2; HTTP 301 → HTTPS |
+| Landing URL to use | `https://sim.secure-vault.me/landing` | `https://sim.bankingai.cloud/landing` |
+| `check_domain.py` | READY (GoPhish 404 signature PASS) | READY (GoPhish 404 signature PASS) |
+| Preflight (all 5 pairs, profile 3) | 3–7 ready, no blockers | 3–7 ready, no blockers |
+
+- **HAProxy SNI allowlist:** added both hosts to `is_public_npm` in
+  `/root/ztna-sni/haproxy.cfg` on CT 111; validated with `haproxy -c`, reloaded
+  via HUP. Backup:
+  `/root/ztna-sni/haproxy.cfg.bak-before-sim-domains-20270102`. Public HTTPS
+  SNI validation logs confirm both names reach `npm_internal`.
+- **Internal DNS:** added on both TechDNS1 (`172.16.16.36`, OpenBao
+  `technitium-admin`) and TechDNS2 (`172.16.16.46`); backup
+  `/etc/dns/zones/secure-vault.me.zone.bak-before-sim-domains-20270102` in each
+  container. `www.bankingai.cloud`/`bankingai.cloud` still resolve the public
+  DreamHost site because the new internal zone is scoped to
+  `sim.bankingai.cloud`.
+- **Backups / rollback:** NPM hosts+certs before the change:
+  `/root/npm-hosts-before-sim-domains-20270102.json` on `pve3`. To roll back,
+  disable/delete NPM hosts 86/87 and certs 124/125 through the NPM API, restore
+  the HAProxy backup and reload, and remove the internal DNS records/zone.
+- **Landing-only boundary:** these domains are for landing pages only. Do not
+  point them at the admin console `:3333`; keep the admin console on
+  `https://gophish.swocts.com` behind Authentik. No SPF/DKIM/DMARC or SMTP
+  profile is configured for them, so do not send from them until separately
+  approved and configured.
+
 ## Operating sequence after approval
 
 1. Run preflight for the chosen pair/profile; keep the JSON output with the
@@ -249,6 +287,8 @@ or TXT records (no SPF/DKIM/DMARC) at the time of the check.
   or C before claiming AT-2 assurance.
 - Consented human cohort and reporting mechanism, or an approved programme
   decision that synthetic rehearsals do not count as human-report assurance.
-- New domains are not yet configured in NPM/DNS/GoPhish; fill the domain table
-  and run `check_domain.py` after DNS/TLS setup.
+- New landing subdomains `sim.secure-vault.me` and `sim.bankingai.cloud` are
+  configured and verified (NPM hosts 86/87, certs 124/125); no campaign uses
+  them yet. SPF/DKIM/DMARC and SMTP profiles for those domains are not set up
+  (landing-only).
 - `ocr-dev` console remains HTTP (management only), not production.

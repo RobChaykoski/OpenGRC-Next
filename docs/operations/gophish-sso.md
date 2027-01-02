@@ -10,7 +10,7 @@ is additionally fronted by Nginx Proxy Manager (NPM) for TLS at
 
 | Host | Admin URL | Landing pages | Authentik | Allowed group |
 |---|---|---|---|---|
-| `ocr-prod` (172.16.16.41) | `https://gophish.swocts.com` (NPM → `172.16.16.41:3333`) | `http://172.16.16.41:8080` | `https://auth.swocts.com` (172.16.16.41:9000) | `swocts-awareness-operators` |
+| `ocr-prod` (172.16.16.41) | `https://gophish.swocts.com` (NPM → `172.16.16.41:3333`) | `http://172.16.16.41:8080`; also `https://sim.secure-vault.me/landing` and `https://sim.bankingai.cloud/landing` (NPM hosts 86/87 → `:8080`) | `https://auth.swocts.com` (172.16.16.41:9000) | `swocts-awareness-operators` |
 | `ocr-dev` (172.16.16.44) | `http://172.16.16.44:3334` | `http://172.16.16.44:8081` | `http://172.16.16.44:9000` (ecosystem-test) | `gophish-operators` (contains `akadmin` and `instructor01`) |
 
 The old production address `http://172.16.16.41:3333` now redirects browser
