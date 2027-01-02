@@ -55,6 +55,11 @@ The proxy config is `~/gophish/proxy/nginx.conf` on each host. It:
 - allows `/api/` to bypass the interactive Authentik login only from the
   OpenGRC host (`172.16.16.88`), the local lab-status monitor
   (`172.16.16.96`) and localhost, while Gophish still enforces its API key.
+- since 2 January 2027 returns `405` for `/api/` methods other than
+  `GET`/`HEAD`, and adds HSTS, `X-Frame-Options: SAMEORIGIN`,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy` and
+  `Content-Security-Policy: frame-ancestors 'self'` to browser responses
+  (backup `~/gophish/proxy/nginx.conf.bak-before-security-headers-20270102`).
 
 Production TLS is terminated by Nginx Proxy Manager on `172.16.16.11`:
 

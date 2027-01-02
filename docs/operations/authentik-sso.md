@@ -22,6 +22,7 @@ outpost, or a machine/API path that intentionally stays outside browser SSO.
 | `opnsense.swocts.com` | OPNsense | proxy provider 17 | done |
 | `wazuh.swocts.com`, `wazuh-ui.swocts.com` | Wazuh UI | proxy providers 18, 15 | done |
 | `gophish.swocts.com` | Gophish | proxy provider 7 (forward-auth nginx) | done |
+| `artex.swocts.com` | ARTEX | Authentik forward-auth proxy at NPM (verified 2 Jan 2027) | done |
 | `nextcloud.swocts.com` | Nextcloud | OAuth2/OIDC provider 22 + `user_oidc` 8.13.0 | done 29 Dec |
 | `immich.swocts.com` | Immich 2.5.5 | OAuth2/OIDC provider 21 + Immich system config | done 29 Dec |
 | `authentik.swocts.com`, `auth.swocts.com` | Authentik itself | IdP | n/a |

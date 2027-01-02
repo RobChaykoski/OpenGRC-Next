@@ -71,6 +71,12 @@ class FrameworkMatrix extends Page implements HasTable
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('beyond')
+                ->label(__('beyond_baseline.navigation'))
+                ->icon('heroicon-o-sparkles')
+                ->color('primary')
+                ->url(fn (): string => BeyondBaseline::getUrl(['framework' => $this->framework])),
+
             Action::make('architecture')
                 ->label(__('security_architecture.navigation'))
                 ->icon('heroicon-o-building-office-2')

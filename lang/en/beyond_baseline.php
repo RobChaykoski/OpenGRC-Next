@@ -1,0 +1,70 @@
+<?php
+
+return [
+    'navigation' => 'Beyond baseline',
+    'title' => 'Beyond baseline',
+    'eyebrow' => 'Assurance highlights',
+    'intro' => 'A concise view of outcomes that are more than paper controls: current, automatically measured, monitored and passing validation. Use it to show where the programme exceeds the minimum assurance baseline without turning it into a compliance claim.',
+    'framework' => [
+        'label' => 'Framework',
+        'help' => 'Choose a framework to see which of its outcomes are supported beyond the minimum assurance baseline. The cards are derived from linked controls, evidence and enabled validation rules; they are not a certification or an audit opinion.',
+    ],
+    'actions' => [
+        'matrix' => 'Open assurance matrix',
+        'architecture' => 'Open security architecture',
+    ],
+    'stats' => [
+        'beyond' => 'Beyond baseline',
+        'beyond_detail' => ':percent% of outcomes in this framework',
+        'validated' => 'Passing validations',
+        'validated_detail' => 'Latest current validation is Effective',
+        'automated' => 'Automated evidence',
+        'automated_detail' => 'Machine-collected or validation-backed',
+        'monitored' => 'Enabled monitors',
+        'monitored_detail' => 'At least one enabled validation rule',
+        'tested' => 'Proactive testing',
+        'tested_detail' => 'Includes active test or assurance evidence',
+    ],
+    'legend' => [
+        'heading' => 'What makes an outcome stand out',
+        'description' => 'An outcome is highlighted as beyond baseline only when it is fresh, automated, monitored and passing validation. The additional signals explain the strength behind it.',
+    ],
+    'signals' => [
+        'validated' => 'Validated',
+        'validated_help' => 'The latest current validation result is Effective.',
+        'automated' => 'Automated',
+        'automated_help' => 'Supported by machine-collected evidence or a validation result, not documentation alone.',
+        'monitored' => 'Monitored',
+        'monitored_help' => 'A linked control has at least one enabled validation rule.',
+        'multi_source' => 'Multi-source',
+        'multi_source_help' => 'Supported by evidence from at least two independent sources.',
+        'multi_framework' => 'Cross-framework',
+        'multi_framework_help' => 'One outcome contributes to at least three frameworks in the catalogue.',
+        'tested' => 'Proactively tested',
+        'tested_help' => 'Includes evidence from active testing or assurance activities such as tests, simulations, patch verification or backup verification.',
+    ],
+    'entries' => [
+        'controls' => 'Controls',
+        'evidence' => 'Evidence',
+        'sources' => 'Sources',
+        'types' => 'Types',
+        'frameworks' => 'Covers :count framework(s)',
+        'latest' => 'Latest evidence :date',
+        'open' => 'Open outcome',
+    ],
+    'priority' => [
+        'high' => 'High',
+        'medium' => 'Medium',
+        'low' => 'Low',
+    ],
+    'empty' => [
+        'heading' => 'No outcomes for this framework',
+        'description' => 'Import the framework or extend config/framework_scoping.php, then run opengrc:catalog:sync.',
+        'action' => 'Open assurance matrix',
+    ],
+    'no_entries' => [
+        'heading' => 'Nothing above baseline yet',
+        'description' => 'No outcome in this framework is currently fresh, automated, monitored and passing validation. Open the assurance matrix to see what is missing.',
+    ],
+    'disclaimer' => 'This highlight is derived from OpenGRC evidence and validation state only. It is not a certification, an audit opinion or a guarantee of control effectiveness; open the outcome to inspect the underlying evidence and validation results.',
+];

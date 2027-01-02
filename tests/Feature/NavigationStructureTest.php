@@ -77,6 +77,7 @@ class NavigationStructureTest extends TestCase
         $this->assertSame([
             'Evidence',
             'Detection efficacy',
+            'Beyond baseline',
             'Checklists',
             'Exercises',
             'Assurance reports',

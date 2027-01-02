@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Filament\Pages\AccessGovernance;
 use App\Filament\Pages\ApiConversations;
+use App\Filament\Pages\BeyondBaseline;
 use App\Filament\Pages\CrosswalkReport;
 use App\Filament\Pages\DataGovernanceReport;
 use App\Filament\Pages\DataMap;
@@ -66,6 +67,7 @@ class InterfaceConsistencyTest extends TestCase
             OrganizationScope::class => __('scoping.intro.title'),
             SecurityArchitecture::class => __('security_architecture.title'),
             FrameworkMatrix::class => __('assurance.page.title'),
+            BeyondBaseline::class => __('beyond_baseline.title'),
             DataMap::class => __('data_map.title'),
             SqlCompliance::class => __('sql_compliance.title'),
             DataGovernanceReport::class => __('data_governance_report.title'),

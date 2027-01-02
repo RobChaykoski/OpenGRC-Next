@@ -28,6 +28,9 @@ class TrustedHostTest extends TestCase
 
         $this->assertNotContains('127.0.0.1', $hosts);
         $this->assertNotContains('localhost', $hosts);
-        $this->assertSame(['^(.+\.)?grc\.example\.com$'], $hosts);
+        $this->assertSame([
+            '^(.+\.)?grc\.example\.com$',
+            '^opengrc\.ztna\.swocts\.com$',
+        ], $hosts);
     }
 }
