@@ -24,7 +24,8 @@ file only in memory. It posts to OpenGRC as `security-testing` under
 
 Checks: public console SSO redirect and TLS, security headers, internal proxy
 SSO redirect, unauthenticated API rejection, authenticated aggregate campaign
-count, and `POST`/`PUT`/`DELETE` returning `405` from the GoPhish proxy.
+count, `POST`/`PUT`/`DELETE` returning `405` from the GoPhish proxy, and the
+GoPhish 0.12.1 state-changing campaign-complete GET returning `405`.
 
 The evidence contains only check results, HTTP status codes, a campaign count
 and a timestamp. No API key, cookie, token, target row, timeline event, template

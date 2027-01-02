@@ -50,6 +50,7 @@ later changed snapshot supersedes the previous one.
 | `api_unauthenticated_rejected` | `GET /api/campaigns/` without a key returns `401` and no campaign JSON |
 | `api_campaign_list` | Authenticated `GET /api/campaigns/` returns `200`; only the count is stored |
 | `api_methods_read_only` | With the operator key, `POST`/`PUT`/`DELETE /api/campaigns/` all return `405` |
+| `api_state_changing_get_blocked` | GoPhish 0.12.1's state-changing `GET /api/campaigns/{id}/complete` returns `405` from the proxy (probed with a non-existent id) |
 
 Skipped checks are recorded explicitly. If the key is unavailable the method
 guard is `skipped`, not silently passed.
@@ -99,6 +100,7 @@ See `docs/operations/authentik-sso.md`, `docs/operations/gophish-sso.md` and
 - The skill and verifier are read-only. Any operator testing beyond these
   checks needs an explicit approved window and must still avoid target rows,
   campaign sends and credential capture.
-- The GoPhish admin API key remains privileged until ownership moves to a
-  dedicated non-admin operator account; keep the proxy allowlist and GET/HEAD
-  guard in front of `/api/` and rotate on change windows.
+- Since 2 January 2027 OpenGRC/Reporting use the dedicated non-admin
+  `awareness-operator` account's API key; the old reader account was deleted
+  and the admin API key was rotated out of connectors. Keep the proxy
+  allowlist, GET/HEAD guard and state-changing-GET block in front of `/api/`.

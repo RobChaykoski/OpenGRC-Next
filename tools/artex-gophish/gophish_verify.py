@@ -134,6 +134,7 @@ def run_checks(public_url: str, internal_url: str, gophish_key: str, timeout: fl
     # 4. Authenticated read-only checks. The key is never logged or included in evidence.
     if not gophish_key:
         check(checks, "api_methods_read_only", "skipped", "No GoPhish API key provided; write-method guard not probed")
+        check(checks, "api_state_changing_get_blocked", "skipped", "No GoPhish API key provided")
         check(checks, "api_campaign_list", "skipped", "No GoPhish API key provided")
     else:
         headers = {"Authorization": gophish_key}
@@ -177,6 +178,24 @@ def run_checks(public_url: str, internal_url: str, gophish_key: str, timeout: fl
         check(checks, "api_methods_read_only", "passed" if blocked else "failed",
               "Proxy rejects API writes with 405" if blocked else "Proxy did not reject every API write method",
               writeStatus=write_status)
+
+        # GoPhish 0.12.1 completes a campaign through a state-changing GET.
+        # Probe a non-existent id so an unguarded proxy cannot mutate a real campaign.
+        try:
+            status, _, _ = request_raw(
+                "GET",
+                internal_url + "/api/campaigns/999999/complete",
+                headers=headers,
+                timeout=timeout,
+            )
+            get_blocked = status == 405
+        except Exception as exc:  # noqa: BLE001
+            status = -1
+            get_blocked = False
+            summary.setdefault("probeErrors", []).append(f"GET_COMPLETE:{type(exc).__name__}")
+        check(checks, "api_state_changing_get_blocked", "passed" if get_blocked else "failed",
+              "Proxy rejects the state-changing campaign-complete GET" if get_blocked else "Proxy allowed the state-changing campaign-complete GET",
+              httpStatus=status)
 
     failed = sum(1 for item in checks if item["status"] == "failed")
     passed = sum(1 for item in checks if item["status"] == "passed")

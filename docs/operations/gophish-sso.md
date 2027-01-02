@@ -80,27 +80,33 @@ another machine.
 
 ## Connector isolation and credentials
 
-- OpenGRC source 2 (`GoPhish (production)`) resolves
-  `openbao://secret/opengrc/gophish-api`. On 2 January 2027 that secret holds
-  the GoPhish admin key because GoPhish 0.12.1 only lets an admin-role key
-  see campaigns created by `admin`; the non-admin `opengrc-reader` key saw an
-  empty campaign list. Reporting now uses the same key so its gap analysis
-  matches OpenGRC. Compensating controls: the proxy `/api/` location allows
-  only `172.16.16.88`/`172.16.16.96`/loopback/local Docker gateway, requires
-  the API key, and since 2 Jan 2027 allows only `GET`/`HEAD` (other methods
-  return `405`); backup
-  `~/gophish/proxy/nginx.conf.bak-before-api-get-only-20270102`. Recommended
-  follow-up is a dedicated non-admin operator account owning all awareness
-  objects; see `docs/integrations/gophish-awareness.md` section 2a.
-- The primary Gophish admin password and admin API key were rotated on
-  2026-12-27; the new admin password is in `~/gophish/admin-password.txt`
-  (mode 600) on `ocr-prod`. The reader password is in
-  `~/gophish/reader-password.txt` (mode 600). On 28 December 2026 the admin
+- Since 2 January 2027 OpenGRC source 2 (`GoPhish (production)`) and Reporting
+  use the API key of the dedicated non-admin operator account
+  `awareness-operator` (role `User`, id 3). That account owns all 2 campaigns,
+  3 groups, 7 pages, 7 templates, 2 SMTP profiles and 2 results, so a
+  non-admin key now sees every awareness object. The key is in OpenBao
+  `openbao://secret/opengrc/gophish-api` and Reporting `.env` `GOPHISH_KEY`
+  (backup `.env.bak-before-operator-key-20270102`). The old `opengrc-reader`
+  account was deleted (old key 401). The migration is reproducible with
+  `tools/gophish/migrate_operator.py` and backup
+  `~/gophish/data/gophish.db.bak-before-operator-migration-20270102`; see
+  `docs/integrations/gophish-awareness.md` section 2a.
+- Compensating controls: the proxy `/api/` location allows only
+  `172.16.16.88`/`172.16.16.96`/loopback/local Docker gateway, requires the
+  API key, allows only `GET`/`HEAD` (`POST`/`PUT`/`DELETE` return `405`), and
+  blocks GoPhish 0.12.1's state-changing `GET /api/campaigns/{id}/complete`
+  with `405` (backups `~/gophish/proxy/nginx.conf.bak-before-api-get-only-20270102`
+  and `...bak-before-block-complete-get-20270102`).
+- The `admin` account remains break-glass. Its API key was rotated on
+  2 January 2027 and stored mode-600 at `~/gophish/admin-api-key.txt` on
+  `ocr-prod`; connectors and Reporting do not use it. The admin password is in
+  `~/gophish/admin-password.txt` (mode 600). On 28 December 2026 the admin
   password file was verified against the stored bcrypt hash for the `admin`
   user; the Authentik user `swocts` (`rob@swocts.com`) is a member of the
   allowed `swocts-platform-admins` group. Sign in to
   `https://gophish.swocts.com` with Authentik, then use the local Gophish
-  `admin` credentials from that file.
+  `admin` credentials from that file. The operator password is in
+  `~/gophish/awareness-operator-password.txt` (mode 600).
 - The ocr-dev admin password and API key were rotated on 2026-12-27; the new
   password is in `~/gophish/admin-password.txt` on `ocr-dev`.
 
@@ -115,9 +121,13 @@ another machine.
   HTTPS.
 - An Authentik user in the allowed group completes login and lands on
   `Gophish - Login`; a user outside the group gets `Permission denied - …`.
-- From the OpenGRC host, `/api/campaigns/` reaches Gophish directly on
-  `172.16.16.41:3333` and returns `401` without the API key;
-  `opengrc:evidence:collect --source=2 --dry-run` reads the source normally.
+- From the OpenGRC host, `/api/campaigns/` reaches Gophish on
+  `172.16.16.41:3333`, returns `401` without a key, `200` with the operator
+  key, and `405` for `POST`/`PUT`/`DELETE` and for
+  `GET /api/campaigns/{id}/complete`; `opengrc:evidence:collect --source=2
+  --dry-run` reads 2 campaigns normally and Reporting collects 2.
+- `gophish_verify.py` reports 7/7 checks passed and records metadata-only
+  `security-testing` evidence in OpenGRC (latest evidence 3601).
 - `docker compose ps` shows no host `3333`/`3334` mapping on the `gophish`
   container itself.
 

@@ -145,26 +145,39 @@ has the admin role. Creating templates, pages, groups, SMTP profiles and
 campaigns as `admin` means a non-admin `opengrc-reader` key sees an **empty**
 `/api/campaigns/` list even when campaigns exist.
 
-Current production state and compensating controls:
+Current production state (least-privilege migration applied 2 January 2027):
 
+- A dedicated non-admin GoPhish operator account `awareness-operator` (role
+  `User`, id 3) owns all awareness objects: 2 campaigns, 3 groups, 7 pages,
+  7 templates, 2 SMTP profiles and 2 results. Its password is in
+  `~/gophish/awareness-operator-password.txt` (mode 600) on `ocr-prod`.
 - OpenGRC source 2 resolves `openbao://secret/opengrc/gophish-api`; that secret
-  currently holds the GoPhish admin key so it can see all awareness objects.
-  Reporting uses the same key (aligned on 2 January 2027 after it had been left
-  on the non-admin reader key and reported `GAP-OPS-002` "no campaigns"
-  incorrectly).
+  now holds the operator API key (rotated 2 January 2027). Reporting uses the
+  same operator key in `.env` `GOPHISH_KEY` (backup
+  `.env.bak-before-operator-key-20270102`, mode 600). Both readers verify
+  2 campaigns; an OpenGRC dry-run collects 2.
+- The old non-admin `opengrc-reader` account was deleted (its old key returns
+  `401`) and `reader-password.txt` removed. The `admin` account remains for
+  break-glass UI access; its API key was rotated on 2 January 2027 and stored
+  mode-600 at `~/gophish/admin-api-key.txt` on `ocr-prod`; it is not used by
+  connectors or Reporting.
 - The GoPhish Nginx proxy restricts `/api/` to source hosts `172.16.16.88`
   (OpenGRC/Reporting), `172.16.16.96` (lab-status), loopback and the local
-  Docker gateway, requires the GoPhish API key, and since 2 January 2027
-  allows only `GET`/`HEAD` through `/api/` (other methods return `405`).
-  Direct GoPhish admin API port `3333` is not published; only the proxy is.
-- **Recommended follow-up (least privilege):** create a dedicated non-admin
-  GoPhish operator account (role `User`) that owns all awareness templates,
-  pages, groups, SMTP profiles and campaigns, use that account for simulation
-  operations and its API key for OpenGRC/Reporting, and keep `admin` out of
-  connectors. Until that migration is done, treat the admin API key as
-  privileged: keep it only in OpenBao/mode-600 env, rotate on owner/change
-  windows, never expose `/api/` beyond the allowlist and keep the GET-only
-  guard in front of `/api/`.
+  Docker gateway, requires the GoPhish API key, allows only `GET`/`HEAD`
+  (other methods return `405`), and explicitly blocks GoPhish 0.12.1's
+  state-changing `GET /api/campaigns/{id}/complete` with `405`. Direct GoPhish
+  admin API port `3333` is not published; only the proxy is. Backups:
+  `~/gophish/proxy/nginx.conf.bak-before-api-get-only-20270102`,
+  `...bak-before-block-complete-get-20270102` and
+  `...bak-before-security-headers-20270102`.
+- Migration tooling is in `tools/gophish/migrate_operator.py` (source) and
+  `/home/rchaykoski/gophish/migrate-operator-20270102.py` (`ocr-prod`), with
+  the verified SQLite backup
+  `~/gophish/data/gophish.db.bak-before-operator-migration-20270102`.
+- **Remaining BRC/awareness work:** agree rule 47 sample-size/rate thresholds,
+  add `verdict=passed` to rule 48 and align source 30, and run an approved
+  completed synthetic-cohort campaign (campaign 4 was completed on 2 January
+  2027; both campaigns are now Completed but the sample is still test-sized).
 
 ## 2b. Campaign lifecycle and measurement hygiene
 
