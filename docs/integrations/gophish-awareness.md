@@ -195,8 +195,24 @@ Current production state (least-privilege migration applied 2 January 2027):
   passing 8-check `artex.gophish-posture/v1` snapshot; latest evidence **3604**
   linked to asset **60** (`gophish`) is Effective. The sample-size/rate values
   are provisional defaults pending BRC ratification or a new rule version.
+- **Historical evidence retention decision (2 January 2027):** do not retire
+  `gophish:campaign:4`. Retirement is per source + external_id and would exclude
+  the completed campaign from AT-2 validation without removing bytes from the
+  append-only ledger; the four pre-redaction records (3469, 3524, 3565, 3602)
+  are therefore retained unchanged under evidence immutability, with access
+  restricted to internal GRC. Future ingestion is redacted. Revisit only if a
+  formal retention decision or legal requirement calls for ledger archive;
+  never edit immutable records directly.
+- **Campaign preflight (2 January 2027):** `tools/gophish/campaign_preflight.py`
+  on `ocr-prod` (`~/gophish/campaign-preflight-20270102.py`) checks cohort size,
+  template/page/SMTP/capture flags and landing URL without reading target rows.
+  Current blockers for the next completed campaign: synthetic cohort has
+  **6 targets** (AT-2 rule requires >=10), and the campaign landing URL is
+  **HTTP internal** (`http://172.16.16.41:8080`) while the selected SMTP profile
+  is external DreamHost; use an HTTPS landing hostname or the internal sink for
+  a safe lab test, and record BRC/consent approval separately.
 - **Remaining BRC/awareness work:** ratify or revise the sample/rate
-  thresholds, and run an approved completed synthetic-cohort campaign
+  thresholds, and run an approved completed campaign with an approved cohort
   (campaign 4 is completed; both campaigns are Completed but the sample of 2
   recipients is below the 10-recipient threshold and the rule correctly shows
   Failed with findings).

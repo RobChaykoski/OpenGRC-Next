@@ -5,6 +5,20 @@ the GoPhish `admin` account to a dedicated non-admin `awareness-operator`
 (role `user`) that owns all awareness templates, pages, groups, SMTP profiles,
 campaigns and results.
 
+`campaign_preflight.py` is a read-only preflight for the next completed GoPhish
+awareness campaign. Run it on `ocr-prod`:
+
+```bash
+python3 /home/rchaykoski/gophish/campaign-preflight-20270102.py
+```
+
+It checks the selected cohort size (>=10), template/page/SMTP existence,
+credential capture flags (must be 0), external SMTP certificate strictness and
+HTTP/HTTPS landing URL, without reading target rows or sending email. It exits
+non-zero while blockers remain. A campaign also needs explicit operator/BRC
+approval and consent for the cohort before launch; GoPhish campaigns do not
+store that approval metadata.
+
 ## Safety
 
 - Default mode is a read-only dry run.
