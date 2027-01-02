@@ -1,0 +1,70 @@
+<?php
+
+return [
+    'navigation' => 'Au-delà de la base',
+    'title' => 'Au-delà de la base',
+    'eyebrow' => 'Points forts de l’assurance',
+    'intro' => 'Une vue concise des résultats qui vont au-delà des contrôles sur papier : actuels, mesurés automatiquement, surveillés et validés avec succès. Utilisez-la pour montrer où le programme dépasse la base minimale d’assurance sans en faire une déclaration de conformité.',
+    'framework' => [
+        'label' => 'Référentiel',
+        'help' => 'Choisissez un référentiel pour voir quels résultats sont pris en charge au-delà de la base minimale d’assurance. Les cartes proviennent des contrôles liés, des preuves et des règles de validation activées ; elles ne constituent ni une certification ni une opinion d’audit.',
+    ],
+    'actions' => [
+        'matrix' => 'Ouvrir la matrice d’assurance',
+        'architecture' => 'Ouvrir l’architecture de sécurité',
+    ],
+    'stats' => [
+        'beyond' => 'Au-delà de la base',
+        'beyond_detail' => ':percent% des résultats de ce référentiel',
+        'validated' => 'Validations réussies',
+        'validated_detail' => 'La dernière validation actuelle est Efficace',
+        'automated' => 'Preuves automatisées',
+        'automated_detail' => 'Collectées par machine ou issues d’une validation',
+        'monitored' => 'Surveillances activées',
+        'monitored_detail' => 'Au moins une règle de validation activée',
+        'tested' => 'Tests proactifs',
+        'tested_detail' => 'Comprend des preuves de test ou d’assurance actives',
+    ],
+    'legend' => [
+        'heading' => 'Ce qui distingue un résultat',
+        'description' => 'Un résultat est mis en avant au-delà de la base uniquement lorsqu’il est récent, automatisé, surveillé et validé avec succès. Les signaux supplémentaires expliquent la solidité qui le soutient.',
+    ],
+    'signals' => [
+        'validated' => 'Validé',
+        'validated_help' => 'Le dernier résultat de validation actuel est Efficace.',
+        'automated' => 'Automatisé',
+        'automated_help' => 'Soutenu par des preuves collectées par machine ou un résultat de validation, pas seulement par la documentation.',
+        'monitored' => 'Surveillé',
+        'monitored_help' => 'Un contrôle lié dispose d’au moins une règle de validation activée.',
+        'multi_source' => 'Multi-source',
+        'multi_source_help' => 'Soutenu par des preuves provenant d’au moins deux sources indépendantes.',
+        'multi_framework' => 'Transversal',
+        'multi_framework_help' => 'Un résultat contribue à au moins trois référentiels du catalogue.',
+        'tested' => 'Testé de manière proactive',
+        'tested_help' => 'Comprend des preuves d’activités de test ou d’assurance actives, telles que des tests, simulations, vérifications de correctifs ou vérifications de sauvegardes.',
+    ],
+    'entries' => [
+        'controls' => 'Contrôles',
+        'evidence' => 'Preuves',
+        'sources' => 'Sources',
+        'types' => 'Types',
+        'frameworks' => 'Couvre :count référentiel(s)',
+        'latest' => 'Dernière preuve :date',
+        'open' => 'Ouvrir le résultat',
+    ],
+    'priority' => [
+        'high' => 'Élevée',
+        'medium' => 'Moyenne',
+        'low' => 'Basse',
+    ],
+    'empty' => [
+        'heading' => 'Aucun résultat pour ce référentiel',
+        'description' => 'Importez le référentiel ou étendez config/framework_scoping.php, puis exécutez opengrc:catalog:sync.',
+        'action' => 'Ouvrir la matrice d’assurance',
+    ],
+    'no_entries' => [
+        'heading' => 'Rien au-dessus de la base pour le moment',
+        'description' => 'Aucun résultat de ce référentiel n’est actuellement récent, automatisé, surveillé et validé avec succès. Ouvrez la matrice d’assurance pour voir ce qui manque.',
+    ],
+    'disclaimer' => 'Ce point fort est dérivé uniquement de l’état des preuves et des validations d’OpenGRC. Il ne s’agit ni d’une certification, ni d’une opinion d’audit, ni d’une garantie d’efficacité des contrôles ; ouvrez le résultat pour examiner les preuves et les résultats de validation sous-jacents.',
+];

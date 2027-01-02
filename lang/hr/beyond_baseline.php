@@ -1,0 +1,70 @@
+<?php
+
+return [
+    'navigation' => 'Iznad osnovne razine',
+    'title' => 'Iznad osnovne razine',
+    'eyebrow' => 'Izdvojeno iz osiguranja',
+    'intro' => 'Sažet prikaz ishoda koji nadilaze kontrole samo na papiru: aktualni su, automatski mjereni, praćeni i prolaze validaciju. Koristite ga za prikaz gdje program premašuje minimalnu osnovnu razinu osiguranja, bez pretvaranja u tvrdnju o usklađenosti.',
+    'framework' => [
+        'label' => 'Okvir',
+        'help' => 'Odaberite okvir kako biste vidjeli koji su ishodi podržani iznad minimalne osnovne razine osiguranja. Kartice proizlaze iz povezanih kontrola, dokaza i omogućenih pravila validacije; nisu certifikat ni revizijsko mišljenje.',
+    ],
+    'actions' => [
+        'matrix' => 'Otvori matricu osiguranja',
+        'architecture' => 'Otvori sigurnosnu arhitekturu',
+    ],
+    'stats' => [
+        'beyond' => 'Iznad osnovne razine',
+        'beyond_detail' => ':percent% ishoda u ovom okviru',
+        'validated' => 'Uspješne validacije',
+        'validated_detail' => 'Najnovija aktualna validacija je učinkovita',
+        'automated' => 'Automatizirani dokazi',
+        'automated_detail' => 'Prikupljeni strojno ili potkrijepljeni validacijom',
+        'monitored' => 'Omogućeni nadzori',
+        'monitored_detail' => 'Najmanje jedno omogućeno pravilo validacije',
+        'tested' => 'Proaktivno testiranje',
+        'tested_detail' => 'Uključuje dokaze aktivnog testiranja ili osiguranja',
+    ],
+    'legend' => [
+        'heading' => 'Što ističe jedan ishod',
+        'description' => 'Ishod se ističe kao iznad osnovne razine samo ako je aktualan, automatiziran, praćen i prolazi validaciju. Dodatni signali objašnjavaju snagu koja ga podržava.',
+    ],
+    'signals' => [
+        'validated' => 'Validirano',
+        'validated_help' => 'Najnoviji aktualni rezultat validacije je učinkovit.',
+        'automated' => 'Automatizirano',
+        'automated_help' => 'Potkrijepljeno strojno prikupljenim dokazima ili rezultatom validacije, ne samo dokumentacijom.',
+        'monitored' => 'Praćeno',
+        'monitored_help' => 'Povezana kontrola ima najmanje jedno omogućeno pravilo validacije.',
+        'multi_source' => 'Više izvora',
+        'multi_source_help' => 'Potkrijepljeno dokazima iz najmanje dva neovisna izvora.',
+        'multi_framework' => 'Među okvirima',
+        'multi_framework_help' => 'Jedan ishod doprinosi najmanje trima okvirima u katalogu.',
+        'tested' => 'Proaktivno testirano',
+        'tested_help' => 'Uključuje dokaze aktivnih testiranja ili aktivnosti osiguranja poput testova, simulacija, provjere zakrpa ili provjere sigurnosnih kopija.',
+    ],
+    'entries' => [
+        'controls' => 'Kontrole',
+        'evidence' => 'Dokazi',
+        'sources' => 'Izvori',
+        'types' => 'Vrste',
+        'frameworks' => 'Pokriva :count okvir(a)',
+        'latest' => 'Najnoviji dokaz :date',
+        'open' => 'Otvori ishod',
+    ],
+    'priority' => [
+        'high' => 'Visok',
+        'medium' => 'Srednji',
+        'low' => 'Nizak',
+    ],
+    'empty' => [
+        'heading' => 'Nema ishoda za ovaj okvir',
+        'description' => 'Uvezite okvir ili proširite config/framework_scoping.php, zatim pokrenite opengrc:catalog:sync.',
+        'action' => 'Otvori matricu osiguranja',
+    ],
+    'no_entries' => [
+        'heading' => 'Još ništa iznad osnovne razine',
+        'description' => 'Nijedan ishod u ovom okviru trenutačno nije aktualan, automatiziran, praćen i s uspješnom validacijom. Otvorite matricu osiguranja da vidite što nedostaje.',
+    ],
+    'disclaimer' => 'Ovaj je prikaz izveden isključivo iz stanja dokaza i validacije u OpenGRC-u. Nije certifikat, revizijsko mišljenje ni jamstvo učinkovitosti kontrola; otvorite ishod za pregled dokaza i rezultata validacije.',
+];

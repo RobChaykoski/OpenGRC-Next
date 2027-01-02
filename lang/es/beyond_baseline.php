@@ -1,0 +1,70 @@
+<?php
+
+return [
+    'navigation' => 'Más allá de la línea base',
+    'title' => 'Más allá de la línea base',
+    'eyebrow' => 'Aspectos destacados de aseguramiento',
+    'intro' => 'Una vista concisa de los resultados que van más allá de los controles en papel: actuales, medidos automáticamente, monitoreados y con validación superada. Úsela para mostrar dónde el programa supera la línea base mínima de aseguramiento sin convertirlo en una afirmación de cumplimiento.',
+    'framework' => [
+        'label' => 'Marco',
+        'help' => 'Elija un marco para ver qué resultados están respaldados más allá de la línea base mínima de aseguramiento. Las tarjetas se derivan de controles vinculados, evidencia y reglas de validación habilitadas; no son una certificación ni una opinión de auditoría.',
+    ],
+    'actions' => [
+        'matrix' => 'Abrir matriz de aseguramiento',
+        'architecture' => 'Abrir arquitectura de seguridad',
+    ],
+    'stats' => [
+        'beyond' => 'Más allá de la base',
+        'beyond_detail' => ':percent% de los resultados de este marco',
+        'validated' => 'Validaciones superadas',
+        'validated_detail' => 'La última validación actual es Eficaz',
+        'automated' => 'Evidencia automatizada',
+        'automated_detail' => 'Recopilada por máquina o respaldada por validación',
+        'monitored' => 'Monitores habilitados',
+        'monitored_detail' => 'Al menos una regla de validación habilitada',
+        'tested' => 'Pruebas proactivas',
+        'tested_detail' => 'Incluye evidencia de pruebas o aseguramiento activos',
+    ],
+    'legend' => [
+        'heading' => 'Qué hace que un resultado destaque',
+        'description' => 'Un resultado se destaca como más allá de la base solo cuando está vigente, automatizado, monitoreado y con validación superada. Las señales adicionales explican la solidez que lo respalda.',
+    ],
+    'signals' => [
+        'validated' => 'Validado',
+        'validated_help' => 'El último resultado de validación actual es Eficaz.',
+        'automated' => 'Automatizado',
+        'automated_help' => 'Respaldado por evidencia recopilada por máquina o por un resultado de validación, no solo por documentación.',
+        'monitored' => 'Monitoreado',
+        'monitored_help' => 'Un control vinculado tiene al menos una regla de validación habilitada.',
+        'multi_source' => 'Multifuente',
+        'multi_source_help' => 'Respaldado por evidencia de al menos dos fuentes independientes.',
+        'multi_framework' => 'Transversal',
+        'multi_framework_help' => 'Un resultado contribuye a al menos tres marcos del catálogo.',
+        'tested' => 'Probado proactivamente',
+        'tested_help' => 'Incluye evidencia de actividades activas de prueba o aseguramiento, como pruebas, simulaciones, verificación de parches o verificación de copias de seguridad.',
+    ],
+    'entries' => [
+        'controls' => 'Controles',
+        'evidence' => 'Evidencia',
+        'sources' => 'Fuentes',
+        'types' => 'Tipos',
+        'frameworks' => 'Cubre :count marco(s)',
+        'latest' => 'Última evidencia :date',
+        'open' => 'Abrir resultado',
+    ],
+    'priority' => [
+        'high' => 'Alta',
+        'medium' => 'Media',
+        'low' => 'Baja',
+    ],
+    'empty' => [
+        'heading' => 'No hay resultados para este marco',
+        'description' => 'Importe el marco o amplíe config/framework_scoping.php y luego ejecute opengrc:catalog:sync.',
+        'action' => 'Abrir matriz de aseguramiento',
+    ],
+    'no_entries' => [
+        'heading' => 'Aún nada por encima de la base',
+        'description' => 'Ningún resultado de este marco está actualmente vigente, automatizado, monitoreado y con validación superada. Abra la matriz de aseguramiento para ver qué falta.',
+    ],
+    'disclaimer' => 'Este aspecto destacado se deriva únicamente del estado de evidencia y validación de OpenGRC. No es una certificación, una opinión de auditoría ni una garantía de eficacia del control; abra el resultado para inspeccionar la evidencia y los resultados de validación subyacentes.',
+];
