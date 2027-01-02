@@ -92,6 +92,18 @@ def count_any_any_pass_rules(root: ET.Element) -> tuple[int, int]:
     return any_any, len(rules)
 
 
+def has_remote_syslog_destination(root: ET.Element) -> bool:
+    """Return True when an enabled OPNsense 25+ Syslog destination has a hostname."""
+    for dest in root.findall("OPNsense/Syslog/destinations/destination"):
+        enabled = text(dest, "enabled")
+        hostname = (text(dest, "hostname") or "").strip()
+
+        if enabled is not None and flag(enabled) and hostname:
+            return True
+
+    return False
+
+
 def users(root: ET.Element) -> list[dict[str, Any]]:
     parsed: list[dict[str, Any]] = []
 
@@ -161,7 +173,9 @@ def build_document(
     any_any, rule_count = count_any_any_pass_rules(root)
     has_filter = root.find("filter") is not None
     has_ntp = root.find("ntpd") is not None
-    has_syslog = root.find("syslog") is not None
+    has_legacy_syslog = root.find("syslog") is not None
+    has_modern_syslog = root.find("OPNsense/Syslog") is not None
+    has_syslog = has_legacy_syslog or has_modern_syslog
 
     session_timeout = text(root, "system/webgui/session_timeout")
     root_user = next((row for row in user_rows if row["name"] == "root"), None)
@@ -205,7 +219,12 @@ def build_document(
     if session_timeout is not None and session_timeout.isdigit():
         facts["hardening"]["idleTimeoutMinutes"] = int(session_timeout)
 
-    if has_syslog:
+    if has_modern_syslog:
+        syslog_enabled = text(root, "OPNsense/Syslog/general/enabled")
+
+        if syslog_enabled is not None:
+            facts["logging"]["remoteSyslog"] = flag(syslog_enabled) and has_remote_syslog_destination(root)
+    elif has_legacy_syslog:
         syslog_enabled = text(root, "syslog/enable")
 
         if syslog_enabled is not None:

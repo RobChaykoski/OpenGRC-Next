@@ -600,6 +600,78 @@ class WazuhConnectorTest extends TestCase
         );
     }
 
+    #[Test]
+    public function it_evaluates_the_tailored_sca_baseline_from_individual_checks(): void
+    {
+        config(['wazuh_sca_baseline' => [
+            'profile' => 'test-sca-baseline',
+            'families' => ['cis_ubuntu24-04' => 'linux'],
+            'checks' => ['linux' => ['Baseline Check A', 'Baseline Check B']],
+        ]]);
+
+        $policy = $this->passingPolicy();
+        $policy['policy_id'] = 'cis_ubuntu24-04';
+
+        Http::fake(function (Request $request) use ($policy) {
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+
+            if (str_ends_with($path, '/security/user/authenticate')) {
+                return Http::response(['data' => ['token' => 'jwt-token'], 'error' => 0]);
+            }
+
+            if ($path === '/agents') {
+                return Http::response([
+                    'data' => [
+                        'affected_items' => [$this->agent('001', 'web-01')],
+                        'total_affected_items' => 1,
+                    ],
+                    'error' => 0,
+                ]);
+            }
+
+            if ($path === '/sca/001') {
+                return Http::response([
+                    'data' => ['affected_items' => [$policy]],
+                    'error' => 0,
+                ]);
+            }
+
+            if ($path === '/sca/001/checks/cis_ubuntu24-04') {
+                return Http::response([
+                    'data' => [
+                        'affected_items' => [
+                            ['id' => '1', 'title' => 'Baseline Check A', 'result' => 'passed'],
+                            ['id' => '2', 'title' => 'Baseline Check B', 'result' => 'failed'],
+                        ],
+                        'total_affected_items' => 2,
+                    ],
+                    'error' => 0,
+                ]);
+            }
+
+            return Http::response([], 404);
+        });
+
+        $records = collect(iterator_to_array(
+            app(WazuhConnector::class)->collect($this->source([
+                'collect_fim' => false,
+                'collect_rootcheck' => false,
+            ]))
+        ))->keyBy('evidenceType');
+
+        $baseline = $records[WazuhConnector::BASELINE_EVIDENCE_TYPE]->payload['baseline'];
+
+        $this->assertSame('test-sca-baseline', $baseline['profile']);
+        $this->assertSame('linux', $baseline['family']);
+        $this->assertTrue($baseline['supported']);
+        $this->assertSame(2, $baseline['requiredChecks']);
+        $this->assertSame(2, $baseline['matchedChecks']);
+        $this->assertSame(1, $baseline['passedChecks']);
+        $this->assertSame(1, $baseline['failedChecks']);
+        $this->assertSame(0, $baseline['missingChecks']);
+        $this->assertSame(['Baseline Check B'], $baseline['failedTitles']);
+    }
+
     protected function source(array $overrides = []): EvidenceSource
     {
         return EvidenceSource::create([

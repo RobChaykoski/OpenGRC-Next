@@ -40,6 +40,8 @@ class WazuhConnector implements EvidenceConnector
 {
     public const EVIDENCE_TYPE = 'sca-compliance';
 
+    public const BASELINE_EVIDENCE_TYPE = 'sca-baseline';
+
     public const FIM_EVIDENCE_TYPE = 'fim-compliance';
 
     public const ROOTCHECK_EVIDENCE_TYPE = 'rootcheck-compliance';
@@ -123,7 +125,13 @@ class WazuhConnector implements EvidenceConnector
                 if (! is_array($policies) || $policies === []) {
                     yield $this->unknown($source, $agent, 'no_sca_policy', null);
                 } else {
-                    yield $this->normalise($source, $agent, $policies);
+                    $baseline = $this->evaluateBaseline($agentId, $policies);
+
+                    yield $this->normalise($source, $agent, $policies, $baseline);
+
+                    if (($baseline['family'] ?? null) !== null) {
+                        yield $this->normaliseBaseline($source, $agent, $policies, $baseline);
+                    }
                 }
             } catch (Throwable $exception) {
                 yield $this->unknown($source, $agent, 'sca_unavailable', $exception->getMessage());
@@ -325,8 +333,9 @@ class WazuhConnector implements EvidenceConnector
     /**
      * @param  array<string, mixed>  $agent
      * @param  array<int, mixed>  $policies
+     * @param  array<string, mixed>  $baseline
      */
-    protected function normalise(EvidenceSource $source, array $agent, array $policies): NormalisedEvidence
+    protected function normalise(EvidenceSource $source, array $agent, array $policies, array $baseline = []): NormalisedEvidence
     {
         $agentId = $this->string($agent['id'] ?? null) ?? 'unknown';
         $agentName = $this->string($agent['name'] ?? null) ?? $agentId;
@@ -428,10 +437,236 @@ class WazuhConnector implements EvidenceConnector
                 'totalChecks' => $total,
                 'policyCount' => count($details),
                 'policies' => $details,
+                'baseline' => $baseline,
                 'agentActive' => $agentActive,
                 'scanStartedAt' => $latestScanStart?->toIso8601ZuluString(),
                 'scanEndedAt' => $latestScanEnd?->toIso8601ZuluString(),
                 'scanAgeDays' => $latestScanEnd === null ? null : $this->ageDays($latestScanEnd),
+                'capturedAt' => CarbonImmutable::now()->utc()->toIso8601ZuluString(),
+            ],
+            assetIdentifier: $agentName,
+            controlIdentifier: $this->controlIdentifier($source),
+        );
+    }
+
+    /**
+     * Evaluate the tailored SWOCTS SCA baseline from the individual SCA checks.
+     *
+     * The full CIS benchmark stays in the evidence payload for visibility; this
+     * summary records whether the curated baseline titles for the agent's
+     * policy family all passed. Missing titles or check API failures keep the
+     * baseline unsupported/incomplete, never a pass.
+     *
+     * @param  array<int, mixed>  $policies
+     * @return array<string, mixed>
+     */
+    protected function evaluateBaseline(string $agentId, array $policies): array
+    {
+        $config = config('wazuh_sca_baseline', []);
+        $config = is_array($config) ? $config : [];
+        $profile = $this->string($config['profile'] ?? null) ?? 'swocts-sca-baseline-v1';
+        $families = is_array($config['families'] ?? null) ? $config['families'] : [];
+        $checksByFamily = is_array($config['checks'] ?? null) ? $config['checks'] : [];
+
+        $matchingPolicies = [];
+
+        foreach ($policies as $policy) {
+            if (! is_array($policy)) {
+                continue;
+            }
+
+            $policyId = $this->string($policy['policy_id'] ?? null);
+
+            if ($policyId === null) {
+                continue;
+            }
+
+            $family = $families[$policyId] ?? null;
+
+            if (is_string($family) && $family !== '') {
+                $matchingPolicies[$policyId] = $family;
+            }
+        }
+
+        $family = $matchingPolicies === [] ? null : reset($matchingPolicies);
+        $required = [];
+
+        if (is_string($family) && is_array($checksByFamily[$family] ?? null)) {
+            $required = array_values(array_unique(array_map(
+                static fn (mixed $title): string => (string) $title,
+                $checksByFamily[$family]
+            )));
+        }
+
+        $baseline = [
+            'profile' => $profile,
+            'family' => $family,
+            'supported' => false,
+            'requiredChecks' => count($required),
+            'matchedChecks' => 0,
+            'passedChecks' => 0,
+            'failedChecks' => 0,
+            'missingChecks' => count($required),
+            'failedTitles' => [],
+            'missingTitles' => [],
+            'error' => $family === null ? 'unsupported_policy' : ($required === [] ? 'empty_baseline' : null),
+        ];
+
+        if ($family === null || $required === []) {
+            return $baseline;
+        }
+
+        $wanted = array_fill_keys($required, true);
+        $results = [];
+
+        try {
+            foreach ($matchingPolicies as $policyId => $_family) {
+                $offset = 0;
+                $pages = 0;
+
+                while (true) {
+                    if ($pages >= self::MAX_PAGES) {
+                        throw new RuntimeException('Wazuh returned more SCA checks than the connector may page through.');
+                    }
+
+                    $payload = $this->get(
+                        '/sca/'.rawurlencode($agentId).'/checks/'.rawurlencode($policyId),
+                        ['limit' => self::PAGE_SIZE, 'offset' => $offset]
+                    );
+
+                    $items = $payload['data']['affected_items'] ?? null;
+
+                    if (! is_array($items)) {
+                        throw new InvalidArgumentException('Wazuh returned an invalid SCA checks payload.');
+                    }
+
+                    foreach ($items as $item) {
+                        if (! is_array($item)) {
+                            continue;
+                        }
+
+                        $title = $this->string($item['title'] ?? null);
+
+                        if ($title === null || ! isset($wanted[$title])) {
+                            continue;
+                        }
+
+                        $result = strtolower((string) ($item['result'] ?? ''));
+
+                        if (! isset($results[$title])) {
+                            $results[$title] = true;
+                        }
+
+                        if ($result !== 'passed') {
+                            $results[$title] = false;
+                        }
+                    }
+
+                    $total = is_numeric($payload['data']['total_affected_items'] ?? null)
+                        ? (int) $payload['data']['total_affected_items']
+                        : null;
+                    $offset += count($items);
+                    $pages++;
+
+                    if ($items === [] || ($total !== null && $offset >= $total)) {
+                        break;
+                    }
+                }
+            }
+        } catch (Throwable $exception) {
+            $baseline['error'] = mb_substr($exception->getMessage(), 0, 160);
+
+            return $baseline;
+        }
+
+        $missing = [];
+        $failed = [];
+        $passed = 0;
+
+        foreach ($required as $title) {
+            if (! array_key_exists($title, $results)) {
+                $missing[] = $title;
+            } elseif ($results[$title] === true) {
+                $passed++;
+            } else {
+                $failed[] = $title;
+            }
+        }
+
+        $baseline['supported'] = true;
+        $baseline['matchedChecks'] = count($required) - count($missing);
+        $baseline['passedChecks'] = $passed;
+        $baseline['failedChecks'] = count($failed);
+        $baseline['missingChecks'] = count($missing);
+        $baseline['failedTitles'] = array_slice($failed, 0, 25);
+        $baseline['missingTitles'] = array_slice($missing, 0, 25);
+
+        return $baseline;
+    }
+
+    /**
+     * Emit the tailored SCA baseline evidence for an agent with a mapped policy.
+     *
+     * @param  array<string, mixed>  $agent
+     * @param  array<int, mixed>  $policies
+     * @param  array<string, mixed>  $baseline
+     */
+    protected function normaliseBaseline(
+        EvidenceSource $source,
+        array $agent,
+        array $policies,
+        array $baseline,
+    ): NormalisedEvidence {
+        $agentId = $this->string($agent['id'] ?? null) ?? 'unknown';
+        $agentName = $this->string($agent['name'] ?? null) ?? $agentId;
+        $agentActive = $this->string($agent['status'] ?? null) === 'active';
+        $latestScanEnd = null;
+        $latestScanStart = null;
+
+        foreach ($policies as $policy) {
+            if (! is_array($policy)) {
+                continue;
+            }
+
+            $scanEnd = $this->date($policy['end_scan'] ?? null);
+            $scanStart = $this->date($policy['start_scan'] ?? null);
+
+            if ($scanEnd !== null && ($latestScanEnd === null || $scanEnd->greaterThan($latestScanEnd))) {
+                $latestScanEnd = $scanEnd;
+            }
+
+            if ($scanStart !== null && ($latestScanStart === null || $scanStart->greaterThan($latestScanStart))) {
+                $latestScanStart = $scanStart;
+            }
+        }
+
+        $scanAgeDays = $latestScanEnd === null ? null : $this->ageDays($latestScanEnd);
+        $supported = (bool) ($baseline['supported'] ?? false);
+        $failed = (int) ($baseline['failedChecks'] ?? 0);
+        $missing = (int) ($baseline['missingChecks'] ?? 0);
+
+        $status = match (true) {
+            ! $agentActive => ControlStatus::Unknown,
+            ! $supported => ControlStatus::Unknown,
+            $scanAgeDays === null || $scanAgeDays > 7 => ControlStatus::Unknown,
+            $failed > 0 || $missing > 0 => ControlStatus::Failed,
+            default => ControlStatus::Effective,
+        };
+
+        return new NormalisedEvidence(
+            externalId: 'wazuh:sca:'.$agentId,
+            evidenceType: self::BASELINE_EVIDENCE_TYPE,
+            status: $status,
+            collectedAt: CarbonImmutable::now()->utc(),
+            payload: [
+                'source' => 'wazuh',
+                'capability' => 'sca_baseline',
+                'agent' => $this->agentPayload($agent, $agentName),
+                'agentActive' => $agentActive,
+                'baseline' => $baseline,
+                'scanStartedAt' => $latestScanStart?->toIso8601ZuluString(),
+                'scanEndedAt' => $latestScanEnd?->toIso8601ZuluString(),
+                'scaScanAgeDays' => $scanAgeDays,
                 'capturedAt' => CarbonImmutable::now()->utc()->toIso8601ZuluString(),
             ],
             assetIdentifier: $agentName,

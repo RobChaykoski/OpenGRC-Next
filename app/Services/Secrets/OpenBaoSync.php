@@ -2,6 +2,7 @@
 
 namespace App\Services\Secrets;
 
+use App\Enums\NonHumanIdentityStatus;
 use App\Models\NonHumanIdentity;
 use RuntimeException;
 use Throwable;
@@ -62,19 +63,38 @@ class OpenBaoSync
                     continue;
                 }
 
+                $custom = data_get($metadata, 'data.custom_metadata');
+                $rotateNow = is_array($custom)
+                    && in_array(strtolower((string) ($custom['rotate_now'] ?? '')), ['true', '1', 'yes'], true);
+
                 if ($dryRun) {
                     $counts['updated']++;
 
                     continue;
                 }
 
-                $identity->forceFill([
+                $nextRotationAt = is_int($identity->rotation_days) && $identity->rotation_days > 0
+                    ? $rotatedAt->addDays($identity->rotation_days)
+                    : null;
+                $expiresAt = $identity->expires_at;
+                $expired = $expiresAt !== null && $expiresAt->toDateString() < today()->toDateString();
+
+                $updates = [
                     'last_rotated_at' => $rotatedAt->toDateString(),
-                    'next_rotation_at' => is_int($identity->rotation_days) && $identity->rotation_days > 0
-                        ? $rotatedAt->addDays($identity->rotation_days)->toDateString()
-                        : null,
+                    'next_rotation_at' => $rotateNow ? today()->toDateString() : $nextRotationAt?->toDateString(),
                     'secret_synced_at' => now(),
-                ])->save();
+                ];
+
+                if ($rotateNow) {
+                    $updates['status'] = NonHumanIdentityStatus::RotationDue;
+                } elseif ($expired) {
+                    $updates['status'] = NonHumanIdentityStatus::Expired;
+                } elseif ($identity->status === NonHumanIdentityStatus::RotationDue
+                    && ($nextRotationAt === null || $nextRotationAt->toDateString() > today()->toDateString())) {
+                    $updates['status'] = NonHumanIdentityStatus::Active;
+                }
+
+                $identity->forceFill($updates)->save();
 
                 $counts['updated']++;
             } catch (Throwable $exception) {

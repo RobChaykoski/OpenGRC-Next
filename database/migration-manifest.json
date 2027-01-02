@@ -866,6 +866,10 @@
             "sha256": "3a073fe1086809a8f05e92376dc2e1d15a87cba671440bd6eb47972376153226"
         },
         {
+            "name": "2026_12_31_120000_add_credential_rotation_rule",
+            "sha256": "b9ded7624a2bc1f2dca59bdda0c018b224ad57f4b4a51f6afe15852cdd9bfca4"
+        },
+        {
             "name": "2027_01_01_010000_extend_ransomware_posture_backup_verification",
             "sha256": "0d7a746fa2cb3bf3fd56534ab6287903d880e16c91e51b069f89a2f419e69616"
         }
