@@ -101,7 +101,7 @@ def main() -> int:
     parser.add_argument("--template-id", type=int, default=3)
     parser.add_argument("--page-id", type=int, default=3)
     parser.add_argument("--smtp-id", type=int, default=3)
-    parser.add_argument("--landing-url", default="http://172.16.16.41:8080")
+    parser.add_argument("--landing-url", default="https://gophish.swocts.com/landing")
     args = parser.parse_args()
     result = preflight(args.db, args.group_id, args.template_id, args.page_id, args.smtp_id, args.landing_url)
     print(json.dumps(result, indent=2, sort_keys=True))

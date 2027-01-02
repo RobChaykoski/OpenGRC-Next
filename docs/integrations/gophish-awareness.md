@@ -208,13 +208,12 @@ Current production state (least-privilege migration applied 2 January 2027):
   template/page/SMTP/capture flags and landing URL without reading target rows.
   The synthetic cohort was expanded from 6 to **10 synthetic targets**
   (`example.com`; DB backup
-  `~/gophish/data/gophish.db.bak-before-cohort10-20270102`). With the internal
-  SMTP sink (`--smtp-id 1`) the preflight is **ready** for a lab-only test (HTTP
-  internal landing allowed because no mail leaves the LAN). With external
-  DreamHost (`--smtp-id 3`) one blocker remains: landing URL
-  `http://172.16.16.41:8080` is HTTP; an HTTPS landing hostname is required
-  before external delivery. No campaign was launched or sent; BRC/consent
-  approval must still be recorded separately.
+  `~/gophish/data/gophish.db.bak-before-cohort10-20270102`). NPM host 67 now
+  serves the HTTPS landing base `https://gophish.swocts.com/landing` (custom
+  location to GoPhish phish server `:8080`; same certificate 113). Preflight is
+  **ready** for both the internal-sink lab profile (`--smtp-id 1`) and external
+  DreamHost (`--smtp-id 3`, default landing URL now the HTTPS path). No campaign
+  was launched or sent; BRC/consent approval must still be recorded separately.
 - **Remaining BRC/awareness work:** ratify or revise the sample/rate
   thresholds, and run an approved completed campaign with an approved cohort
   (campaign 4 is completed; both campaigns are Completed but the sample of 2

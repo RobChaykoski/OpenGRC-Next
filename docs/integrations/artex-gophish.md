@@ -12,7 +12,8 @@ campaign aggregates → OpenGRC).
 |---|---|---|
 | ARTEX skill `gophish-awareness-safety` | `/home/rchaykoski/artex/skills/gophish-awareness-safety/SKILL.md` | Read-only review boundaries and allowed checks for agents |
 | `gophish_verify.py` | `/home/rchaykoski/artex-opengrc/gophish_verify.py` | Deterministic SSO/API/TLS boundary checks and OpenGRC evidence |
-| Source copies | `tools/artex-gophish/` in this repository | Reviewed source for the skill and verifier |
+| Source copies | `tools/artex-gophish/` in this repository | Reviewed source for the skill, verifier and bounded task helper |
+| Bounded task helper | `/home/rchaykoski/artex-opengrc/artex_gophish_task.py` | Creates/scopes a read-only ARTEX task; auto-approves resolved private IP within task scope only |
 | GoPhish campaign connector | OpenGRC evidence source 2 | Aggregate campaign summaries only; see `gophish-awareness.md` |
 
 The ARTEX skill is mounted from `/home/rchaykoski/artex/skills` into the ARTEX

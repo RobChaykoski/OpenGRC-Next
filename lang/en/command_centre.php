@@ -91,6 +91,11 @@ return [
             'role' => 'Security awareness',
             'description' => 'Phishing simulation campaigns and aggregate awareness evidence.',
         ],
+        'artex' => [
+            'label' => 'ARTEX',
+            'role' => 'Security testing',
+            'description' => 'Authorized autonomous security testing, patch verification and GoPhish boundary review.',
+        ],
         'opnsense' => [
             'label' => 'OPNsense',
             'role' => 'Network edge',

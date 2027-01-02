@@ -67,7 +67,16 @@ The proxy config is `~/gophish/proxy/nginx.conf` on each host. It:
 Production TLS is terminated by Nginx Proxy Manager on `172.16.16.11`:
 
 - NPM proxy host 67 (`gophish.swocts.com`, HTTP → `172.16.16.41:3333`,
-  certificate 113 from Let's Encrypt, force SSL, HTTP/2).
+  certificate 113 from Let's Encrypt, force SSL, HTTP/2). On 2 January 2027 a
+  custom location `^~ /landing` was added on host 67 forwarding directly to the
+  GoPhish phish server `http://172.16.16.41:8080`, providing the HTTPS landing
+  base URL `https://gophish.swocts.com/landing` without a new hostname or
+  certificate. The admin `/` path remains Authentik forward-auth plus local
+  GoPhish login; `/api/` remains internal allowlisted (NPM external `/api/` is
+  not used by connectors). Host 67 backup:
+  `/root/npm-host-67-before-gophish-landing-20270102.json` on `pve3`; verified
+  `https://gophish.swocts.com/landing/?rid=bogus` reaches GoPhish (404) rather
+  than Authentik, while `/` still returns the Authentik 302.
 - Cloudflare DNS A record `gophish.swocts.com → 70.24.111.92` (unproxied).
 - Internal Technitium DNS (TechDNS1 `172.16.16.36` and TechDNS2
   `172.16.16.46`) A records `gophish.swocts.com → 172.16.16.11`.

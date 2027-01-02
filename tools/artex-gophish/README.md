@@ -40,22 +40,22 @@ backup before adding the job: `~/crontab.bak-before-gophish-verify-20270102`.
 ## Bounded ARTEX task template
 
 For a deeper, operator-approved review using the `gophish-awareness-safety`
-skill, create a bounded task through the existing verifier tooling (no evidence
-ingestion; the deterministic verifier owns OpenGRC evidence):
+skill, use `artex_gophish_task.py` (source in `tools/artex-gophish/`, deployed
+to `/home/rchaykoski/artex-opengrc/`). It creates the task, approves the target
+hostname **and any private IP it resolves to for that task only** (ARTEX's
+sandbox otherwise refuses private addresses such as the NPM hop), and waits
+without posting OpenGRC evidence:
 
 ```bash
 cd /home/rchaykoski/artex-opengrc
-python3 artex_verify.py \
-  --target-name gophish \
-  --target-url https://gophish.swocts.com \
-  --external-id artex-gophish-review \
-  --no-ingest \
-  --goal "Use the gophish-awareness-safety skill for an authorized read-only review of the GoPhish console and API at https://gophish.swocts.com: verify Authentik SSO, TLS and headers, API auth and GET-only guards; never send campaigns, read target rows/timelines, fetch template or landing HTML, or print secrets."
+python3 artex_gophish_task.py --dry-run
+python3 artex_gophish_task.py --max-wait 1200
 ```
 
-The verifier seeds an immediate intent, approves the target scope for that task
-only (`POST /api/tasks/{id}/scope`), and waits for a terminal status; do not add
-the target globally to the ARTEX egress allowlist.
+`--create-only` creates the task and scopes without waiting. Do not add the
+target or private IP globally to the ARTEX egress allowlist. A dry run resolves
+`gophish.swocts.com` and prints the private scope IPs (currently
+`172.16.16.11`) without creating anything.
 
 ## SSO and API paths
 

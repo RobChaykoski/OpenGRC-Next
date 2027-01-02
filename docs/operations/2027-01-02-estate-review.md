@@ -122,3 +122,12 @@ system of record for gaps and failing validations.
   section with counts and top highlighted outcomes. OpenGRC app/worker image
   `sha256:a360465ac8bf…`; doctor 22 pass; migrations 219 applied, 0 pending,
   checksums verified.
+- **Follow-up (2 January 2027):** NPM host 67 custom location `^~ /landing`
+  provides HTTPS landing URL `https://gophish.swocts.com/landing`; synthetic
+  cohort expanded to 10 targets, external and internal-lab preflight both
+  ready. Reporting now collects read-only GoPhish boundary posture (5 GET
+  checks, no write methods) and shows a posture panel/`GAP-OPS-003` on failure;
+  65 Reporting tests pass. `tools/artex-gophish/artex_gophish_task.py` adds the
+  bounded ARTEX task helper with adaptive private-IP scope approval. OpenGRC
+  command centre now includes ARTEX (probe 16/16 healthy). No campaign was
+  launched; BRC/consent decision remains.
