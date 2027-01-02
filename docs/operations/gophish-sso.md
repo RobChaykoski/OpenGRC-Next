@@ -75,9 +75,18 @@ another machine.
 
 ## Connector isolation and credentials
 
-- OpenGRC source 2 (`GoPhish (production)`) uses a dedicated Gophish user
-  `opengrc-reader` (role `user`) API key, not the Gophish admin key. The key is
-  stored encrypted in the OpenGRC evidence source.
+- OpenGRC source 2 (`GoPhish (production)`) resolves
+  `openbao://secret/opengrc/gophish-api`. On 2 January 2027 that secret holds
+  the GoPhish admin key because GoPhish 0.12.1 only lets an admin-role key
+  see campaigns created by `admin`; the non-admin `opengrc-reader` key saw an
+  empty campaign list. Reporting now uses the same key so its gap analysis
+  matches OpenGRC. Compensating controls: the proxy `/api/` location allows
+  only `172.16.16.88`/`172.16.16.96`/loopback/local Docker gateway, requires
+  the API key, and since 2 Jan 2027 allows only `GET`/`HEAD` (other methods
+  return `405`); backup
+  `~/gophish/proxy/nginx.conf.bak-before-api-get-only-20270102`. Recommended
+  follow-up is a dedicated non-admin operator account owning all awareness
+  objects; see `docs/integrations/gophish-awareness.md` section 2a.
 - The primary Gophish admin password and admin API key were rotated on
   2026-12-27; the new admin password is in `~/gophish/admin-password.txt`
   (mode 600) on `ocr-prod`. The reader password is in

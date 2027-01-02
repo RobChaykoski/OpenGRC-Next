@@ -138,6 +138,63 @@ campaigns. Use a dedicated account, not the administrator:
 The connector sends the key in the `Authorization` header, which is what Gophish
 expects. It does not use a bearer token.
 
+## 2a. Account visibility and OpenGRC/Reporting configuration
+
+GoPhish 0.12.1 scopes the API to objects owned by the API user unless the user
+has the admin role. Creating templates, pages, groups, SMTP profiles and
+campaigns as `admin` means a non-admin `opengrc-reader` key sees an **empty**
+`/api/campaigns/` list even when campaigns exist.
+
+Current production state and compensating controls:
+
+- OpenGRC source 2 resolves `openbao://secret/opengrc/gophish-api`; that secret
+  currently holds the GoPhish admin key so it can see all awareness objects.
+  Reporting uses the same key (aligned on 2 January 2027 after it had been left
+  on the non-admin reader key and reported `GAP-OPS-002` "no campaigns"
+  incorrectly).
+- The GoPhish Nginx proxy restricts `/api/` to source hosts `172.16.16.88`
+  (OpenGRC/Reporting), `172.16.16.96` (lab-status), loopback and the local
+  Docker gateway, requires the GoPhish API key, and since 2 January 2027
+  allows only `GET`/`HEAD` through `/api/` (other methods return `405`).
+  Direct GoPhish admin API port `3333` is not published; only the proxy is.
+- **Recommended follow-up (least privilege):** create a dedicated non-admin
+  GoPhish operator account (role `User`) that owns all awareness templates,
+  pages, groups, SMTP profiles and campaigns, use that account for simulation
+  operations and its API key for OpenGRC/Reporting, and keep `admin` out of
+  connectors. Until that migration is done, treat the admin API key as
+  privileged: keep it only in OpenBao/mode-600 env, rotate on owner/change
+  windows, never expose `/api/` beyond the allowlist and keep the GET-only
+  guard in front of `/api/`.
+
+## 2b. Campaign lifecycle and measurement hygiene
+
+- **Complete campaigns.** GoPhish only records `completed_date` when a campaign
+  is completed (end of send-by window / campaign completion). An "In progress"
+  campaign with no send-by date is re-collected on every hourly run and creates
+  a new OpenGRC snapshot each hour; it also passes a weak rule even with one
+  recipient. Use a defined send-by window and complete/archive the campaign
+  when finished.
+- **Treat only completed campaigns as awareness assurance.** In-progress
+  snapshots are operational telemetry, not a control result. In OpenGRC,
+  validation rules for AT-2/AT-2(3) should require a completed campaign, real
+  aggregate rates, and a sample size agreed with the risk owner (BRC). A
+  one-recipient self-test must not make the control Effective.
+- **Simulation safety defaults:** keep `capture_credentials=0` and
+  `capture_passwords=0` on every landing page (current pages are already set
+  this way); use the synthetic cohort (`example.com`/consented addresses), not
+  real staff lists; never use real corporate credentials in templates or
+  landing pages; keep the operator console behind Authentik.
+- **SMTP and links:** validate the sending profile certificate and prefer
+  `ignore_cert_errors=0` when the provider presents a valid certificate;
+  ensure SPF, DKIM and DMARC align for the From domain; use an HTTPS landing
+  page hostname for any simulation that leaves the LAN rather than the internal
+  `http://172.16.16.41:8080` landing URL.
+- **BRC reporting:** report completion rate, report rate, click rate and
+  submitted-credential rate for a completed, consented cohort; record the test
+  window, approval/consent, template/theme and remediation/training follow-up
+  alongside the aggregate evidence. Do not present a single self-test or an
+  active campaign as programme effectiveness.
+
 ## 3. Configure the source
 
 **Admin → System → Evidence sources → Create evidence source**
