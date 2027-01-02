@@ -83,6 +83,20 @@ reviewed run.
   `windet-lab-sink`, SMB listening on `:445`, sensor capture active; DNS
   wildcard query from the sensor returns `10.255.255.20` and the sensor pcap
   file records traffic.
+- **Automation**: `windet-lab` is deployed on `pve3` as
+  `/usr/local/sbin/windet-lab` (source `tools/windet/windet_lab.py`; operator
+  guide `tools/windet/README.md`). Commands: `menu`, `status`, `scenarios`,
+  `smoke`, `run <T1490|T1070.001|T1562.001|T1041|T1021.002>`, `restore`,
+  `promote-baseline`, `attach-tools`. It automates snapshots, link, mirror,
+  guest network config, runner upload, result capture and rollback, but stops
+  for **human verification** before recording any result and never submits
+  OpenGRC evidence automatically. The combined `WINDET_TOOLS` ISO
+  (`/var/lib/vz/template/iso/windet-tools.iso`, attached as `ide2`) contains
+  `install-agent.cmd` (one-time virtio-serial + QEMU guest agent bootstrap),
+  `run-smoke.cmd`, and scripts. Current WINDET baseline is still
+  `clean-baseline` without the guest agent; after one-time install and verified
+  smoke test, `promote-baseline` creates `automation-baseline` for full
+  host-side automation.
 - **Packet mirror**: a three-VM bridge does not deliver unicast between
   WINDET and LAB-SVC to a third VM. `lab-mirror.sh` (installed on `pve3` as
   `/usr/local/sbin/windet-lab-mirror.sh`) attaches a tc ingress mirror from
