@@ -1,4 +1,10 @@
-# GoPhish operator ownership migration
+# GoPhish operator tooling
+
+Theme add-on: [`theme/README.md`](theme/README.md) documents the additive
+`swocts-ops.js` / `swocts-ops.css` "Before you launch" panel (landing URL copy
+buttons, preflight checklist and GRC links) for the SWOCTS GoPhish console.
+
+## Operator ownership migration
 
 `migrate_operator.py` prepares and applies the least-privilege migration from
 the GoPhish `admin` account to a dedicated non-admin `awareness-operator`

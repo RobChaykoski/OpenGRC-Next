@@ -1,0 +1,203 @@
+/* SWOCTS GoPhish operator helper add-on. Uses the theme custom properties with
+ * fallbacks so it still renders if swocts-brand.css changes. */
+
+.sw-ops-panel {
+    background: var(--sw-card, #ffffff);
+    border: 1px solid var(--sw-border, hsl(206, 22%, 86%));
+    border-radius: var(--sw-radius, 10px);
+    box-shadow: var(--sw-shadow-sm, 0 2px 8px rgba(15, 32, 43, 0.06));
+    margin: 0 0 20px;
+    padding: 16px 18px;
+    color: var(--sw-fg, hsl(201, 45%, 12%));
+}
+
+.sw-ops-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.sw-ops-title-wrap {
+    min-width: 0;
+}
+
+.sw-ops-eyebrow {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sw-muted, hsl(201, 15%, 42%));
+    margin-bottom: 2px;
+}
+
+.sw-ops-title {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.25;
+}
+
+.sw-ops-toggle,
+.sw-ops-reset,
+.sw-ops-copy {
+    border: 1px solid var(--sw-border, hsl(206, 22%, 86%));
+    border-radius: 6px;
+    background: var(--sw-card, #ffffff);
+    color: var(--sw-primary, hsl(201, 38%, 29%));
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 5px 9px;
+    white-space: nowrap;
+}
+
+.sw-ops-toggle:hover,
+.sw-ops-toggle:focus,
+.sw-ops-reset:hover,
+.sw-ops-reset:focus,
+.sw-ops-copy:hover,
+.sw-ops-copy:focus {
+    background: var(--sw-primary-soft, hsl(201, 38%, 94%));
+    border-color: var(--sw-primary, hsl(201, 38%, 29%));
+    color: var(--sw-primary-dark, hsl(201, 42%, 22%));
+}
+
+.sw-ops-body[hidden] {
+    display: none;
+}
+
+.sw-ops-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 14px;
+}
+
+@media (max-width: 900px) {
+    .sw-ops-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.sw-ops-card {
+    border: 1px solid var(--sw-border, hsl(206, 22%, 86%));
+    border-radius: var(--sw-radius, 10px);
+    padding: 12px 14px;
+    background: var(--sw-bg, hsl(206, 30%, 95%));
+}
+
+.sw-ops-card-title {
+    margin: 0 0 2px;
+    font-size: 14px;
+}
+
+.sw-ops-hint,
+.sw-ops-note {
+    display: block;
+    color: var(--sw-muted, hsl(201, 15%, 42%));
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 2px 0 8px;
+}
+
+.sw-ops-urls,
+.sw-ops-checks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sw-ops-url-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 6px 0;
+    border-top: 1px solid var(--sw-border, hsl(206, 22%, 86%));
+}
+
+.sw-ops-url-item:first-child {
+    border-top: 0;
+}
+
+.sw-ops-url-label {
+    flex: 1 1 100%;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sw-muted, hsl(201, 15%, 42%));
+}
+
+.sw-ops-url-code {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    background: var(--sw-card, #ffffff);
+    border: 1px solid var(--sw-border, hsl(206, 22%, 86%));
+    border-radius: 6px;
+    color: var(--sw-fg, hsl(201, 45%, 12%));
+    font-size: 12px;
+    padding: 4px 7px;
+}
+
+.sw-ops-copy-status {
+    color: var(--sw-success, hsl(152, 55%, 32%));
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.sw-ops-check-item {
+    padding: 5px 0;
+    border-top: 1px solid var(--sw-border, hsl(206, 22%, 86%));
+}
+
+.sw-ops-check-item:first-child {
+    border-top: 0;
+}
+
+.sw-ops-check-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    margin: 0;
+    cursor: pointer;
+}
+
+.sw-ops-check-label input[type="checkbox"] {
+    margin: 2px 0 0;
+    flex: 0 0 auto;
+}
+
+.sw-ops-reset {
+    margin-top: 8px;
+}
+
+.sw-ops-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--sw-border, hsl(206, 22%, 86%));
+    font-size: 12px;
+}
+
+.sw-ops-links-label {
+    font-weight: 700;
+    color: var(--sw-muted, hsl(201, 15%, 42%));
+}
+
+.sw-ops-link {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.sw-ops-link:hover,
+.sw-ops-link:focus {
+    text-decoration: underline;
+}
