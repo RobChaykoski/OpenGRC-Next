@@ -211,11 +211,12 @@
         if (!main) return;
 
         var panel = buildPanel();
-        var heading = main.querySelector('h1.page-header');
-        if (heading && heading.nextSibling) {
-            main.insertBefore(panel, heading.nextSibling);
-        } else if (heading) {
-            main.appendChild(panel);
+        var anchor = main.querySelector('h1.page-header');
+        while (anchor && anchor.parentElement && anchor.parentElement !== main) {
+            anchor = anchor.parentElement;
+        }
+        if (anchor && anchor.parentElement === main) {
+            main.insertBefore(panel, anchor.nextSibling);
         } else {
             main.insertBefore(panel, main.firstChild);
         }
