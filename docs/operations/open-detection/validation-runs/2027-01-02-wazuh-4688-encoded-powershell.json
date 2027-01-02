@@ -1,0 +1,42 @@
+{
+  "schema": "opengrc.behaviour-detection-validation/v1",
+  "test": {
+    "id": "manual:wazuh-4688-encoded-powershell-20270102",
+    "source": "manual",
+    "behaviourId": "T1059.001",
+    "framework": "MITRE ATT&CK",
+    "nist80061Phase": "Detection",
+    "controlled": true,
+    "synthetic": true,
+    "executedAt": "2027-01-02T03:03:01Z"
+  },
+  "telemetry": {
+    "expectedSources": ["wazuh", "sysmon"],
+    "observedSources": ["wazuh", "sysmon"],
+    "context": {
+      "identity": true,
+      "asset": true,
+      "process": true,
+      "network": false
+    }
+  },
+  "detection": {
+    "result": "detected",
+    "latencySeconds": 2.2,
+    "ruleIds": ["wazuh:110421", "wazuh:110428", "wazuh:110429"]
+  },
+  "investigation": {
+    "decision": "true_positive",
+    "decisionCorrect": true,
+    "contextComplete": false,
+    "reopened": false
+  },
+  "response": {
+    "containmentAttempted": false,
+    "containmentResult": "not_attempted",
+    "containmentVerified": false
+  },
+  "evidence": {
+    "preserved": true
+  }
+}

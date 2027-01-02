@@ -128,21 +128,27 @@ canonical-JSON SHA-256 and posts it. Use `--dry-run` to validate locally; pass
 For the current pilot the existing `/etc/swocts/ransomware-posture.json` config
 is reused.
 
-Six records are stored in `docs/operations/open-detection/validation-runs/`:
+Eleven records are stored in `docs/operations/open-detection/validation-runs/`:
 two controlled Wazuh canary FIM tests (evidence **2757** manager and **2759**
 RTX, T1565.001), an encoded PowerShell test (evidence **2774**, T1059.001), a
 non-elevated recovery-inhibition attempt (evidence **2775**, T1490), a
-synthetic encryption/rename burst (evidence **2776**, T1486), and a scoped
+synthetic encryption/rename burst (evidence **2776**, T1486), a scoped
 active-response containment validation (evidence **2929**, T1110.001:
 synthetic invalid-user SSH event from reserved `192.0.2.123`, rule 110424,
-`firewall-drop` verified and auto-rolled back at 30 seconds). The current
-scorecard shows 6 tested/detected, 100% coverage of the tested set, 100%
-observability/decision accuracy/evidence preservation, 0% full detection
-context completeness (asset 6/6, process 2/6, network 1/6, identity 0/6),
-response effectiveness 100% (1/1 verified containment), detection-to-
-containment 0.1s (sample 1) and BDI composite 100.0% (proposed internal
-indicator with a tiny sample; read components and denominators). Production
-detection rules remain alert-first; the containment configuration is scoped
-to validation rule 110424 only. See
+`firewall-drop` verified and auto-rolled back at 30 seconds), three
+Sysmon-backed records (**3327**, **3328**, **3365** for T1490/T1059.001,
+including the first full four-dimension context), and two 4104/4688 records on
+RTX (**3636** T1490 rules 110422/110425/110426; **3637** T1059.001 rules
+110421/110428/110429). The scorecard at `2027-01-02T03:03:53Z` shows 11
+tested/detected, 100% coverage of the tested set, 100%
+observability/decision accuracy/evidence preservation, **full detection
+context completeness 9.1% (1/11)** (identity 5/11, asset 11/11, process 7/11,
+network 2/11), response effectiveness 100% (1/1 verified containment),
+detection-to-containment 0.1s (sample 1), recurrence 0% (0/1) and BDI
+composite 100.0% (proposed internal indicator with a tiny sample; read
+components and denominators). Production detection rules remain alert-first;
+the containment configuration is scoped to validation rule 110424 only.
+Local 4688 auditing is enabled on RTX with built-in 67027 tuned to level 0.
+See
 [`docs/operations/open-detection/behavioural-validation-plan.md`](../operations/open-detection/behavioural-validation-plan.md)
 for the working test plan, caveats and gaps.

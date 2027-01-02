@@ -1,6 +1,6 @@
 # Behavioural validation plan — open detection pilot
 
-Status: first two controlled tests recorded on 31 December 2026 (ADR 0081).
+Status: latest controlled tests recorded on 2 January 2027 (ADR 0081).
 This is the working test plan for the open detection / ransomware response
 pilot (ADR 0080). It is deliberately separate from tool-activity reporting:
 each record says whether a tested behaviour was observed, whether the resulting
@@ -9,7 +9,7 @@ response demonstrably stopped the behaviour.
 
 ## What has been tested so far
 
-Nine controlled tests have been submitted as `behaviour-detection-validation`
+Eleven controlled tests have been submitted as `behaviour-detection-validation`
 snapshots through `submit_behaviour_validation.py`. The raw Wazuh alerts remain
 in Wazuh; the run JSON files contain metadata only:
 
@@ -24,6 +24,8 @@ in Wazuh; the run JSON files contain metadata only:
 | `manual:wazuh-sysmon-recovery-inhibition-20270101` | 3327 | T1490 | rule 110427 (+110422) | not measured | asset + identity + process | not attempted |
 | `manual:wazuh-sysmon-powershell-encoded-20270101` | 3328 | T1059.001 | rules 110421 + 110429 | not measured | asset + identity + process | not attempted |
 | `manual:wazuh-sysmon-full-context-20270101` | 3365 | T1059.001 | rules 110421 + 110429 + Sysmon event 3 | not measured | asset + identity + process + network | not attempted |
+| `manual:wazuh-4104-4688-recovery-inhibition-20270102` | 3636 | T1490 | rules 110422 + 110425 + 110426 | 2.2s upper bound | asset + identity + process | not attempted |
+| `manual:wazuh-4688-encoded-powershell-20270102` | 3637 | T1059.001 | rules 110421 + 110428 + 110429 | 2.2s upper bound | asset + identity + process | not attempted |
 
 Test caveats:
 
@@ -66,24 +68,43 @@ Test caveats:
   recovery-inhibition (`cmd /c echo vssadmin delete shadows`; rule 110427) and
   encoded PowerShell (`-Command` test; rules 110421 + 110429). Network context
   remained absent on those two runs. Rule 110425 (PowerShell 4104) and the
-  filtered 4688 query/rules 110426/110428 remain alert-first for future tests.
+  filtered 4688 query/rules 110426/110428 were validated separately on 2 January
+  2027 (records 3636/3637).
 - **Full-context Sysmon test (1 Jan 2027)**: a benign encoded PowerShell
   command fetched the internal lab-status health endpoint; Sysmon event 1
   supplied identity/process context and event 3 supplied network context
   (same PID, internal TCP 8099), triggering rules 110421 and 110429. This is
   the first validation record with all four context dimensions.
+- **PowerShell 4104 + Security 4688 tests (2 Jan 2027)**: local Security
+  process-creation auditing was enabled on RTX through an elevated `auditpol`
+  change for Event ID 4688 success auditing and the `ProcessCreationIncludeCmdLine_Enabled=1`
+  registry setting (raw command lines stay in Wazuh; OpenGRC receives metadata
+  only). Rule **110425** was corrected to inherit from PowerShell Operational
+  rule **91802** so 4104 script-block events match. A benign `Write-Output`
+  PowerShell script containing the recovery-inhibition string triggered
+  **110422 + 110425 + 110426**; a benign encoded PowerShell command triggered
+  **110421 + 110428 + 110429**. The 4688 events supplied subject/user identity,
+  process/command line and asset context; network context remained false.
+  Built-in rule **67027** (one level-3 alert per 4688 event) was overridden to
+  level 0 in [`swocts_4688_tuning.xml`](swocts_4688_tuning.xml) to prevent alert
+  flooding; follow-up benign tests confirmed 110425/110426/110428 still alert
+  and 67027 no longer emits per-process alerts. This is local endpoint audit
+  policy plus the Wazuh agent Security-channel query, not a Windows Event
+  Forwarding/WEF collector subscription; destructive T1490/T1070.001 paths
+  still require an isolated lab VM.
 
-Scorecard at `2027-01-01T22:24:40Z` (`php artisan opengrc:detection:metrics --json`):
+Scorecard at `2027-01-02T03:03:53Z` (`php artisan opengrc:detection:metrics --json`):
 
-- Tested behaviours: **9**; detected 9, partial 0, missed 0, unknown 0.
+- Tested behaviours: **11**; detected 11, partial 0, missed 0, unknown 0.
 - Validated behavioural detection coverage: **100% of tested behaviours**
-  (9 tests) - not a claim of overall threat coverage.
-- Observability (expected Wazuh telemetry present): **100%** (9/9).
-- Investigation decision accuracy: **100%** (9/9); evidence preservation
-  **100%** (9/9); reopen rate **0%** (0/9).
-- Detection context completeness: **11.1%** (1/9 complete) - identity 3/9,
-  asset 9/9, process 5/9, network 2/9 (Sysmon-backed runs added identity,
-  process and one full four-dimension test).
+  (11 tests) - not a claim of overall threat coverage.
+- Observability (expected Wazuh telemetry present): **100%** (11/11).
+- Investigation decision accuracy: **100%** (11/11); evidence preservation
+  **100%** (11/11); reopen rate **0%** (0/11).
+- Detection context completeness: **9.1%** (1/11 complete) - identity 5/11,
+  asset 11/11, process 7/11, network 2/11 (Sysmon-backed runs added identity,
+  process and one full four-dimension test; the new 4688/Sysmon runs added
+  identity and process context but no network context).
 - Response effectiveness **100%** (1/1 verified effective); containment
   verification **100%** (1/1); detection-to-containment **0.1s median / 0.1s
   p90** (sample 1); recurrence after remediation **0%** (0/1). Small synthetic
@@ -108,7 +129,7 @@ lab tools; only metadata is submitted to OpenGRC.
 | 5 | T1562.001 Impair Defenses | Lab: disable/stop a monitored service | Wazuh FIM/SCA/service state | No validated detection yet | planned |
 | 6 | T1041 Exfiltration Over C2 Channel | OpenCyberRange network lab with synthetic C2 DNS/HTTP egress | OPNsense filterlog/syslog, Suricata/Zeek, Wazuh | OPNsense telemetry is arriving but rule 110420/egress policy not yet exercised by an attack simulation | planned |
 | 7 | T1021.002 SMB/Admin Shares | Lab lateral movement exercise | Windows logon events + network telemetry | Cross-platform correlation not yet built | planned |
-| 8 | T1059.001 / T1490 via 4688 process creation | Enable Windows process creation auditing or Sysmon in the lab | Security 4688/WEF or Sysmon + Wazuh | Sysmon v15.31 installed/running on RTX with ProcessCreate+NetworkConnect; Wazuh channel active; rules 110427 (T1490) and 110429 (T1059.001) fired on benign live tests; 4688 query/rules 110426/110428 remain ready pending endpoint audit policy/WEF | partial - Sysmon validated, 4688 elevation pending |
+| 8 | T1059.001 / T1490 via 4688 process creation | Windows process creation auditing / Sysmon on RTX | Security 4688 + PowerShell 4104 + Sysmon + Wazuh | Sysmon v15.31 installed/running on RTX; local 4688 success auditing with command-line inclusion enabled on RTX on 2 Jan 2027; rules 110425 (4104), 110426/110428 (4688), 110427/110429 (Sysmon) all validated on benign live tests; built-in 67027 overridden to level 0 to avoid alert flood; 4688/Sysmon provide identity+process but no network context; destructive T1490/T1070.001 paths still need an isolated lab VM | **validated (alert-first) - destructive success paths remain lab work** |
 | 9 | T1110.001 brute force + containment | Synthetic journald SSH failure from reserved `192.0.2.123`; rule 110424 -> firewall-drop 30s | Wazuh journald/sshd + active-response log | Detected and contained/verified/rolled back on manager (evidence 2929); production rules remain alert-first and real playbook approval is pending | **validated (scoped synthesis)** |
 
 The scoped active-response validation has given the response component a
@@ -121,16 +142,25 @@ containment sample. The candidate playbook is
 request **APR-00001** is pending independent approval, so production rules
 remain alert-first.
 
-For Windows context, PowerShell Operational 4104 events are arriving on RTX
-(observed in the Wazuh archive), and rule **110425** now matches recovery
-inhibition in 4104 `scriptBlockText`. The canary-pilot central config also
-includes a Security channel query restricted to 4688, and rules
-**110426**/**110428** (4688) plus **110427**/**110429** (Sysmon Event ID 1)
-are deployed alert-first. Sysmon v15.31 is installed/running on RTX with
-[`sysmon-config.xml`](sysmon-config.xml) (ProcessCreate + NetworkConnect only)
-and Wazuh receives its events; benign live tests triggered 110427 and 110429.
-Enabling 4688 process-creation auditing/WEF still requires an elevated
-endpoint change.
+For Windows context, PowerShell Operational 4104 events are arriving on RTX,
+and rule **110425** now inherits from PowerShell Operational grouping rule
+**91802** so it matches recovery inhibition in 4104 `scriptBlockText`. The
+canary-pilot central config includes a Security channel query restricted to
+4688; on 2 January 2027 local 4688 success auditing with command-line
+inclusion was enabled on RTX through an elevated change (`auditpol` subcategory
+`{0CCE922B-69AE-11D9-BED3-505054503030}` success, failure disabled, and
+`ProcessCreationIncludeCmdLine_Enabled=1`). Rules **110426**/**110428** (4688)
+and **110427**/**110429** (Sysmon Event ID 1) are deployed alert-first; Sysmon
+v15.31 is installed/running on RTX with
+[`sysmon-config.xml`](sysmon-config.xml) (ProcessCreate + NetworkConnect only).
+Benign live tests on 2 January triggered 110425/110426 and 110428/110429;
+built-in rule **67027** was overridden to level 0 in
+[`swocts_4688_tuning.xml`](swocts_4688_tuning.xml) so per-process 4688 events
+do not flood alerts while child rules continue to alert. Raw 4688 command lines
+and 4104 script blocks stay in Wazuh and are sensitive; OpenGRC receives
+metadata only. This is local endpoint audit policy plus the Wazuh agent
+channel query, not a WEF collector subscription; central WEF forwarding and
+network context correlation remain open.
 
 Local Wazuh detection rules installed at
 `/var/ossec/etc/rules/swocts_open_detection_rules.xml` (repo copy
@@ -186,13 +216,14 @@ sensitive.
 
 ## Open engineering gaps surfaced by the first records
 
-1. **Detection context completeness (0/4 full)**: FIM rule 550 has asset and
+1. **Detection context completeness (1/11 full)**: identity is present on 5/11,
+   asset 11/11, process 7/11, network 2/11. FIM rule 550 still has asset and
    file-owner data but no actor identity, process lineage or network context.
-   Next: enable and validate Windows 4688/Event Forwarding or optional Sysmon
-   in the lab (filtered 4688 collection and local rules 110426-110429 are
-   deployed and waiting on the elevated endpoint change; 4104 rule 110425 is
-   deployed), add process-correlation rules, and correlate identity/network
-   events for the same host/time window.
+   Local 4688 auditing and Sysmon now supply identity and process context for
+   the new Windows tests, but network context is only present where Sysmon
+   event 3 observed the same process. Next: add network correlation for
+   process/script alerts, consider central WEF forwarding for other Windows
+   endpoints, and keep expanding the context assertions.
 2. **Response efficacy unmeasured**: no active response/containment is enabled.
    Next: approve an alert-first playbook with reversible scoped actions
    (OPNsense temporary block/quarantine, Wazuh active-response with rollback,
@@ -202,5 +233,5 @@ sensitive.
    Next: execute the priority lab behaviours above and submit one record per
    behaviour/test run; keep missed/partial results visible.
 4. **Telemetry depth**: Falco/Tetragon/osquery/Velociraptor sensors are not yet
-   deployed; OPNsense attack-path validation and Sysmon/WEF process telemetry
-   are outstanding.
+   deployed; OPNsense attack-path validation and central WEF forwarding are
+   outstanding (RTX now has local 4688 auditing plus Sysmon, with 67027 tuned).

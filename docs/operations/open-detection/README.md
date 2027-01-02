@@ -21,8 +21,9 @@ ransomware posture snapshot with its SI-4 validation result.
 | Producer config | `/etc/swocts/ransomware-posture.json` on Wazuh manager (root, mode 600; contains Wazuh API and OpenGRC API credentials) |
 | Behaviour validation submitter | `docs/operations/open-detection/submit_behaviour_validation.py`; on Wazuh manager `/opt/opengrc-open-detection/submit_behaviour_validation.py` (root, mode 700) |
 | Recorded validation runs | `docs/operations/open-detection/validation-runs/`; on Wazuh manager `/opt/opengrc-open-detection/validation-runs/` (root, mode 600) |
-| Open detection rules | `docs/operations/open-detection/swocts_open_detection_rules.xml`; installed at `/var/ossec/etc/rules/swocts_open_detection_rules.xml` (root:wazuh, mode 660), includes rules 110421-110429 |
+| Open detection rules | `docs/operations/open-detection/swocts_open_detection_rules.xml`; installed at `/var/ossec/etc/rules/swocts_open_detection_rules.xml` (root:wazuh, mode 660), includes rules 110421-110429 (110425 inherits from PowerShell Operational grouping rule 91802) |
 | Sysmon tuning rules | `docs/operations/open-detection/swocts_sysmon_tuning.xml`; installed at `/var/ossec/etc/rules/swocts_sysmon_tuning.xml` (overwrite rules 92078/92032: exclude `E:\Repos`, `conhost.exe` children and `@opencode` probes) |
+| 4688 tuning rules | `docs/operations/open-detection/swocts_4688_tuning.xml`; installed at `/var/ossec/etc/rules/swocts_4688_tuning.xml` (root:wazuh, mode 660; overwrites built-in 67027 to level 0 so Security 4688 process creation does not flood alerts while 110426/110428 stay alert-first) |
 | Scoped active-response validation | `docs/operations/open-detection/wazuh-active-response-validation.conf`; active `<active-response>` block in `/var/ossec/etc/ossec.conf` for rule 110424 only (`firewall-drop`, local, 30s); backup `/var/ossec/etc/ossec.conf.bak-before-ar-validation-20270101` |
 | Canary group config | `docs/operations/open-detection/wazuh-canary-pilot-agent.conf`; installed at `/var/ossec/etc/shared/canary-pilot/agent.conf` (includes PowerShell event channels, filtered Security 4688 query and optional Sysmon Operational channel) |
 | Sysmon config | `docs/operations/open-detection/sysmon-config.xml` (schema 4.91; ProcessCreate + NetworkConnect only); installed with `sysmon64.exe -accepteula -i sysmon-config.xml` on RTX |
@@ -97,22 +98,26 @@ ransomware posture snapshot with its SI-4 validation result.
 
 ## Behaviour validation submission
 
-Six controlled tests are recorded through the metadata-only submitter:
+Eleven controlled tests are recorded through the metadata-only submitter:
 canary FIM manager/RTX (evidence **2757**/**2759**, T1565.001, rule 550),
 encoded PowerShell on RTX (**2774**, T1059.001, rule 110421), non-elevated
 recovery-inhibition attempt on RTX (**2775**, T1490, rule 110422, denied by
 permissions), synthetic encryption/rename burst on disposable canary-watch
-files (**2776**, T1486, composite rule 110423), and a scoped active-response
+files (**2776**, T1486, composite rule 110423), a scoped active-response
 containment validation on the Wazuh manager (**2929**, T1110.001, rule 110424:
 synthetic invalid-user SSH event from reserved `192.0.2.123`, firewall-drop
-block verified and auto-rolled back after 30 seconds). The scorecard now
-reports 6 tested/detected behaviours, 100% coverage of the tested set, 100%
-decision accuracy and evidence preservation, **process context 2/6**,
-**network context 1/6**, **0% full detection context completeness**,
-**response effectiveness 100% (1/1)**, detection-to-containment 0.1s
-(sample 1) and BDI composite 100% (proposed internal indicator; tiny sample).
-See [behavioural-validation-plan.md](behavioural-validation-plan.md) for the
-test matrix, caveats, gaps and next controlled behaviours; run
+block verified and auto-rolled back after 30 seconds), three Sysmon-backed
+records (**3327**, **3328**, **3365** for T1490/T1059.001, including the first
+full four-dimension context), and two 4104/4688 records on RTX (**3636** T1490
+rules 110422/110425/110426; **3637** T1059.001 rules 110421/110428/110429).
+Scorecard at `2027-01-02T03:03:53Z`: 11 tested/detected behaviours, 100%
+coverage of the tested set, 100% decision accuracy and evidence preservation,
+**context completeness 9.1% (1/11)** - identity 5/11, asset 11/11, process
+7/11, network 2/11 - **response effectiveness 100% (1/1)**,
+detection-to-containment 0.1s (sample 1), recurrence 0% (0/1) and BDI
+composite 100% (proposed internal indicator; tiny sample). See
+[behavioural-validation-plan.md](behavioural-validation-plan.md) for the test
+matrix, caveats, gaps and next controlled behaviours; run
 `php artisan opengrc:detection:metrics --json` after each submission.
 
 ## Open detection rules and Windows context
@@ -132,10 +137,11 @@ test matrix, caveats, gaps and next controlled behaviours; run
   (`wazuh-active-response-validation.conf`, 30-second timeout and automatic
   rollback). Production detection rules remain alert-first.
 - **110425** (level 12, T1490): recovery-inhibition command in PowerShell
-  Operational 4104 `scriptBlockText` (shadow-copy/backup/recovery tampering).
+  Operational 4104 `scriptBlockText` (shadow-copy/backup/recovery tampering);
+  inherits from PowerShell Operational grouping rule 91802.
 - **110426** (level 12, T1490): same recovery-inhibition command in Windows
-  Security 4688 `commandLine`; active when 4688 process-creation auditing/WEF
-  is enabled on the endpoint.
+  Security 4688 `commandLine`; active when 4688 process-creation auditing is
+  enabled on the endpoint (enabled locally on RTX on 2 January 2027).
 - **110427** (level 12, T1490): same recovery-inhibition command in Sysmon
   Event ID 1 `commandLine`; active only where optional Sysmon is installed.
 - **110428** (level 10, T1059.001) and **110429** (level 10, T1059.001):
@@ -144,14 +150,19 @@ test matrix, caveats, gaps and next controlled behaviours; run
 
 The `canary-pilot` group config collects the `Windows PowerShell` classic
 channel, `Microsoft-Windows-PowerShell/Operational` (including 4104 script
-block events already present on RTX), and a Security channel query restricted
-to `EventID=4688`. Classic event 400 gives command-line `HostApplication`
-context; 4104 gives the decoded script-block context (raw script blocks stay in
-Wazuh archives and are not sent to OpenGRC). The filtered Security 4688 query
-is ready for the endpoint audit-policy/WEF enablement, which still requires an
-elevated change on RTX; Sysmon Event ID 1 remains an optional follow-up where
-Sysmon is installed. Identity and network correlation are still missing on
-these Windows process/script events.
+block events), and a Security channel query restricted to `EventID=4688`.
+Classic event 400 gives command-line `HostApplication` context; 4104 gives the
+decoded script-block context (raw script blocks stay in Wazuh archives and are
+not sent to OpenGRC). Local Security 4688 success auditing with command-line
+inclusion was enabled on RTX on 2 January 2027 through an elevated `auditpol`
+change and `ProcessCreationIncludeCmdLine_Enabled=1`; raw 4688 command lines
+and 4104 script blocks stay in Wazuh and are sensitive. Built-in rule **67027**
+would alert once per 4688 event, so [`swocts_4688_tuning.xml`](swocts_4688_tuning.xml)
+overrides it to level 0; follow-up benign tests confirmed 110425/110426/110428
+still alert. Sysmon Event ID 1 supplies identity and process context on RTX;
+4688 events supply subject-user identity and command line context. Network
+context is still missing on these process/script-only tests, and this is local
+endpoint auditing rather than central WEF forwarding.
 
 The containment approval candidate is
 [`containment-playbook.md`](containment-playbook.md) (OpenGRC approval request
@@ -327,7 +338,7 @@ weekly drill. Implementation options and rollback steps are documented in
   **8 tested / 8 detected** at that point; a third Sysmon record **3365**
   (`manual:wazuh-sysmon-full-context-20270101`, T1059.001, internal HTTP health
   connection captured by Sysmon event 3) added the first full four-dimension
-  context test. Latest scorecard at `22:24:40Z`: **9 tested / 9 detected**,
+  context test. Scorecard at `2027-01-01T22:24:40Z`: **9 tested / 9 detected**,
   observability/decision/evidence preservation 100%, context identity **3/9**,
   asset **9/9**, process **5/9**, network **2/9**, full context **1/9
   (11.1%)**, response effectiveness 100% (1/1), BDI composite 100% (unvalidated
@@ -338,3 +349,41 @@ weekly drill. Implementation options and rollback steps are documented in
   ApprovalRequest **APR-00001** (requester rob@swocts.com, approver step
   admin@swocts.com) is **pending** and no production automatic active response
   is enabled.
+
+## What was verified on 2 January 2027
+
+- **4688 auditing enabled and Windows context rules validated on RTX**: local
+  Security process-creation auditing (`auditpol` Event ID 4688 success, failure
+  disabled) and `ProcessCreationIncludeCmdLine_Enabled=1` were enabled through
+  an elevated `sudo.exe --new-window` change. The Wazuh agent's filtered
+  Security 4688 query then delivered events; rules **110426** (T1490) and
+  **110428** (T1059.001) alerted on benign tests.
+- **Rule 110425 parent fixed**: it now inherits from PowerShell Operational
+  grouping rule **91802** instead of 60000, so 4104 script-block events match.
+  A benign PowerShell script containing the recovery-inhibition string
+  triggered rules **110422 + 110425 + 110426**; a benign encoded PowerShell
+  command triggered **110421 + 110428 + 110429**. Raw telemetry stayed in Wazuh.
+- **4688 alert flood tuned**: built-in **67027** emitted a level-3 alert for
+  every 4688 event (2,438 alerts in one four-minute interval while the operator
+  was running Docker/git). New [`swocts_4688_tuning.xml`](swocts_4688_tuning.xml)
+  overrides 67027 to level 0; syntax check and manager restart passed. Two
+  follow-up benign tests confirmed 110425/110426/110428 still alert and 67027
+  no longer emits per-process alerts. This is local RTX audit policy plus the
+  Wazuh agent query, not a central WEF collector subscription.
+- **Validation evidence**: submitted metadata-only records **3636**
+  (`manual:wazuh-4104-4688-recovery-inhibition-20270102`, T1490, rules
+  110422/110425/110426, latency 2.2s upper bound, context identity+asset+process)
+  and **3637** (`manual:wazuh-4688-encoded-powershell-20270102`, T1059.001,
+  rules 110421/110428/110429, latency 2.2s upper bound, context
+  identity+asset+process). Both returned HTTP 201 and were stored under the
+  append-only evidence ledger.
+- **Scorecard at `2027-01-02T03:03:53Z`**: **11 tested / 11 detected**
+  (coverage 100% of the tested set), observability/decision/evidence
+  preservation 100%, context identity **5/11**, asset **11/11**, process
+  **7/11**, network **2/11**, full context **1/11 (9.1%)**, response
+  effectiveness 100% (1/1), containment verification 100% (1/1), recurrence 0%
+  (0/1), BDI components all 100% and composite 100% (unvalidated internal
+  indicator, tiny sample). `opengrc:detection:metrics --json` and
+  `opengrc:metrics:refresh` ran cleanly after submission. Destructive
+  T1490/T1070.001 success paths, T1562.001, T1041 and T1021.002 remain lab
+  work; none were run on the production workstation.

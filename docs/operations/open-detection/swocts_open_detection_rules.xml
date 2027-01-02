@@ -54,7 +54,7 @@
        or WEF is enabled; 110427/110429 cover Sysmon Event ID 1 when optional
        Sysmon is installed. -->
   <rule id="110425" level="12">
-    <if_sid>60000</if_sid>
+    <if_sid>91802</if_sid>
     <field name="win.system.channel">^Microsoft-Windows-PowerShell/Operational$</field>
     <field name="win.system.eventID">^4104$</field>
     <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(?:vssadmin(?:\.exe)?\s+delete\s+shadows|wmic(?:\.exe)?\s+shadowcopy\s+delete|wbadmin(?:\.exe)?\s+delete\s+(?:catalog|backup)|bcdedit(?:\.exe)?\s+.*(?:recoveryenabled\s+no|bootstatuspolicy\s+ignoreallfailures))</field>

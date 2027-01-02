@@ -1,0 +1,14 @@
+<group name="windows,open_detection,wef_tuning,">
+  <!-- Built-in rule 67027 alerts on every Security 4688 process-creation
+       event. Override it to level 0 so Windows process-creation auditing
+       does not flood alerts now that RTX collects filtered 4688 events.
+       Child rules 110426 (T1490) and 110428 (T1059.001) remain alert-first
+       and inherit from 67027. -->
+  <rule id="67027" level="0" overwrite="yes">
+    <if_sid>60103</if_sid>
+    <field name="win.system.providerName">Microsoft-Windows-Security-Auditing</field>
+    <field name="win.system.eventID">4688</field>
+    <description>A process was created.</description>
+    <options>no_full_log</options>
+  </rule>
+</group>

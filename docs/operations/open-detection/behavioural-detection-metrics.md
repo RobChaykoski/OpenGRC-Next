@@ -148,6 +148,15 @@ caveats about the non-elevated T1490 attempt, synthetic T1486 simulation and
 scoped firewall-drop validation, is
 [`behavioural-validation-plan.md`](behavioural-validation-plan.md).
 
+**Update 2 January 2027:** after three Sysmon-backed records and two
+4104/4688 records (evidence **3636**/**3637**), the live scorecard has **11
+tested / 11 detected**, 100% observability/decision accuracy/evidence
+preservation, context identity **5/11**, asset **11/11**, process **7/11**,
+network **2/11**, full context **1/11 (9.1%)**, response effectiveness 100%
+(1/1), recurrence 0% (0/1) and BDI composite 100% (small sample, unvalidated
+internal indicator). The live command remains `php artisan
+opengrc:detection:metrics --json`.
+
 ## Using OpenCyberRange / Atomic / Caldera
 
 - Store the raw test run and telemetry in the range/detection tools; OpenGRC
