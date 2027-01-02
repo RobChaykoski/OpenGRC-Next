@@ -1,5 +1,12 @@
 # GoPhish operator helper add-on
 
+Status: **mounted live on `ocr-prod` 2 January 2027** (`~/gophish/docker-compose.yml`
+and `~/gophish/theme/templates/base.html`; backups
+`docker-compose.yml.bak-before-ops-helper-20270102` and
+`base.html.bak-before-ops-helper-20270102`). The `gophish` container was
+recreated; the JS/CSS assets return HTTP 200 from the container and the base
+template includes both tags. Not yet opened in a browser session by hand.
+
 `swocts-ops.js` and `swocts-ops.css` add a collapsible **Before you launch**
 panel to the GoPhish Dashboard (`/`) and Campaigns (`/campaigns...`) pages:
 
@@ -17,7 +24,7 @@ data, no secrets, and checklist ticks are stored in the operator's browser
 (`localStorage`, key `sw-ops-checklist-v1`). The files are additive and do not
 modify the existing SWOCTS theme files.
 
-## Mounting (coordinate with the theme owner)
+## Mounting (reference / re-apply after a theme overwrite)
 
 The live theme mounts individual files in `~/gophish/docker-compose.yml`
 (`gophish` service). Copy the two files to the host and add the mount and tags:
