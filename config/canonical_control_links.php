@@ -130,4 +130,37 @@ return [
         'RC.RP-05' => ['CTRL-BCP-001'],
     ],
 
+    'OWASP-WSTG-v42' => [
+        // Reviewed subset for authorisation and privilege boundaries: role
+        // definitions, account provisioning, authentication bypass, authz
+        // bypass, privilege escalation, IDOR, HTTP method access-control bypass
+        // and GraphQL access controls.
+        'WSTG-IDNT-01' => ['CTRL-ACCESS-001'],
+        'WSTG-IDNT-03' => ['CTRL-ACCESS-001'],
+        'WSTG-ATHN-04' => ['CTRL-ACCESS-001'],
+        'WSTG-ATHZ-02' => ['CTRL-ACCESS-001'],
+        'WSTG-ATHZ-03' => ['CTRL-ACCESS-001'],
+        'WSTG-ATHZ-04' => ['CTRL-ACCESS-001'],
+        'WSTG-CONF-06' => ['CTRL-ACCESS-001'],
+        'WSTG-APIT-01' => ['CTRL-ACCESS-001', 'CTRL-VULN-001'],
+
+        // Encryption in transit and cryptographic implementation: encrypted
+        // credential transport, HSTS, weak TLS, padding oracle, unencrypted
+        // sensitive data and weak encryption.
+        'WSTG-ATHN-01' => ['CTRL-CRYPTO-001'],
+        'WSTG-CONF-07' => ['CTRL-CRYPTO-001'],
+        'WSTG-CRYP-01' => ['CTRL-CRYPTO-001'],
+        'WSTG-CRYP-02' => ['CTRL-CRYPTO-001'],
+        'WSTG-CRYP-03' => ['CTRL-CRYPTO-001'],
+        'WSTG-CRYP-04' => ['CTRL-CRYPTO-001'],
+
+        // Vulnerability discovery and logging configuration: server/framework
+        // fingerprinting, infrastructure/unmaintained software validation and
+        // the application logging review in platform configuration testing.
+        'WSTG-INFO-02' => ['CTRL-VULN-001'],
+        'WSTG-INFO-08' => ['CTRL-VULN-001'],
+        'WSTG-CONF-01' => ['CTRL-VULN-001'],
+        'WSTG-CONF-02' => ['CTRL-LOG-001'],
+    ],
+
 ];

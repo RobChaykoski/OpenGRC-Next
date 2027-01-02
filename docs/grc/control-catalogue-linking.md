@@ -41,8 +41,12 @@ leave it unlinked.
 
 Large frameworks are intentionally partial. NIST SP 800-53 ships over a thousand
 clauses; bulk-mapping all of them in one pass would be guessing at scale. The
-shipped starter map covers CIS Critical Security Controls v8 and the reviewed
-NIST CSF 2.0 subcategories. Extend it as your programme adopts specific clauses.
+shipped starter map covers CIS Critical Security Controls v8, the reviewed NIST
+CSF 2.0 subcategories, and a reviewed subset of 18 OWASP WSTG v4.2 test
+scenarios (authorisation/privilege, encryption/cryptography, vulnerability
+discovery and logging configuration). The remaining WSTG scenarios are left
+unlinked until someone reviews them. Extend it as your programme adopts specific
+clauses.
 
 ## Linking in the UI
 
