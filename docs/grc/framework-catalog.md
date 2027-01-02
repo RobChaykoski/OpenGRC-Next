@@ -34,15 +34,26 @@ php artisan opengrc:framework-audit --json     # for CI or dashboards
 | DFARS 252.204-7012 | `DFARS 252.204` | US DoD | 16 | Yes |
 | HIPAA Security Rule | `HIPAA-Security` | HHS | 49 | Yes |
 | AICPA Trust Services Criteria 2017 | `TSC2017a` | AICPA | 61 | **Review required** |
+| OWASP Web Security Testing Guide v4.2 | `OWASP-WSTG-v42` | OWASP Foundation | 97 | Conditional |
 
 "Controls" is the number of rows in the source CSV after header removal. Where a
 framework includes enhancements or sub-requirements, they are separate rows, so
 the count is larger than the number of top-level requirements. SP 800-172 Rev. 3
 has 103 active enhanced requirements; the 12 withdrawn requirements are omitted.
 
-## Current release watch (30 December 2026)
+The OWASP WSTG v4.2 bundle has one row per test scenario in the published
+`Testing_Checklist.md` (97 unique identifiers across 12 categories). The v4.2
+source tag also contains legacy merged/removed scenario markers (`WSTG-INFO-09`,
+`WSTG-INPV-03`, `WSTG-ERRH-02`) and an extra duplicate `WSTG-INPV-13` Buffer
+Overflow file; the first three are retained with their merged notes and the
+legacy duplicate is skipped because it is not in the checklist. Test IDs use
+the published `WSTG-<category>-<number>` format; the category abbreviation in
+each identifier preserves the WSTG grouping.
 
-Verified against the publisher's publication page on 30 December 2026:
+## Current release watch (30 December 2026, updated 2 January 2027)
+
+Verified against the publisher's publication pages on 30 December 2026;
+OWASP WSTG checked on 2 January 2027:
 
 | Framework | Current release | Shipped status |
 |---|---|---|
@@ -56,6 +67,7 @@ Verified against the publisher's publication page on 30 December 2026:
 | CMMC 2.0 | Phase I self-assessments active; Phase II (C3PAO) suspended 13 July 2026 | Shipped Level 2 mirrors NIST SP 800-171 Rev. 2 (110 requirements). A Rev. 2 to Rev. 3 transition rule is pending. |
 | PCI DSS | v4.0.1 (June 2024; sole active version since v4.0 retired 31 December 2024) | Bundle metadata only; future-dated requirements became mandatory 31 March 2025. |
 | AICPA Trust Services Criteria | 2017 TSC with revised points of focus (2022) | Shipped; proposed 2027 criteria were exposed for comment in late 2026 (comments due 15 January 2027) and are not yet effective. |
+| OWASP WSTG | v4.2 (stable; v5.0 in development on `master`) | Shipped v4.2 (97 test scenarios). v5.0 is not tagged as stable and is not imported; review and add as a new version when released. |
 | ISO/IEC 27001 | ISO/IEC 27001:2022 + Amd 1:2024 (climate action changes) | Bundle metadata only; purchase required. |
 | ISO/IEC 27002 | ISO/IEC 27002:2022 | Bundle metadata only; purchase required. |
 | ISO/IEC 27701 | ISO/IEC 27701:2025 (standalone PIMS, October 2025) | Bundle metadata only; replaces the withdrawn 2019 extension. Purchase required. |
@@ -89,6 +101,11 @@ diff; it does not silently change control text.
   as of 13 July 2026 while Phase I self-assessments remain in force.
 - **AICPA TSC:** the criteria are AICPA copyright. Treat any distribution beyond
   internal use as a legal question, not a formatting one.
+- **OWASP WSTG:** CC BY-SA 4.0. Attribution and share-alike obligations apply:
+  the converted CSV remains under CC BY-SA 4.0, with the notice and licence in
+  `resources/data/OWASP-WSTG-v42-NOTICE.txt` and
+  `OWASP-WSTG-v42-LICENSE.txt`. OWASP and WSTG are trademarks of the OWASP
+  Foundation; OpenGRC is not affiliated with or endorsed by OWASP.
 - **ISO/IEC 27001 and PCI DSS:** **not shipped as control data.** They appear only
   as bundle metadata referring to a source document you must obtain yourself.
 
@@ -135,7 +152,9 @@ To add a framework:
 
 1. Obtain the source data and confirm the licence.
 2. Add the CSV to `resources/data`. For NIST, generate it with
-   `scripts/oscal-to-csv.php` and record the OSCAL version.
+   `scripts/oscal-to-csv.php` and record the OSCAL version. For OWASP WSTG,
+   generate it with `scripts/wstg-to-csv.php` from the tagged OWASP/wstg
+   checkout and record the source tag and checklist version.
 3. Register it in `config/framework_catalog.php` with licence, provenance, source
    file, importer or seeder, and expected count.
 4. Run the audit with `--strict` and fix what it reports.

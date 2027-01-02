@@ -36,3 +36,16 @@ Trademarks
 not grant permission to use them except to describe the origin of the software.
 Forks may state that they are "based on OpenGRC" but must not imply endorsement.
 See TRADEMARKS.md.
+
+------------------------------------------------------------------------------
+Third-party content
+------------------------------------------------------------------------------
+
+Framework control data shipped in resources/data is listed in
+config/framework_catalog.php with its source and license. The OWASP Web
+Security Testing Guide (WSTG) v4.2 data in resources/data/owasp-wstg-v42.csv is
+adapted from https://github.com/OWASP/wstg/tree/v4.2, Copyright (c) 2020 The
+OWASP Foundation, and remains licensed under CC BY-SA 4.0; see
+resources/data/OWASP-WSTG-v42-NOTICE.txt and OWASP-WSTG-v42-LICENSE.txt.
+OWASP and OWASP Web Security Testing Guide are trademarks of the OWASP
+Foundation, Inc.; OpenGRC is not affiliated with or endorsed by OWASP.

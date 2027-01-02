@@ -272,6 +272,20 @@ return [
             'note' => 'Licensing must be reviewed before redistribution. Common criteria are widely quoted, but the published criteria set is AICPA material. The current criteria are the 2017 TSC with revised points of focus (2022); an exposure draft of proposed 2027 criteria was issued for comment in late 2026 and is not yet in force.',
         ],
 
+        'OWASP-WSTG-v42' => [
+            'name' => 'OWASP Web Security Testing Guide v4.2',
+            'authority' => 'OWASP Foundation',
+            'licence' => 'CC BY-SA 4.0',
+            'redistributable' => 'conditional',
+            'provenance' => 'https://github.com/OWASP/wstg/tree/v4.2',
+            'data' => 'resources/data/owasp-wstg-v42.csv',
+            'importer' => OscalCsvImporter::class,
+            'reference_url' => 'https://wstg.owasp.org/v4.2/',
+            'description' => 'OWASP Web Security Testing Guide (WSTG) v4.2: 97 test scenarios across 12 categories (Information Gathering, Configuration and Deployment Management, Identity Management, Authentication, Authorization, Session Management, Input Validation, Error Handling, Weak Cryptography, Business Logic, Client-side and API Testing).',
+            'expected_controls' => 97,
+            'note' => 'Creative Commons Attribution-ShareAlike 4.0: ship with attribution and share-alike notice (resources/data/OWASP-WSTG-v42-NOTICE.txt and LICENSE.txt). Generated from the official OWASP/wstg v4.2 tag by scripts/wstg-to-csv.php using checklist/Testing_Checklist.md (97 unique scenarios; the duplicate legacy Buffer Overflow page in the tag is skipped; merged scenario markers are retained). WSTG v5.0 is still in development on master as of 2 January 2027; v4.2 is the current stable release.',
+        ],
+
     ],
 
     /*

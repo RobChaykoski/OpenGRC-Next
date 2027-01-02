@@ -92,6 +92,9 @@ The short rules:
 
 - Public-domain US government works (NIST, HIPAA, DFARS) may be shipped.
 - CIS controls may be shipped with attribution, subject to CIS terms.
+- OWASP WSTG is CC BY-SA 4.0 and may be shipped with attribution and
+  share-alike notices; the converted CSV in `resources/data` remains under
+  CC BY-SA 4.0 (see `OWASP-WSTG-v42-NOTICE.txt` and `LICENSE.txt`).
 - ISO/IEC 27001, PCI DSS and AICPA TSC text are **referenced, not bundled**.
   Users obtain their own licensed copies.
 - Adding a framework requires a license review and a catalog entry.

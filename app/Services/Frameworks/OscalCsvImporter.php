@@ -45,6 +45,10 @@ class OscalCsvImporter implements FrameworkImporter
         }
 
         $csv = Reader::createFromPath($path, 'r');
+        // The generated CSVs use RFC 4180 quoting (fputcsv escape ''); leaving
+        // League's legacy backslash escape enabled corrupts quoted fields that
+        // end with a backslash, such as WSTG code examples.
+        $csv->setEscape('');
         $csv->setHeaderOffset(0);
         $rows = iterator_to_array((new Statement)->process($csv));
         $now = now();
