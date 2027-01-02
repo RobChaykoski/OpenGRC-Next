@@ -13,6 +13,7 @@ architecture, integrations, and the decisions behind them.
 | [operations/production-promotion.md](operations/production-promotion.md) | Promote a tagged build: backup, MFA, gate, smoke, rollback |
 | [operations/pve3-inventory.md](operations/pve3-inventory.md) | pve3 guest identity notes (confusing Proxmox VM names) |
 | [operations/gophish-sso.md](operations/gophish-sso.md) | GoPhish behind Authentik on ocr-prod and ocr-dev: proxy shape, groups, rotation and verification |
+| [operations/gophish-scenario-planning.md](operations/gophish-scenario-planning.md) | GoPhish scenario pairs, live inventory, campaign checklist, threshold reality check and extra-domain readiness |
 | [operations/openmetadata-deployment.md](operations/openmetadata-deployment.md) | Dedicated OpenMetadata VM on pve3: stack, TLS, secrets, OpenGRC source, backup and follow-ups |
 | [operations/openmetadata-labdb/README.md](operations/openmetadata-labdb/README.md) | Weekly read-only OCR labdb catalog ingestion from ocr-dev: schedule, secrets, verification |
 | [operations/openmetadata-ocr-metadata/README.md](operations/openmetadata-ocr-metadata/README.md) | Load the publication-safe OpenCyberRange metadata bundle into OpenMetadata: service, glossary, tags, data dictionary |

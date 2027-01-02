@@ -218,7 +218,10 @@ Current production state (least-privilege migration applied 2 January 2027):
   thresholds, and run an approved completed campaign with an approved cohort
   (campaign 4 is completed; both campaigns are Completed but the sample of 2
   recipients is below the 10-recipient threshold and the rule correctly shows
-  Failed with findings).
+  Failed with findings). See
+  [`docs/operations/gophish-scenario-planning.md`](../operations/gophish-scenario-planning.md)
+  for the current KL-SIM pairing, preflight status, campaign checklist and
+  multi-domain readiness rules.
 
 ## 2b. Campaign lifecycle and measurement hygiene
 

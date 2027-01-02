@@ -19,7 +19,22 @@ internal SMTP sink (`--smtp-id 1`) permits the internal LAN HTTP landing URL for
 a lab-only test; external delivery (`--smtp-id 3`) still requires HTTPS. It
 exits non-zero while blockers remain. A campaign also needs explicit
 operator/BRC approval and consent for the cohort before launch; GoPhish
-campaigns do not store that approval metadata.
+campaigns do not store that approval metadata. See
+`docs/operations/gophish-scenario-planning.md` for the current KL-SIM
+template/page IDs, preflight results and extra-domain checklist.
+
+`check_domain.py <domain>` is a read-only DNS/TLS/landing check for a new
+landing domain. It requires the GoPhish phish-server 404 signature for the bogus
+`rid` (a generic Apache/WordPress 404 fails), and `--address` pins an IP for
+split-horizon DNS testing while still checking TLS/SNI and Host:
+
+```bash
+python3 tools/gophish/check_domain.py new-domain.example
+python3 tools/gophish/check_domain.py new-domain.example \
+  --landing-url https://new-domain.example/landing/?rid=preflight
+python3 tools/gophish/check_domain.py secure-vault.me \
+  --address 173.236.198.118
+```
 
 ## Safety
 
