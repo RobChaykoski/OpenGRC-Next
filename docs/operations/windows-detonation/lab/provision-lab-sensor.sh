@@ -86,11 +86,17 @@ if [[ ${#MISSING[@]} -gt 0 ]]; then
     exit 1
 fi
 
+TCPDUMP_BIN="$(command -v tcpdump)"
+if [[ -z "$TCPDUMP_BIN" || ! -x "$TCPDUMP_BIN" ]]; then
+    echo "error: tcpdump executable not found" >&2
+    exit 1
+fi
+
 if [[ $APPLY -eq 0 ]]; then
     cat <<EOF
 Dry run for LAB-SENSOR-01 on $LAB_IFACE ($LAB_IP/24). No changes made.
 Would configure:
-  - windet-capture systemd unit: tcpdump on $LAB_IFACE, 16 x 128 MiB ring in /var/log/windet-lab/pcap
+  - windet-capture systemd unit: tcpdump ($TCPDUMP_BIN) on $LAB_IFACE, 16 x 128 MiB ring in /var/log/windet-lab/pcap
   - /etc/nftables.conf default-deny input/output/forward, lab subnet only
   - /etc/sysctl.d/99-windet-lab.conf (ip_forward=0)
   - log directory /var/log/windet-lab/pcap
@@ -114,7 +120,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/sbin/tcpdump -i $LAB_IFACE -n -s 0 -C 128 -W 16 -Z root -w $PCAP_DIR/windet-lab.pcap
+ExecStart=$TCPDUMP_BIN -U -i $LAB_IFACE -n -s 0 -C 128 -W 16 -Z root -w $PCAP_DIR/windet-lab.pcap
 Restart=on-failure
 RestartSec=5
 

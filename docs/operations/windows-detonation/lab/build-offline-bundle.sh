@@ -29,10 +29,10 @@ OUT="$2"
 
 case "$ROLE" in
     svc)
-        PACKAGES=(dnsmasq nginx samba nftables openssl ca-certificates)
+        PACKAGES=(dnsmasq nginx samba nftables openssl ca-certificates qemu-guest-agent)
         ;;
     sensor)
-        PACKAGES=(tcpdump nftables)
+        PACKAGES=(tcpdump nftables qemu-guest-agent)
         if [[ "${WITH_SURICATA:-0}" == "1" ]]; then
             PACKAGES+=(suricata)
         fi
@@ -62,14 +62,24 @@ if [[ -r /etc/os-release ]]; then
     fi
 fi
 
-mkdir -p "$OUT/partial"
+mkdir -p "$OUT"
 OUT_ABS="$(cd "$OUT" && pwd)"
 rm -f "$OUT_ABS"/*.deb "$OUT_ABS"/SHA256SUMS
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq -o APT::Sandbox::User=root
-apt-get -y --download-only --reinstall \
+
+# Solve the dependency closure against an empty dpkg status so the bundle
+# contains every dependency and only one side of package alternatives (for
+# example dnsmasq-base, not both dnsmasq-base and its conflicting lua variant),
+# even when this script runs on a populated Debian 13 host.
+STATE_DIR="$(mktemp -d)"
+trap 'rm -rf "$STATE_DIR"' EXIT
+mkdir -p "$STATE_DIR/archives/partial"
+: > "$STATE_DIR/status"
+apt-get -y --download-only \
     -o APT::Sandbox::User=root \
+    -o "Dir::State::status=$STATE_DIR/status" \
     -o "Dir::Cache::archives=$OUT_ABS" \
     install "${PACKAGES[@]}"
 

@@ -23,6 +23,8 @@ Other guests touched in the 14 December 2026 storage cleanup:
 | 1010 | `nextcloud-vm` | Nextcloud root disk on `SlowContainers`; stale unused 200 GiB disk on `FasterContainers` removed 28 Dec 2026 |
 | 103 | `LabShock` | stopped; remaining VM disk on `Data` thin pool |
 | 1094 | `WINDET-01` | Windows 11 Enterprise Evaluation 26H2 detonation chamber (trial); isolated `vmbr1` only, `onboot=0`, excluded from nightly backup job; see `windows-detonation-chamber.md` |
+| 1095 | `LAB-SVC-01` | WINDET lab service sink (Debian 13, `10.255.255.20/24` on `vmbr1`, snapshot `lab-svc-baseline`); isolated lab only, `onboot=0`, excluded from backups |
+| 1096 | `LAB-SENSOR-01` | WINDET lab packet capture sensor (Debian 13, `10.255.255.30/24` on `vmbr1`, snapshot `lab-sensor-baseline`); isolated lab only, `onboot=0`, excluded from backups |
 
 After the 28 Dec 2026 storage cleanup, `FasterContainers` dropped from 92.25%
 to 64.53% used; `SlowContainers` is 56.55% used. Remaining guests on

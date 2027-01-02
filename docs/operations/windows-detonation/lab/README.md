@@ -1,7 +1,10 @@
 # WINDET-01 isolated lab build and test runbook
 
-Status: prepared 2 January 2027; **none of these scripts has been run against a
-lab VM yet**. They accompany the chamber design in
+Status: **built 2 January 2027** — `LAB-SVC-01` (VM 1095, `10.255.255.20`) and
+`LAB-SENSOR-01` (VM 1096, `10.255.255.30`) are deployed on `pve3` with baseline
+snapshots `lab-svc-baseline` and `lab-sensor-baseline`; provisioning scripts
+ran cleanly and post-reboot services were verified. No detonation test has
+been run against `WINDET-01` yet. They accompany the chamber design in
 [`../../windows-detonation-chamber.md`](../../windows-detonation-chamber.md) and
 the validation programme in
 [`../../open-detection/behavioural-validation-plan.md`](../../open-detection/behavioural-validation-plan.md).
@@ -33,17 +36,62 @@ reviewed run.
 
 ## Addressing and VM shape
 
-| Guest | Suggested VMID | Address | Role |
+| Guest | VMID | Address | Role |
 |---|---|---|---|
-| `WINDET-01` | 1094 (exists) | `10.255.255.10/24` | Windows 11 Eval detonation target |
-| `LAB-SVC-01` | next free (e.g. 1095) | `10.255.255.20/24` | DNS wildcard + HTTP/HTTPS + SMB sink |
-| `LAB-SENSOR-01` | next free (e.g. 1096) | `10.255.255.30/24` | Packet capture (tcpdump, optional Suricata) |
+| `WINDET-01` | 1094 (existing) | `10.255.255.10/24` | Windows 11 Eval detonation target |
+| `LAB-SVC-01` | **1095** | `10.255.255.20/24` | DNS wildcard + HTTP/HTTPS + SMB sink |
+| `LAB-SENSOR-01` | **1096** | `10.255.255.30/24` | Packet capture (tcpdump ring, optional Suricata) |
 
-- Debian 13 minimal/cloud image; 1–2 vCPU, 1–2 GiB RAM, 8–10 GiB thin disk;
-  one NIC on `vmbr1`; `onboot=0`; excluded from the nightly backup job.
-- No gateway and no DHCP in the lab. Static IPs only.
-- This runbook uses generic `<LAB_*_VMID>` placeholders; choose free VMIDs when
-  you create the guests.
+- Debian 13 genericcloud image (`debian-13-genericcloud-amd64.qcow2`, SHA-512
+  `d5a0d84ba45c52a6c0a670c7a306bf3550ede93855e9a0dad2a995931328333b6344053af9e1fc0ccc215c6435b88ccbf88ec7122764eb2e00c2c0976d510873`),
+  1 vCPU, 1 GiB RAM, 8 GiB (service) / 10 GiB (sensor) thin disk on `Data`,
+  one virtio NIC on `vmbr1`, `firewall=1`, `onboot=0`, excluded from the
+  nightly backup job.
+- No gateway and no DHCP in the lab. Static IPs only; cloud-init sets the
+  nameserver to `10.255.255.20` (the lab DNS sink).
+- Access to the guests for management is via `qm guest exec <vmid> -- ...` on
+  `pve3` (qemu-guest-agent installed from the offline bundle); console
+  credentials are root-only on `pve3` at `/root/lab-svc-01-credentials.txt`
+  and `/root/lab-sensor-01-credentials.txt`.
+
+## Built state (2 January 2027)
+
+- **`LAB-SVC-01` (1095)**: provisioned with the offline bundle; dnsmasq
+  wildcard sink on `10.255.255.20:53`, nginx HTTP/HTTPS sink on `:80`/`:443`,
+  Samba share `\\10.255.255.20\windet-lab` (synthetic `WINDETLAB\labuser`,
+  credential root-only inside the VM at `/etc/windet-lab/smb-credentials.txt`),
+  nftables default-deny `inet windet_lab`, no default route. Snapshot
+  `lab-svc-baseline`.
+- **`LAB-SENSOR-01` (1096)**: provisioned with the offline bundle; tcpdump
+  `windet-capture.service` ring (`-U -C 128 -W 16` in
+  `/var/log/windet-lab/pcap/`), nftables default-deny, no default route.
+  Snapshot `lab-sensor-baseline`.
+- **Isolation verification**: `verify-isolation.sh --vm 1094 --vm 1095 --vm
+  1096` reports **PASS** (both lab VMs only on `vmbr1`, no host IP, no backup
+  job membership).
+- **Offline build**: bundles generated on `pve3` with
+  `build-offline-bundle.sh` using an empty dpkg status (215 svc debs / 91
+  sensor debs, including `qemu-guest-agent`); ISOs on `pve3`:
+  `/var/lib/vz/template/iso/windet-lab-svc.iso` (78M) and
+  `windet-lab-sensor.iso` (29M). Cloud-init snippets live in
+  `/var/lib/vz/snippets/lab-{svc,sensor}-01-user-data.yaml` (mode 600) and
+  `local` storage gained `snippets` content (backup
+  `/root/storage.cfg.bak-before-windet-snippets-20270102`). The ISOs were
+  detached before the baseline snapshots.
+- **Verified after reboot**: static IPs/no default route, dnsmasq wildcard
+  answer `anything.windet.test -> 10.255.255.20`, HTTP/HTTPS sink response
+  `windet-lab-sink`, SMB listening on `:445`, sensor capture active; DNS
+  wildcard query from the sensor returns `10.255.255.20` and the sensor pcap
+  file records traffic.
+- **Packet mirror**: a three-VM bridge does not deliver unicast between
+  WINDET and LAB-SVC to a third VM. `lab-mirror.sh` (installed on `pve3` as
+  `/usr/local/sbin/windet-lab-mirror.sh`) attaches a tc ingress mirror from
+  each lab source port (`fwpr1095p0`, and `fwpr1094p0` when WINDET runs) to the
+  sensor tap (`tap1096i0`). Run it after starting the VMs:
+  `windet-lab-mirror.sh up --vm 1094 --vm 1095 --sensor 1096` and check
+  `status`. Filters are removed on VM stop and must be re-applied per window.
+  A temporary veth/HTTP peer test confirmed mirrored packets reach the sensor
+  pcap.
 
 ## Build sequence
 
@@ -54,18 +102,23 @@ Create both as isolated VMs with a single NIC on `vmbr1` (mirroring the
 backup job. Lab guests need packages but have no uplink, so build an offline
 package ISO first.
 
-On a machine with internet access and Docker (from the repository root):
+On a Debian 13 host with internet access (for example `pve3`) or in a fresh
+`debian:13` container from the repository root:
 
 ```bash
-docker run --rm -v "$PWD:/work" -w /work debian:13 \
-  bash docs/operations/windows-detonation/lab/build-offline-bundle.sh svc out/svc
-docker run --rm -v "$PWD:/work" -w /work debian:13 \
-  bash docs/operations/windows-detonation/lab/build-offline-bundle.sh sensor out/sensor
+bash docs/operations/windows-detonation/lab/build-offline-bundle.sh svc out/svc
+bash docs/operations/windows-detonation/lab/build-offline-bundle.sh sensor out/sensor
 
-# Make one ISO per bundle (xorriso on the Proxmox host or a build host)
-xorriso -as mkisofs -o windet-debs-svc.iso -V WINDET_DEBS out/svc
-xorriso -as mkisofs -o windet-debs-sensor.iso -V WINDET_DEBS out/sensor
+# Copy the role script into the bundle root, then make one ISO per role
+cp docs/operations/windows-detonation/lab/provision-lab-svc.sh out/svc/
+cp docs/operations/windows-detonation/lab/provision-lab-sensor.sh out/sensor/
+genisoimage -o windet-lab-svc.iso -V WINDET_LAB_SVC -J -R out/svc
+genisoimage -o windet-lab-sensor.iso -V WINDET_LAB_SENSOR -J -R out/sensor
 ```
+
+`build-offline-bundle.sh` solves dependencies against an empty dpkg status, so
+it works on a populated Debian 13 host as well as a container and downloads
+only one side of package alternatives.
 
 Copy the ISOs to the NAS folder used by the `WinDetISO` storage on `pve3`
 (`/mnt/pve/Backup_Share/ISOs/windows-detonation/`), attach each read-only as a
@@ -267,5 +320,6 @@ filling the pool.
 | `build-offline-bundle.sh` | Build a Debian 13 `.deb` bundle for the service or sensor roles |
 | `provision-lab-svc.sh` | Configure dnsmasq, nginx sink, Samba sink, nftables and logging inside `LAB-SVC-01` |
 | `provision-lab-sensor.sh` | Configure tcpdump ring capture, nftables and logging inside `LAB-SENSOR-01` |
+| `lab-mirror.sh` | Proxmox-side tc ingress mirror from lab VM ports to the sensor tap for each run window |
 | `Invoke-WindetLabTest.ps1` | Guarded, metadata-only Windows test runner for T1490/T1070.001/T1562.001/T1041/T1021.002 |
 | `validation-templates/` | Pending metadata-only `opengrc.behaviour-detection-validation/v1` templates with field notes |

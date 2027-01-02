@@ -90,6 +90,23 @@ Proxmox has a local-only directory storage **`WinDetISO`** pointing at
 (`/var/lib/vz/template/iso/windet-media.iso`), and removed after installation;
 the reusable tools remain on the NAS.
 
+### Lab support guests (built 2 January 2027)
+
+| Guest | VMID | Address | Role |
+|---|---|---|---|
+| `LAB-SVC-01` | 1095 | `10.255.255.20/24` | Debian 13 genericcloud; dnsmasq wildcard, nginx HTTP/HTTPS sink, Samba share, nftables default-deny; snapshot `lab-svc-baseline` |
+| `LAB-SENSOR-01` | 1096 | `10.255.255.30/24` | Debian 13 genericcloud; tcpdump ring capture, nftables default-deny; snapshot `lab-sensor-baseline` |
+
+Both are single-NIC on `vmbr1`, `onboot=0`, excluded from backups, and managed
+via `qm guest exec` (qemu-guest-agent). Root-only console credentials are on
+`pve3` at `/root/lab-svc-01-credentials.txt` and
+`/root/lab-sensor-01-credentials.txt`. `verify-isolation.sh` passes for all
+three VMs. Because a Linux bridge does not deliver third-party unicast to the
+sensor, run `windet-lab-mirror.sh up --vm 1094 --vm 1095 --sensor 1096` on
+`pve3` after starting the VMs (tc ingress mirror to sensor tap `tap1096i0`).
+Details and offline-bundle/cloud-init notes are in
+[`windows-detonation/lab/README.md`](windows-detonation/lab/README.md).
+
 ## Network isolation
 
 ```

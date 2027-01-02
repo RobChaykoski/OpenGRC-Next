@@ -300,7 +300,9 @@ sysctl -p /etc/sysctl.d/99-windet-lab.conf >/dev/null
 systemctl enable --now dnsmasq >/dev/null 2>&1 || true
 systemctl restart dnsmasq
 systemctl enable --now nginx >/dev/null 2>&1 || true
-systemctl reload nginx || systemctl restart nginx
+# Debian package postinst may have started nginx with the default site before
+# the files were written; always restart so the new listen addresses apply.
+systemctl restart nginx
 systemctl enable --now smbd >/dev/null 2>&1 || true
 systemctl restart smbd
 systemctl enable nftables >/dev/null 2>&1 || true
