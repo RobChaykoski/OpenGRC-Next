@@ -25,6 +25,11 @@ from typing import Any
 import artex_verify as av
 
 SCHEMA = "artex.gophish-posture/v1"
+DEFAULT_LANDING_URLS = (
+    "https://gophish.swocts.com/landing/?rid=artex-preflight",
+    "https://sim.secure-vault.me/landing/?rid=artex-preflight",
+    "https://sim.bankingai.cloud/landing/?rid=artex-preflight",
+)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -73,7 +78,13 @@ def check(checks: list[dict[str, Any]], check_id: str, status: str, detail: str,
     checks.append({"id": check_id, "status": status, "detail": detail, **extra})
 
 
-def run_checks(public_url: str, internal_url: str, gophish_key: str, timeout: float) -> dict[str, Any]:
+def run_checks(
+    public_url: str,
+    internal_url: str,
+    gophish_key: str,
+    timeout: float,
+    landing_urls: list[str] | None = None,
+) -> dict[str, Any]:
     checks: list[dict[str, Any]] = []
     public_url = public_url.rstrip("/")
     internal_url = internal_url.rstrip("/")
@@ -100,6 +111,41 @@ def run_checks(public_url: str, internal_url: str, gophish_key: str, timeout: fl
     except Exception as exc:  # noqa: BLE001
         check(checks, "public_console_sso", "failed", f"Public console request failed: {type(exc).__name__}")
         summary["tlsVerified"] = False
+
+    # 1b. Each GoPhish landing base must present valid TLS and the GoPhish
+    # plain-text 404 signature for a bogus rid. Generic Apache/WordPress 404s
+    # do not pass. Only status/content-type/server are recorded, never HTML.
+    for landing_url in (landing_urls or DEFAULT_LANDING_URLS):
+        landing_host = host_only(landing_url)
+        check_id = "landing_" + landing_host.replace(".", "_").replace("-", "_")
+        try:
+            status, headers, body = request_raw("GET", landing_url, timeout=timeout, verify_tls=True)
+            content_type = headers.get("content-type", "")
+            gophish_404 = (
+                status == 404
+                and content_type.lower().startswith("text/plain")
+                and b"404 page not found" in body[:512]
+            )
+            check(
+                checks,
+                check_id,
+                "passed" if gophish_404 else "failed",
+                "Landing host serves the GoPhish 404 signature over verified TLS"
+                if gophish_404
+                else "Landing host did not serve the GoPhish 404 signature over verified TLS",
+                host=landing_host,
+                httpStatus=status,
+                contentType=content_type or None,
+                server=headers.get("server"),
+            )
+        except Exception as exc:  # noqa: BLE001
+            check(
+                checks,
+                check_id,
+                "failed",
+                f"Landing probe failed: {type(exc).__name__}",
+                host=landing_host,
+            )
 
     # 2. Internal proxy must canonicalise the browser to the SSO-gated host or
     # redirect straight to the Authentik outpost.
@@ -286,6 +332,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
                         help="optional mode-600 env file containing GOPHISH_KEY")
     parser.add_argument("--public-url", default="https://gophish.swocts.com")
     parser.add_argument("--internal-url", default="http://172.16.16.41:3333")
+    parser.add_argument("--landing-url", action="append", default=None,
+                        help="landing base URL to probe (repeatable; defaults to the three GoPhish landing bases)")
     parser.add_argument("--external-id", default="artex-gophish-posture")
     parser.add_argument("--timeout", type=float, default=15)
     parser.add_argument("--request-timeout", type=float, default=30)
@@ -301,7 +349,13 @@ def main(argv: list[str]) -> int:
     if not gophish_key and args.gophish_env_file:
         gophish_key = av.load_env_file(args.gophish_env_file).get("GOPHISH_KEY", "")
 
-    evidence = run_checks(args.public_url, args.internal_url, gophish_key, args.timeout)
+    evidence = run_checks(
+        args.public_url,
+        args.internal_url,
+        gophish_key,
+        args.timeout,
+        args.landing_url,
+    )
 
     if args.dry_run:
         print(json.dumps({"evidence": evidence, "dryRun": True}, indent=2, sort_keys=True))

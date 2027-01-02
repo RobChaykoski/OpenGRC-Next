@@ -143,10 +143,18 @@ another machine.
   key, and `405` for `POST`/`PUT`/`DELETE` and for
   `GET /api/campaigns/{id}/complete`; `opengrc:evidence:collect --source=2
   --dry-run` reads 2 campaigns normally and Reporting collects 2.
-- `gophish_verify.py` reports 8/8 checks passed and records metadata-only
+- `gophish_verify.py` reports 11/11 checks passed (8 boundary + 3 landing
+  bases including both sim subdomains) and records metadata-only
   `security-testing` evidence in OpenGRC linked to asset `gophish` and control
-  `AT-2` (latest evidence **3604**); the `gophish-posture` rule is Effective.
-  Weekly crontab on `opengrc-prod` (Sunday 05:20 UTC) runs the verifier.
+  `AT-2` (latest evidence **4145**, 2 January 2027); the `gophish-posture`
+  rule is Effective. Weekly crontab on `opengrc-prod` (Sunday 05:20 UTC) runs
+  the verifier.
+- NPM cleanup (2 January 2027): expired, unused certificate **62**
+  (`www.swocts.com`, 2026-02-06) had been failing its hourly renewal because
+  its `/etc/letsencrypt` renewal file was missing. It was detached from the
+  disabled legacy host **45** (`swocts.com`, `www.swocts.com`) and deleted;
+  backup `/root/npm-cert62-before-cleanup-20270102.json` on `pve3`. Host 45
+  remains disabled with `ssl_forced=false`.
 - `docker compose ps` shows no host `3333`/`3334` mapping on the `gophish`
   container itself.
 

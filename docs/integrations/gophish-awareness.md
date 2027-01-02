@@ -192,9 +192,11 @@ Current production state (least-privilege migration applied 2 January 2027):
   **52**) and vishing rule (`vishing-awareness-v2` with `verdict=passed`;
   production rule **54**). The GoPhish posture rule (`gophish-posture`,
   production rule **53**, source `AppSec: artex`, control AT-2) requires a
-  passing 8-check `artex.gophish-posture/v1` snapshot; latest evidence **3604**
-  linked to asset **60** (`gophish`) is Effective. The sample-size/rate values
-  are provisional defaults pending BRC ratification or a new rule version.
+  passing `artex.gophish-posture/v1` snapshot; the verifier now runs 11 checks
+  (including the three landing bases), latest evidence **4145** (2 January
+  2027) linked to asset **60** (`gophish`) is Effective. The sample-size/rate
+  values are provisional defaults pending BRC ratification or a new rule
+  version.
 - **Historical evidence retention decision (2 January 2027):** do not retire
   `gophish:campaign:4`. Retirement is per source + external_id and would exclude
   the completed campaign from AT-2 validation without removing bytes from the

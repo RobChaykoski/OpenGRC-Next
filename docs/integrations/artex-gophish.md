@@ -48,6 +48,9 @@ snapshot is idempotent; a later changed snapshot supersedes the previous one.
 |---|---|
 | `public_console_sso` | `https://gophish.swocts.com/` returns a redirect to Authentik and validates TLS |
 | `public_security_headers` | HSTS, frame protection (`X-Frame-Options` or CSP `frame-ancestors`) and `X-Content-Type-Options: nosniff` |
+| `landing_gophish_swocts_com` | `https://gophish.swocts.com/landing/?rid=artex-preflight` validates TLS and returns the GoPhish plain-text `404 page not found` signature |
+| `landing_sim_secure_vault_me` | `https://sim.secure-vault.me/landing/?rid=artex-preflight` validates TLS and returns the GoPhish 404 signature |
+| `landing_sim_bankingai_cloud` | `https://sim.bankingai.cloud/landing/?rid=artex-preflight` validates TLS and returns the GoPhish 404 signature |
 | `internal_console_sso` | `http://172.16.16.41:3333/` redirects to the SSO-gated canonical host (or directly to the Authentik outpost) |
 | `api_unauthenticated_rejected` | `GET /api/campaigns/` without a key returns `401` and no campaign JSON |
 | `api_campaign_list` | Authenticated `GET /api/campaigns/` returns `200`; only the count is stored |
@@ -77,7 +80,10 @@ endpoints and never starts or sends a simulation.
 append-only, hash-verified evidence with status Unknown. The codified
 `gophish-posture` rule (control AT-2, source `AppSec: artex`, schema
 `artex.gophish-posture/v1`) requires `verdict=passed`, `summary.failed=0`,
-`summary.skipped=0`, `summary.passed>=8` and fresh evidence (<=14 days).
+`summary.skipped=0`, `summary.passed>=8` and fresh evidence (<=14 days). The
+verifier currently runs **11 checks** (8 boundary + 3 landing bases); a browser
+404 from Apache/WordPress does not pass the landing checks, and only
+status/content-type/server are recorded, never HTML.
 Awareness campaign verdicts still come from the GoPhish campaign aggregates
 and the GoPhish awareness rule (completed campaign, sample size >=10,
 clicked<=10%, submitted<=2%, reported>=20%, age<=190 days; the BRC should

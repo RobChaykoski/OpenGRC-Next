@@ -244,6 +244,7 @@ not changed and no GoPhish campaign was launched or sent.
 | Landing URL to use | `https://sim.secure-vault.me/landing` | `https://sim.bankingai.cloud/landing` |
 | `check_domain.py` | READY (GoPhish 404 signature PASS) | READY (GoPhish 404 signature PASS) |
 | Preflight (all 5 pairs, profile 3) | 3–7 ready, no blockers | 3–7 ready, no blockers |
+| Weekly verifier (`gophish_verify.py`) | Included in 11/11 checks, evidence **4145** | Included in 11/11 checks, evidence **4145** |
 
 - **HAProxy SNI allowlist:** added both hosts to `is_public_npm` in
   `/root/ztna-sni/haproxy.cfg` on CT 111; validated with `haproxy -c`, reloaded

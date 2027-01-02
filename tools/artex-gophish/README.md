@@ -22,12 +22,16 @@ plus `.openbao-token`) and reads `GOPHISH_KEY` from the protected Reporting env
 file only in memory. It posts to OpenGRC as `security-testing` under
 `AppSec: artex` with `external_id=artex-gophish-posture`.
 
-Checks (8): public console SSO redirect and TLS, security headers, internal
+Checks (11): public console SSO redirect and TLS, security headers, TLS and
+GoPhish 404-signature checks for the three landing bases
+(`gophish.swocts.com`, `sim.secure-vault.me`, `sim.bankingai.cloud`), internal
 proxy SSO redirect, unauthenticated API rejection, authenticated aggregate
 campaign count, `POST`/`PUT`/`DELETE` returning `405` from the GoPhish proxy,
 the GoPhish 0.12.1 state-changing campaign-complete GET returning `405`, and
 the non-admin operator key being refused (`403`) on the admin-only users
-endpoint. Evidence is linked to the `gophish` asset and `AT-2` control.
+endpoint. Override the landing probes with repeated `--landing-url` arguments
+if the bases change. Evidence is linked to the `gophish` asset and `AT-2`
+control.
 
 The evidence contains only check results, HTTP status codes, a campaign count
 and a timestamp. No API key, cookie, token, target row, timeline event, template
