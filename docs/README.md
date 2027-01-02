@@ -26,6 +26,8 @@ architecture, integrations, and the decisions behind them.
 | [operations/open-detection/README.md](operations/open-detection/README.md) | Open detection/ransomware posture pilot: Wazuh canary FIM, producer and validation runbook |
 | [operations/open-detection/behavioural-detection-metrics.md](operations/open-detection/behavioural-detection-metrics.md) | Behavioural detection measurement programme: metrics, BDI components, denominators and reporting caveats |
 | [operations/open-detection/behavioural-validation-plan.md](operations/open-detection/behavioural-validation-plan.md) | Controlled behaviour validation tests, first canary FIM records, gaps and planned ATT&CK exercises |
+| [operations/windows-detonation-chamber.md](operations/windows-detonation-chamber.md) | Isolated Windows detonation chamber design, network isolation and lab build record |
+| [operations/windows-detonation/lab/README.md](operations/windows-detonation/lab/README.md) | WINDET lab provisioning scripts, isolation check, guarded test runner and metadata-only validation templates |
 | [../DEVELOPMENT.md](../DEVELOPMENT.md) | Local development setup, including Windows |
 
 ## Architecture and decisions

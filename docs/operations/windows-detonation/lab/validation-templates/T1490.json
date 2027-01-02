@@ -1,0 +1,43 @@
+{
+  "schema": "opengrc.behaviour-detection-validation/v1",
+  "test": {
+    "id": "manual:windet-t1490-success",
+    "source": "manual",
+    "behaviourId": "T1490",
+    "framework": "MITRE ATT&CK",
+    "nist80061Phase": "Detection",
+    "labRef": "WINDET-01",
+    "controlled": true,
+    "synthetic": true,
+    "executedAt": "2027-01-03T00:00:00Z"
+  },
+  "telemetry": {
+    "expectedSources": ["wazuh", "sysmon", "windows-eventlog"],
+    "observedSources": [],
+    "context": {
+      "identity": false,
+      "asset": false,
+      "process": false,
+      "network": false
+    }
+  },
+  "detection": {
+    "result": "unknown",
+    "latencySeconds": null,
+    "ruleIds": []
+  },
+  "investigation": {
+    "decisionCorrect": null,
+    "contextComplete": false,
+    "reopened": false
+  },
+  "response": {
+    "containmentAttempted": false,
+    "containmentResult": "not_attempted",
+    "containmentVerified": false
+  },
+  "evidence": {
+    "preserved": null,
+    "artifactHashes": []
+  }
+}

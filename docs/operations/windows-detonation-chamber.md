@@ -226,6 +226,11 @@ Isolated lab bridge (vmbr1, no host IP, no uplink)
 - Safety: default no uplink, default no shared folders/clipboard, no host USB,
   no production credentials or data; trial/licence expiry is enforced by
   rebuild; destructive tests only in clones, never on RTX or production VMs.
+- Provisioning and test tooling: [`windows-detonation/lab/README.md`](windows-detonation/lab/README.md)
+  holds the isolation verifier, offline bundle builder, `LAB-SVC-01` and
+  `LAB-SENSOR-01` provisioning scripts, the guarded Windows test runner and
+  metadata-only validation templates. Wazuh forwarding from `vmbr1` remains an
+  open decision; first runs use offline collection.
 
 ## Verification log
 
