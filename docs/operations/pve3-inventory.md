@@ -22,6 +22,7 @@ Other guests touched in the 14 December 2026 storage cleanup:
 | 1091 | `OpenMetadata` | OpenMetadata catalog (`172.16.16.89`); disk on `FasterContainers` (OpenSearch needs it) |
 | 1010 | `nextcloud-vm` | Nextcloud root disk on `SlowContainers`; stale unused 200 GiB disk on `FasterContainers` removed 28 Dec 2026 |
 | 103 | `LabShock` | stopped; remaining VM disk on `Data` thin pool |
+| 1094 | `WINDET-01` | Windows 11 Enterprise Evaluation 26H2 detonation chamber (trial); isolated `vmbr1` only, `onboot=0`, excluded from nightly backup job; see `windows-detonation-chamber.md` |
 
 After the 28 Dec 2026 storage cleanup, `FasterContainers` dropped from 92.25%
 to 64.53% used; `SlowContainers` is 56.55% used. Remaining guests on
